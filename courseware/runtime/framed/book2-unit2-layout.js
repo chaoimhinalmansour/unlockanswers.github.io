@@ -10,6 +10,9 @@
   const taskBefore = courseTaskHTML;
   const blockBefore = courseBlockHTML;
   const placementBefore = courseHasPlacement;
+  const objectivesId = section + "-classroom:resource:b2539";
+  const knowledgeId = section + "-question:b2541";
+  const openingBefore = unitOpeningHTML;
   const skillBefore = classroomStage.renderSkill;
   const connectBefore = classroomStage.connect;
   const prepared = Symbol("Unit 2 classroom material");
@@ -22,6 +25,21 @@
   const examples = lines => `<div class="u2-examples">${lines.map(line => `<p><em>${esc(line)}</em></p>`).join("")}</div>`;
   const exchange = lines => `<div class="u2-exchange">${paragraphs(lines)}</div>`;
   const listed = lines => `<ol class="u2-numbered">${lines.map(line => `<li>${esc(line)}</li>`).join("")}</ol>`;
+
+  const openingPhoto = () => photo("balloon-festival-imagegen",
+    "Hot-air balloon festival with a checkered balloon in the sky", "u2-opening-photo");
+
+  const openingCSS = [
+    ".slide-area{--u2-opening-photo-width:354px}",
+    ".u2-learning-objectives{flex:1;min-height:0;padding-right:calc(var(--u2-opening-photo-width) + 42px)}",
+    ".slide-area .u2-opening-photo{position:absolute;top:var(--slide-inset-top);right:var(--slide-inset-x);display:block;width:var(--u2-opening-photo-width);height:618px;object-fit:cover;object-position:center;border-radius:14px}",
+  ].join("\n");
+
+  unitOpeningHTML = (exercise, opening) => {
+    if (exercise.id !== objectivesId) return openingBefore(exercise, opening);
+    const copy = openingBefore(exercise, {...opening, photo: null});
+    return "<div class=\"u2-learning-objectives\">" + copy + openingPhoto() + "</div>";
+  };
 
   function skill(title, opening, example = "") {
     return `<section class="u2-skill" lang="en-GB"><h1>${esc(title)}</h1>${paragraphs(opening)}${example}</section>`;
@@ -192,9 +210,15 @@
     ? `<div class="u2-content" data-u2-page="${esc(block.id)}" lang="en-GB">${body[block.id]()}</div>`
     : blockBefore(block);
   courseHasPlacement = block => block.kind === "unit2-lesson-material" ? inPlace.has(block.id) : placementBefore(block);
-  courseTaskHTML = (exercise, part) => exercise[prepared]
-    ? exercise[prepared][part].map(courseBlockHTML).join("")
-    : taskBefore(exercise, part);
+  courseTaskHTML = (exercise, part) => {
+    if (exercise.id === knowledgeId) {
+      const copy = taskBefore({...exercise, courseVisuals: []}, part);
+      return "<div class=\"course-split\">" + copy + openingPhoto() + "</div>";
+    }
+    return exercise[prepared]
+      ? exercise[prepared][part].map(courseBlockHTML).join("")
+      : taskBefore(exercise, part);
+  };
   classroomStage.renderSkill = (entry, page) => {
     if (entry.id === grammarId) return grammarLayout();
     const content = source.skills[shortId(entry.id)];
@@ -230,10 +254,12 @@
   classroomStage.connect = function (doc, exercise = cases[current]) {
     connectBefore(doc, exercise);
     const id = shortId(exercise.id);
-    if (!materialStyles.has(id)) return;
+    const openingPage = exercise.id === objectivesId || exercise.id === knowledgeId;
+    if (!openingPage && !materialStyles.has(id)) return;
     const style = doc.createElement("style");
-    style.textContent = css;
+    style.textContent = openingPage ? openingCSS : css;
     doc.head.append(style);
+    if (openingPage) return;
     doc.body.classList.toggle("u2-answer-lines", id === "b2596");
     connectUnit2(doc);
   };
