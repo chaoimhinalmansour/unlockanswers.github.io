@@ -83,9 +83,14 @@
     const score = gradeable.filter(result => result === "correct").length + " / " + gradeable.length;
     const firstScore = gradeable.length ? '<p class="rail-score">' +
       label("First Score " + score, "首次答对 " + score) + "</p>" : "";
-    return '<section class="question-rail"><div class="rail-head"><h2 class="aside-title">' + title + "</h2>" +
-      toggle + "</div>" + firstScore + '<nav class="question-chips" aria-label="' +
-      (attempt ? "作答题号" : "讲评题号") + '">' + vocabularyChip + chips + "</nav></section>";
+    const compact = Boolean(attempt && /^[LSRW]_H[123]$/.test(worksheet.code));
+    const tools = toggle + firstScore;
+    const heading = compact ? (tools ? '<div class="rail-tools">' + tools + '</div>' : "")
+      : '<div class="rail-head"><h2 class="aside-title">' + title + "</h2>" + toggle + "</div>" + firstScore;
+    const navigationLabel = compact && correction && !all
+      ? (speakingReview ? "自检题号" : restrictedTitle) : (attempt ? "作答题号" : "讲评题号");
+    return '<section class="question-rail' + (compact ? " compact-question-rail" : "") + '">' + heading +
+      '<nav class="question-chips" aria-label="' + navigationLabel + '">' + vocabularyChip + chips + "</nav></section>";
   }
 
   function readingSource(worksheet, question) {
@@ -117,12 +122,13 @@
       esc(p.label) + '</strong><p>' + readingBeta.renderText(p) + "</p></div>"
     ).join("");
     const title = source.passageTitle;
+    const pager = preferences.scrollReading ? "" : screenControls("reading-screen", "阅读原文");
     const article = question?.article === undefined ? "" : 'data-reading-article="' + esc(question.article) + '" ';
     return '<section class="material-card reading-material" id="reading-material"><div class="rail-head">' +
       '<h2 class="aside-title">' + label("Reading Passage", "阅读原文") + '</h2></div><div id="reading-screen" class="reading-text screen-view" ' +
       article + 'data-screen-view tabindex="0" aria-label="阅读原文"><div class="screen-content">' +
       (title ? '<h3 class="passage-title" lang="en">' + esc(title) + "</h3>" : "") + text +
-      "</div></div>" + screenControls("reading-screen", "阅读原文") + "</section>";
+      "</div></div>" + pager + "</section>";
   }
 
   function summaryBlock(questions, current, attempt, editable) {
@@ -152,7 +158,7 @@
     return "<dt>" + label + '</dt><dd class="' + className + '" lang="en">' + esc(value || "未作答") + "</dd>";
   }
 
-  function dictationCard(worksheet, attempt, visible, editable) {
+  function dictationCard(worksheet, attempt, visible, editable, scrollReading) {
     const { first, second, draft } = attempt;
     const intro = second ? label("Compare both attempts with the answer key.", "查看两次作答和正确答案。") : first
       ? label("Replay each word that needs correction once.", "每道待订正题可单独重听一次。")
@@ -186,23 +192,25 @@
       'aria-label="听写作答区"><div class="screen-content"><h2 id="dictation-title" class="q-prompt">' + label("Word Dictation", "单词听写") + '</h2>' +
       '<p class="dictation-intro">' + intro + '</p><ol class="dictation-fields' +
       (second ? " is-result" : "") + '">' + items + "</ol></div></div>" +
-      screenControls("question-screen", "听写作答区") + "</div></section>";
+      (scrollReading ? "" : screenControls("question-screen", "听写作答区")) + "</div></section>";
   }
 
   function render(worksheet, attempt, view) {
     const { current, visible, all, largePicture, answered, editable, teaching } = view;
     const wordMode = view.wordDictation && isDictation(worksheet, current);
-    const source = wordMode ? "" : material(worksheet, current, { largePicture });
+    const scrollReading = Boolean(!teaching && /^R_H[123]$/.test(worksheet.code) && current &&
+      !current.vocabulary && !current.picture && !wordMode && readingSource(worksheet, current)?.passages?.length);
+    const source = wordMode ? "" : material(worksheet, current, { largePicture, scrollReading });
     const rail = navigation(worksheet, visible, attempt, current, all, answered);
     const summary = current ? summaryBlock(worksheet.sheet.questions, current, attempt, editable) : "";
     const question = teaching ? renderReviewQuestion(current, worksheet.unit, summary) :
       wordMode ? '<section class="question-card word-dictation-card" aria-label="逐词听写">' +
         '<div class="word-dictation" data-word-dictation tabindex="0"></div></section>' :
-      isDictation(worksheet, current) ? dictationCard(worksheet, attempt, visible, editable) :
-      current ? renderQuestion(current, worksheet.unit, attempt, summary) :
+      isDictation(worksheet, current) ? dictationCard(worksheet, attempt, visible, editable, scrollReading) :
+      current ? renderQuestion(current, worksheet.unit, attempt, summary, { completedHomework: view.completedHomework, scrollReading }) :
       '<section class="question-card empty-question"><h2>' + label("No Corrections Required", "本份作业无需订正") +
       '</h2><p>' + label("You can view all questions or submit again.", "可以查看全部题目，或再次提交。") + '</p></section>';
-    const layout = source ? " with-material" : "";
+    const layout = (source ? " with-material" : "") + (scrollReading ? " reading-workspace" : "");
     const wide = largePicture && current?.picture ? " wide-picture" : "";
     return '<div class="workspace' + layout + wide + '">' + rail +
       (source ? '<aside class="workspace-source">' + source + "</aside>" : "") +

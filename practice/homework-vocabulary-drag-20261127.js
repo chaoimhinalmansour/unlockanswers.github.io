@@ -264,7 +264,20 @@
       "</div>" + (hasPicture ? imageHTML(card, pictureIsHint(kind)) : "") + "</div>";
   }
 
-  function mount(root, { bank, read, save, onFinish, readonly }) {
+  function submittedAnswers(kind, card, record) {
+    const answers = record.answers || [];
+    if (!answers.length) return "";
+    const lines = answers.map((answer, index) => {
+      const name = index === 0 ? ["First Response", "首次作答"] : ["Second Response", "二次作答"];
+      const verdict = responseCorrect(kind, card, record, index) ? ["Correct", "答对"] : ["Incorrect", "答错"];
+      return '<div class="answer-line"><strong>' +
+        label(name[0] + " (" + verdict[0] + ")", name[1] + "（" + verdict[1] + "）") +
+        '</strong><p>' + esc(answerText(kind, card, answer)) + '</p></div>';
+    }).join("");
+    return '<div class="answer-comparison">' + lines + '</div>';
+  }
+
+  function mount(root, { bank, read, save, onFinish, readonly, completed = false }) {
     const find = selector => root.querySelector(selector);
     let disposed = false;
     let recording = null;
@@ -273,12 +286,14 @@
     let advanceTimer, recordingReview, disposeSpelling;
     const lifetime = new AbortController();
     const { signal } = lifetime;
+    let reviewPosition;
 
     function current() {
       const saved = read();
-      const stage = stages[saved.step];
-      const card = bank.cards[saved.position];
-      return { saved, stage, card, record: stageRecord(saved, card, stage.id) };
+      const { step, position } = reviewPosition ?? saved;
+      const stage = stages[step];
+      const card = bank.cards[position];
+      return { saved, step, position, stage, card, record: stageRecord(saved, card, stage.id) };
     }
 
     function store(context, next) {
@@ -321,7 +336,7 @@
       const status = find("[data-hw-verdict]");
       const hasAnswer = Boolean(record.answers?.length);
       let message = "";
-      if (hasAnswer) {
+      if (hasAnswer && !completed) {
         const right = responseCorrect(kind, card, record);
         if (right) message = "答对了。";
         else if (!gradedNow) message = kind === "syllables" ? "请补齐待订正的音节。" : "请再试一次。";
@@ -396,9 +411,10 @@
     }
 
     function paint() {
-      const { saved, stage: { id: kind }, card, record } = current();
-      find("[data-hw-action=previous]").disabled = Boolean(recording) || (saved.step === 0 && saved.position === 0);
-      find("[data-hw-action=next]").disabled = Boolean(recording) || advanceTimer !== undefined || !finished(kind, card, record);
+      const { step, position, stage: { id: kind }, card, record } = current();
+      find("[data-hw-action=previous]").disabled = Boolean(recording) || (step === 0 && position === 0);
+      find("[data-hw-action=next]").disabled = Boolean(recording) || advanceTimer !== undefined ||
+        (!completed && !finished(kind, card, record));
       if (kind === "cards") {
         for (const part of ["word", "example"]) {
           find('[data-hw-translation="' + part + '"]').setAttribute("aria-hidden", String(!record[part]));
@@ -420,17 +436,18 @@
       }
       if (kind === "spelling") {
         const entry = find("[data-hw-spelling-stage]");
-        if (gradedNow && !entry.hidden) {
+        const entryClosed = gradedNow || completed;
+        if (entryClosed && !entry.hidden) {
           disposeSpelling?.();
           disposeSpelling = undefined;
           if (entry.contains(document.activeElement)) document.activeElement.blur();
           find(".hw-vocab-scroll").scrollTop = 0;
         }
-        entry.hidden = gradedNow;
-        find("[data-hw-spelling-instruction]").hidden = gradedNow;
-        find("[data-hw-spelling-audio]").hidden = gradedNow;
-        find("[data-hw-recording]").hidden = !gradedNow;
-        if (gradedNow) paintRecording(record);
+        entry.hidden = entryClosed;
+        find("[data-hw-spelling-instruction]").hidden = entryClosed;
+        find("[data-hw-spelling-audio]").hidden = entryClosed;
+        find("[data-hw-recording]").hidden = !entryClosed;
+        if (entryClosed) paintRecording(record);
         return;
       }
       if (kind === "syllables") {
@@ -542,11 +559,11 @@
     }
 
     function render(focusHeading = false) {
-      const { saved, stage, card, record } = current();
-      const first = saved.position === 0;
-      const last = saved.position === bank.cards.length - 1;
-      const finalStep = saved.step === stages.length - 1;
-      const counter = (saved.position + 1) + " / " + bank.cards.length;
+      const { step, position, stage, card, record } = current();
+      const first = position === 0;
+      const last = position === bank.cards.length - 1;
+      const finalStep = step === stages.length - 1;
+      const counter = (position + 1) + " / " + bank.cards.length;
       const isSpelling = stage.id === "spelling";
       disposeSpelling?.();
       disposeSpelling = undefined;
@@ -559,13 +576,14 @@
           button("play-word", "Play Word", "播放单词") + "</div>" : "") +
         (stage.id === "cards" ? "" : '<p class="hw-vocab-counter" aria-label="本环节词汇进度">' + counter + "</p>") + "</header>" +
         (stage.id === "cards" ? cardsHTML(card) : exerciseHTML(stage, card, readonly)) +
+        (completed && stage.id !== "cards" ? submittedAnswers(stage.id, card, record) : "") +
         '<audio data-hw-cue preload="none" hidden></audio><p class="hw-vocab-audio-status" data-hw-audio-status role="status"></p></div>' +
         '<footer class="hw-vocab-footer">' +
         (first ? button("previous", "Previous Step", "上一环节") : button("previous", "Previous Word", "上一词")) +
         (last ? finalStep ? button("next", "Go to Questions", "进入学科题", "", true)
           : button("next", "Next Step", "下一环节", "", true) : button("next", "Next Word", "下一词", "", true)) + "</footer>";
       recordingError = "";
-      if (isSpelling && !graded(stage.id, card, record)) mountSpelling(card, record);
+      if (isSpelling && !completed && !graded(stage.id, card, record)) mountSpelling(card, record);
       paint();
       if (focusHeading) {
         (find("#hw-homework-spelling:not(:disabled)") || find("[data-hw-heading]")).focus({ preventScroll: true });
@@ -573,8 +591,9 @@
     }
 
     function move(direction) {
-      const { saved } = current();
-      let { position, step, done } = saved;
+      const context = current();
+      const { saved } = context;
+      let { position, step } = context;
       position += direction;
       if (position < 0) {
         step -= 1;
@@ -588,10 +607,13 @@
       recordingReview = undefined;
       stopPlayback();
       if (step === stages.length) {
-        if (done || save({ ...saved, done: true })) onFinish();
+        if (completed || saved.done || save({ ...saved, done: true })) onFinish();
         return;
       }
-      if (save({ ...saved, step, position })) render(true);
+      if (completed) {
+        reviewPosition = { step, position };
+        render(true);
+      } else if (save({ ...saved, step, position })) render(true);
     }
 
     function choose(index) {

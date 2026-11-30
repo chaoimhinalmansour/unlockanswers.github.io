@@ -54,8 +54,11 @@
     return Array.isArray(value) ? value : [];
   }
 
-  function answerLine(name, text, extra = "", english = "") {
-    return '<div class="answer-line ' + extra + '"><strong>' + (english ? label(english, name) : esc(name)) +
+  function answerLine(name, text, extra = "", english = "", result) {
+    const marked = result && result !== "ungraded" && outcomes[result];
+    const title = marked ? label(english + " (" + outcomeLabels[result] + ")", name + "（" + marked + "）")
+      : english ? label(english, name) : esc(name);
+    return '<div class="answer-line ' + extra + '"><strong>' + title +
       "</strong><p>" + (text ? esc(text) : label("Unanswered", "未作答")) + "</p></div>";
   }
 
@@ -90,7 +93,7 @@
       (selected ? '<ol class="selected-parts">' + selected + "</ol>" : '<span class="order-label">' + label("Your Order", "作答顺序") + '</span>') + "</div></div>";
   }
 
-  function renderInput(question, value) {
+  function renderInput(question, value, scrollReading = false) {
     const id = esc(question.id);
     const association = ' aria-labelledby="stem-' + id + '"';
     if (question.type === "text") {
@@ -107,7 +110,7 @@
       const hintAttributes = speaking ? ' placeholder=" " aria-describedby="notes-hint"' : "";
       const field = '<textarea id="response-screen" data-screen-view' + accessibleName +
         (speaking ? hintAttributes : description) + ' data-answer="' + id + '" spellcheck="false">\n' + esc(value) + "</textarea>";
-      const paging = screenControls("response-screen", speaking ? "口语笔记" : "作答文字");
+      const paging = scrollReading ? "" : screenControls("response-screen", speaking ? "口语笔记" : "作答文字");
       if (!speaking) return prefix + field + paging;
       const hint = label(englishNotes[question.kind] ?? "Note key words, the order of your ideas, and one example to use when recording.",
         readingAloudHints[question.kind] ?? speakingNotesHint);
@@ -192,7 +195,7 @@
     return notes + bank + instruction;
   }
 
-  function card(question, unit, status, statusClass, content, footer = "") {
+  function card(question, unit, status, statusClass, content, footer = "", scrollReading = false) {
     const track = question.audio?.length === 1 ? question.audioLabel || unit.audio[question.audio[0]].label : null;
     const count = question.audio?.length;
     const audioLabel = track ? label("Audio " + track, "录音 " + track)
@@ -210,7 +213,7 @@
       (status ? '<span class="q-status ' + statusClass + '">' + status + "</span>" : "") +
       '</div></div><div class="question-pane"><div id="question-screen" class="screen-view" data-screen-view ' +
       'tabindex="0" aria-label="当前题内容"><div class="screen-content">' + content +
-      "</div></div>" + screenControls("question-screen", "当前题") + "</div>" + footer + "</article>";
+      "</div></div>" + (scrollReading ? "" : screenControls("question-screen", "当前题")) + "</div>" + footer + "</article>";
   }
 
   function markEvidence(paragraph, text, ranges, className) {
@@ -281,6 +284,16 @@
     return card(question, unit, "", "ungraded", content);
   }
 
+  function renderSavedOptions(question, value) {
+    if (!question.options?.length) return "";
+    const selected = question.type === "order" ? [] : Array.isArray(value) ? value : [value];
+    const options = question.options.map(([key]) =>
+      '<li class="option' + (selected.includes(key) ? " saved-option-selected" : "") + '"><span>' +
+      esc(displayAnswer(question, key)) + "</span></li>"
+    ).join("");
+    return '<ul class="options saved-options" aria-label="Question options 题目选项">' + options + '</ul>';
+  }
+
   function renderPictureOptions(question, value, editable) {
     const id = esc(question.id);
     const options = question.pictureOptions.map(({ key, text, picture }) => {
@@ -297,7 +310,7 @@
       options.join("") + "</div>";
   }
 
-  function renderQuestion(question, unit, attempt, summary = "") {
+  function renderQuestion(question, unit, attempt, summary = "", { completedHomework = false, scrollReading = false } = {}) {
     if (question.wordCard) return renderWordCard(question, unit, attempt);
     const { first, second, draft } = attempt;
     const firstResult = first?.results[question.id];
@@ -324,10 +337,10 @@
     }
     const firstLine = first && (!notesOnly || firstValue)
       ? answerLine(notesOnly ? "首次口语笔记" : "首次作答", displayAnswer(question, firstValue), "",
-        notesOnly ? "First Speaking Notes" : "First Response") : "";
+        notesOnly ? "First Speaking Notes" : "First Response", completedHomework ? firstResult : undefined) : "";
     const secondLine = second && (!notesOnly || value)
       ? answerLine(notesOnly ? "二次口语笔记" : "二次作答", displayAnswer(question, value), "",
-        notesOnly ? "Final Speaking Notes" : "Final Response") : "";
+        notesOnly ? "Final Speaking Notes" : "Final Response", completedHomework ? result : undefined) : "";
     const lengthyDraft = question.type === "open" && firstValue &&
       (firstValue.length > 220 || firstValue.split("\n").length > 4);
     const priorResponse = lengthyDraft ? '<details class="previous-draft"><summary>' +
@@ -342,11 +355,16 @@
     const editorBelow = Boolean(opinion && !locked && !second);
     const field = question.pictureOptions ? renderPictureOptions(question, value, !locked && !second)
       : locked || second ? "" : '<div class="control' + (editorBelow ? " opinion-editor" : "") + '">' +
-        (summary || renderInput(question, value)) + "</div>";
+        (summary || renderInput(question, value, scrollReading)) + "</div>";
     const prompt = promptHTML(question, summary && !locked && !second ? label("Summary Completion", "摘要填空") : undefined);
-    const content = prompt + questionDetails(question, opinion) + comparison + partialFeedback + (editorBelow ? "" : field);
-    const footer = (editorBelow ? field : "") + voiceHTML(question, attempt);
-    return card(question, unit, status, statusClass, content, footer);
+    const savedContext = completedHomework && !question.pictureOptions ? summary || renderSavedOptions(question, value) : "";
+    const recordings = voiceHTML(question, attempt);
+    const details = questionDetails(question, opinion);
+    const questionBody = completedHomework ? comparison + details + savedContext : details + comparison;
+    const content = prompt + questionBody + partialFeedback +
+      (editorBelow ? "" : field) + (completedHomework ? recordings : "");
+    const footer = (editorBelow ? field : "") + (completedHomework ? "" : recordings);
+    return card(question, unit, status, statusClass, content, footer, scrollReading);
   }
 
   window.UnlockWorksheet = { sectionName, renderQuestion, renderReviewQuestion, renderSolution, markEvidence, renderOrder, voiceHTML };

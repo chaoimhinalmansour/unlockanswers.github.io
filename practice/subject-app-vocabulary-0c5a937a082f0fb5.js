@@ -106,6 +106,7 @@
   }
 
   function saveAttempt(next) {
+    if (completedHomework()) return false;
     const { key, baseKey } = state.worksheet;
     const active = activeAttemptKey(baseKey);
     if (active !== key) {
@@ -242,9 +243,13 @@
     return true;
   }
 
+  function canOpenSubjectQuestions() {
+    return completedHomework() || homeworkProgress().done;
+  }
+
   function showHomeworkVocabulary(show) {
     const { worksheet } = state;
-    if (!worksheet?.homeworkBank || (!show && !homeworkProgress().done)) return;
+    if (!worksheet?.homeworkBank || (!show && !canOpenSubjectQuestions())) return;
     if (state.homeworkView === show) return;
     state.homeworkView = show;
     state.notice = "";
@@ -262,7 +267,7 @@
     worksheet.vocabularyVersion = selectedVocabularyVersion(attempt, worksheet.unit, worksheet.code);
     const version = worksheet.vocabularyVersion;
     worksheet.homeworkBank = typeof version === "string" ? worksheet.vocabularySections[version] : null;
-    state.homeworkView = Boolean(worksheet.homeworkBank && (state.homeworkView || !homeworkProgress().done));
+    state.homeworkView = Boolean(worksheet.homeworkBank && (state.homeworkView || !canOpenSubjectQuestions()));
     const prefix = version === null || worksheet.homeworkBank ? [] : worksheet.vocabularySections[version];
     worksheet.vocabularyQuestions = prefix.flatMap(section => section.questions);
     const homework = worksheet.homeworkBank || worksheet.unit.readingOnly
@@ -355,6 +360,10 @@
     return /^[LSRW]_H[123]$/.test(code);
   }
 
+  function completedHomework() {
+    return Boolean(state.attempt?.second && isHomework(state.worksheet?.code));
+  }
+
   function isVocabularyQuestion(question) {
     return Boolean(question?.vocabulary || question?.homeworkDictation);
   }
@@ -372,7 +381,7 @@
     function tab(key, english, chinese, vocabulary) {
       const target = assignmentStageTarget(visible, vocabulary);
       const active = activeVocabulary === vocabulary;
-      const destination = worksheet.homeworkBank ? (vocabulary || homeworkProgress().done ? "" : " disabled")
+      const destination = worksheet.homeworkBank ? (vocabulary || canOpenSubjectQuestions() ? "" : " disabled")
         : target ? (active ? "" : ' data-question-id="' + esc(target.id) + '"') : " disabled";
       return '<button type="button" class="question-chip" data-assignment-stage="' + key + '"' +
         (active ? ' aria-current="step"' : "") + destination + ">" + label(english, chinese) + "</button>";
@@ -386,7 +395,7 @@
     const tabs = app.querySelector(".assignment-tabs");
     if (!tabs) return;
     if (state.worksheet.homeworkBank) {
-      tabs.querySelector('[data-assignment-stage="questions"]').disabled = !homeworkProgress().done;
+      tabs.querySelector('[data-assignment-stage="questions"]').disabled = !canOpenSubjectQuestions();
       return;
     }
     const visible = questionsInView();
@@ -424,7 +433,11 @@
       } else if (current?.homeworkDictation) {
         items = worksheet.homework.questions;
       }
-      return { name: "已完成", english: "Completed", now: items.filter(hasResponse).length, max: items.length };
+      const vocabulary = isVocabularyQuestion(current);
+      return {
+        name: vocabulary ? "已完成" : "已作答", english: vocabulary ? "Completed" : "Answered",
+        now: items.filter(hasResponse).length, max: items.length
+      };
     }
     if (worksheet.code[0] === "S" && !worksheet.vocabularyQuestions.length) {
       return { name: "已录音", english: "Recordings", now: Object.keys(attempt.draftRecordings || {}).length, max: worksheet.questions.length };
@@ -503,10 +516,13 @@
     const current = focusedQuestion();
     const visible = questionsInView();
     const stats = progress();
+    const locked = completedHomework();
+    const wordDictation = usesWordDictation() && (!locked ||
+      worksheet.dictationItems.every(item => words.complete(item, attempt.wordDictation)));
     const panel = state.homeworkView ? '<section class="hw-vocab-shell" data-homework-vocabulary aria-label="词汇学练"></section>'
       : renderWorkbench(worksheet, attempt, {
       current, visible, all: state.all, largePicture: state.largePicture,
-      answered: hasResponse, editable, wordDictation: usesWordDictation()
+      answered: hasResponse, editable, wordDictation, completedHomework: locked
     });
     const reset = '<button type="button" class="text-action subtle-action" data-action="reset-exercise">' +
       label("Reset Exercise", "重置练习") + "</button>";
@@ -516,17 +532,16 @@
       const vocabularyStage = state.homeworkView || (!attempt.first && isVocabularyQuestion(current));
       const homework = worksheet.homeworkBank ? " homework-header" : "";
       const detail = progressDetail(stats);
+      const actions = locked ? reportActions : reset;
+      const detailLine = '<p class="assignment-progress-detail" id="assignment-progress-detail" role="status"' +
+        (detail ? "" : " hidden") + ">" + detail + "</p>";
       return '<div class="quiz-header assignment-header' + homework + (vocabularyStage ? " is-vocabulary" : "") + '">' +
         '<div class="assignment-identity">' + renderDirectoryBack() +
         '<div class="assignment-title"><h1>' + esc(title) + '</h1><p class="page-context">' + context + '</p></div></div>' +
         assignmentTabs(visible, current) +
-        (homework ? '<div class="assignment-phase">' + phaseLabel + '</div>' : "") +
-        '<div id="work-progress" class="work-progress" aria-live="polite">' + progressHTML(stats, true) + '</div>' +
-        '<div class="assignment-actions"><button type="button" class="ui-nav assignment-more" data-header-more ' +
-        'aria-expanded="false" aria-controls="assignment-action-list">' + label("More", "更多") +
-        '</button><div class="assignment-action-list" id="assignment-action-list">' + (homework ? "" : phaseLabel) + reset +
-        '</div></div></div><p class="feedback assignment-progress-detail" id="assignment-progress-detail" role="status"' +
-        (detail ? "" : " hidden") + ">" + detail + "</p>" + reportActions + panel;
+        '<div class="assignment-status">' + phaseLabel +
+        '<div id="work-progress" class="work-progress" aria-live="polite">' + progressHTML(stats, true) + '</div></div>' +
+        actions + '</div>' + detailLine + panel;
     }
     return '<div class="quiz-header"><div class="session-top"><div><div class="quiz-location">' +
       renderDirectoryBack() + '<p class="page-context">' + context + '</p>' + reset +
@@ -639,7 +654,7 @@
     if (vocabulary) {
       homeworkPanel = homeworkVocabulary.mount(vocabulary, {
         bank: state.worksheet.homeworkBank, read: homeworkProgress, save: saveHomeworkProgress,
-        onFinish: () => showHomeworkVocabulary(false), readonly: Boolean(state.attempt.first)
+        onFinish: () => showHomeworkVocabulary(false), readonly: Boolean(state.attempt.first), completed: completedHomework()
       });
     }
     renderDocks();
@@ -715,7 +730,7 @@
           .map(q => words.makeItem(q.id, q.number, q.keys[0], q.keys)),
         vocabularySections, lessonData
       };
-      state.homeworkView = Boolean(rememberedView.homeworkView);
+      state.homeworkView = Boolean(rememberedView.homeworkView && !(isHomework(code) && attempt.second));
       configureAttempt(attempt);
       state.all = Boolean(rememberedView.all);
       state.largePicture = false;
@@ -782,12 +797,19 @@
   }
 
   function resetExercise() {
-    if (!state.worksheet || voiceJob) return;
-    const { key, baseKey } = state.worksheet;
+    if (!state.worksheet || voiceJob || completedHomework()) return;
+    const { key, baseKey, code } = state.worksheet;
     const current = activeAttemptKey(baseKey);
     if (current !== key) {
       showAttempt(current, resetNotice);
       return;
+    }
+    if (isHomework(code)) {
+      const latest = getAttempt(key);
+      if (latest.second) {
+        showStoredAttempt(latest, { focus: state.focus, scrollTop: true });
+        return;
+      }
     }
     const token = globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
     const next = attemptRunKey(baseKey, token);
@@ -801,7 +823,7 @@
   }
 
   function requestReset() {
-    if (!state.worksheet || voiceJob) return;
+    if (!state.worksheet || voiceJob || completedHomework()) return;
     dictation.pause();
     const message = "练习会回到首次作答，当前答案、提交结果和录音会从作答页面清空。" +
       (state.worksheet.dictationItems.length ? "听写会从第一题开始。" : "");
@@ -1228,29 +1250,9 @@
   });
 
 
-  function closeAssignmentActions() {
-    const button = app.querySelector('[data-header-more][aria-expanded="true"]');
-    button?.setAttribute("aria-expanded", "false");
-    return button;
-  }
-
-  document.addEventListener("click", event => {
-    if (event.target instanceof Element && !event.target.closest(".assignment-actions, dialog")) {
-      closeAssignmentActions();
-    }
-  });
-
-  document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !app.querySelector("dialog[open]")) closeAssignmentActions()?.focus();
-  });
-
   surface.addEventListener("click", event => {
     const button = event.target.closest("button");
     if (!button) return;
-    if (button.hasAttribute("data-header-more")) {
-      button.setAttribute("aria-expanded", String(button.getAttribute("aria-expanded") !== "true"));
-      return;
-    }
     const d = button.dataset;
     if (homeworkPanel?.busy() && (d.assignmentStage || d.action)) {
       homeworkPanel.focusRecording();

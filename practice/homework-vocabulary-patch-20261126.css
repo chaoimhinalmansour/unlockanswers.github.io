@@ -1,41 +1,3 @@
-#practice-surface.in-worksheet:has(.homework-header) { grid-template-columns: minmax(0, 1fr); }
-
-#practice-surface.in-worksheet .assignment-header.homework-header {
-  display: grid;
-  grid-template-columns: max-content max-content minmax(0, 1fr) minmax(0, max-content) minmax(108px, 202px) max-content;
-  grid-template-areas: "identity tabs . phase progress actions";
-  align-items: center;
-  column-gap: clamp(8px, 1.1vw, 16px);
-  margin-block-end: 8px;
-  padding-block: 0 4px;
-  border-block-end: 0;
-}
-.homework-header .assignment-identity { grid-area: identity; white-space: nowrap; }
-.homework-header .assignment-title {
-  display: block;
-  inline-size: 9.6rem;
-}
-.homework-header .assignment-title h1 { font-size: 23px; }
-.homework-header .assignment-title .page-context { color: var(--ink); }
-.homework-header .assignment-tabs { grid-area: tabs; }
-.homework-header .assignment-phase { grid-area: phase; }
-.homework-header .assignment-phase .state-label { white-space: normal; }
-.homework-header .work-progress { grid-area: progress; }
-.homework-header .assignment-actions { grid-area: actions; }
-.homework-header .assignment-action-list { gap: 0; }
-#practice-surface.in-worksheet .homework-header .assignment-tabs .question-chip {
-  padding-inline: 11px;
-  border: 1px solid var(--ink);
-  border-radius: 9px;
-}
-#practice-surface.in-worksheet .homework-header .assignment-tabs .question-chip[aria-current="step"] {
-  border-color: var(--accent);
-}
-.homework-header .assignment-tabs .question-chip:disabled { opacity: .65; }
-.homework-header [data-action="reset-exercise"] { color: var(--accent); }
-.homework-header .work-progress .work-progress-line { font-size: .84rem; }
-.homework-header .work-progress-line strong { font-variant-numeric: tabular-nums; }
-
 .hw-vocab-shell {
   --hw-green: #145c31;
   --hw-green-bg: #e8f6ec;
@@ -227,18 +189,6 @@ body.student-ui .hw-vocab-shell button.ui-primary:disabled {
   color: white;
 }
 
-@media (max-width: 869px) {
-  #practice-surface.in-worksheet .assignment-header.homework-header {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) max-content;
-    grid-template-areas: "identity identity actions" "tabs tabs tabs" "phase progress progress";
-    row-gap: 6px;
-  }
-  .homework-header .assignment-title { inline-size: auto; }
-  .homework-header .assignment-title h1 { font-size: 21px; }
-  .homework-header .assignment-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .homework-header .assignment-tabs .question-chip { inline-size: 100%; }
-  .homework-header .work-progress { min-inline-size: 0; }
-}
 @media (max-width: 639px) {
   .hw-vocab-shell {
     block-size: clamp(18rem, calc(100dvh - 16rem), 36rem);
