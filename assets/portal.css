@@ -150,7 +150,7 @@ body:has(#login:not([hidden])) { min-height: 0; }
   margin: 0;
   min-inline-size: 0;
   border: 0;
-  background: url("login-portraits-christmas-20261127.png") center bottom / 100% auto no-repeat;
+  background: url("login-portraits-christmas-20261130.png") center bottom / 100% auto no-repeat;
 }
 .portrait-stage::before {
   content: "";
