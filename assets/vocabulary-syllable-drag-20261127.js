@@ -44,7 +44,7 @@
     return { group, buttons };
   }
 
-  function mount(board, syllables) {
+  function mount(board, syllables, fillOnTap) {
     const { parts, options } = syllables;
     const tray = row("vocab-syllable-tray", "按顺序摆放音节", "syllableSlot", parts.length);
     const pool = row("vocab-syllable-pool", "候选音节", "syllableOption", options.length);
@@ -102,6 +102,15 @@
       change(next);
     }
 
+    function firstOpenSlot() {
+      return tray.buttons.find((slot, index) => !slot.disabled && order[index] === null);
+    }
+
+    function tap(piece) {
+      const target = piece.from === null ? firstOpenSlot() : pool.group;
+      place(piece, target);
+    }
+
     function clearPointer() {
       if (!pointer) return;
       const { id, piece } = pointer;
@@ -149,7 +158,19 @@
       const { piece, moved } = pointer;
       const target = moved ? targetAt(event, piece) : null;
       clearPointer();
-      place(piece, target);
+      if (moved) place(piece, target);
+      else if (fillOnTap) tap(piece);
+    });
+
+    if (fillOnTap) board.addEventListener("click", event => {
+      // Pointer taps are handled above. Keyboard and assistive activation have no click count.
+      if (!enabled || event.detail !== 0) return;
+      const piece = source(event.target.closest(controls));
+      if (!piece) return;
+      tap(piece);
+      if (enabled && (piece.control.disabled || piece.from !== null)) {
+        (piece.from === null ? pool.buttons.find(option => !option.disabled) : pool.buttons[piece.tile])?.focus();
+      }
     });
 
     for (const type of ["pointercancel", "lostpointercapture"]) {
@@ -177,7 +198,7 @@
         event.preventDefault();
         return;
       }
-      if (event.key !== " " && event.key !== "Enter") return;
+      if (fillOnTap || (event.key !== " " && event.key !== "Enter")) return;
       event.preventDefault();
       if (keyboard && control.dataset.syllableSlot !== undefined) {
         const piece = keyboard;
@@ -191,25 +212,28 @@
       keyboard = piece;
       control.dataset.pickedUp = "true";
       status.textContent = "已拿起 " + options[piece.tile] + "。移到目标位置，按空格或回车放下。";
-      const available = tray.buttons.find((slot, index) => !slot.disabled && order[index] === null);
-      (available || tray.buttons.find(slot => !slot.disabled && slot !== control))?.focus();
+      (firstOpenSlot() || tray.buttons.find(slot => !slot.disabled && slot !== control))?.focus();
     });
 
-    return ({ draft, last, done, readonly, onChange }) => {
+    return ({ draft, last, done, readonly, showSolution = false, onChange }) => {
       clearPointer();
       clearKeyboard();
       const fixed = retain(syllables, last);
       order = restoreOrder(syllables, draft, fixed, last, done);
       enabled = !done && !readonly;
       change = onChange;
+      if (fillOnTap) {
+        tray.group.setAttribute("aria-label", showSolution ? "正确顺序" : "按顺序摆放音节");
+        pool.group.setAttribute("aria-hidden", String(done));
+      }
 
       for (const [position, slot] of tray.buttons.entries()) {
         const tile = order[position];
-        const filled = tile !== null;
-        const correct = fixed[position] !== null;
+        const filled = showSolution || tile !== null;
+        const correct = showSolution || fixed[position] !== null;
         const wrong = !correct && last?.[position] != null && (done || !filled);
         const result = correct ? "correct" : wrong ? "wrong" : "";
-        const value = filled ? options[tile] : "";
+        const value = showSolution ? parts[position] : filled ? options[tile] : "";
         slot.disabled = !enabled || correct;
         slot.dataset.filled = String(filled);
         slot.dataset.result = result;
@@ -228,7 +252,7 @@
   }
 
   function render(board, config) {
-    if (!boards.has(board)) boards.set(board, mount(board, config.syllables));
+    if (!boards.has(board)) boards.set(board, mount(board, config.syllables, config.fillOnTap));
     boards.get(board)(config);
   }
 

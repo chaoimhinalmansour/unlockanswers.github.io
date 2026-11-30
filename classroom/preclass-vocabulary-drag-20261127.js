@@ -2,13 +2,14 @@
 
 (function () {
   const library = window.UnlockVocabularyBank;
-  const { escapeHTML: esc, judge } = window.UnlockRules;
+  const { escapeHTML: esc } = window.UnlockRules;
   const { label, setLabel } = window.UnlockStudentUI;
   const syllableDrag = window.UnlockSyllableDrag;
+  const spelling = window.UnlockVocabularySpelling;
   const rounds = [
     { id: "meaning", en: "Listen and Choose the Meaning", zh: "听音选义", directions: "听单词音频，选出正确的中文词义。" },
     { id: "syllables", en: "Listen and Arrange the Syllables", zh: "听音拼音节", directions: "按顺序点选音节，填满后自动检查。点选已填音节可撤回。" },
-    { id: "spelling", en: "Listen and Spell", zh: "听音完整拼写", directions: "听单词音频并输入完整拼写。输完后自动检查。" }
+    { id: "spelling", en: "Listen and Spell", zh: "听音完整拼写", directions: spelling.directions }
   ];
 
   const lessonSkills = {
@@ -56,12 +57,8 @@
       (primary ? " ui-primary" : "") + '">' + label(en, zh) + "</button>";
   }
 
-  function spellQuestion(card) {
-    return { type: "text", keys: [card.spoken] };
-  }
-
   function correctValue(stage, card, value) {
-    if (stage === "spelling") return judge(spellQuestion(card), value) === "correct";
+    if (stage === "spelling") return spelling.correct(card, value);
     if (stage === "meaning") return value === card.meaning.correct;
     const { options, parts } = card.syllables;
     return parts.length === value.length && parts.every((part, index) => options[value[index]] === part);
@@ -106,7 +103,7 @@
           })];
           item.canonical = card.syllables.parts.join(" / ");
         } else {
-          Object.assign(item, spellQuestion(card));
+          Object.assign(item, spelling.question(card));
         }
         if (id !== "spelling") item.picture = mediaRoot + card.picture;
         tracks[card.id] = { file: mediaRoot + card.wordAudio, label: card.spoken + " 单词音频" };
@@ -140,7 +137,7 @@
     audio.preload = "none";
     let startedPlay = 0;
     let playbackControl;
-    let bank, saved, currentQuestion, spellingCheck, hintTimer;
+    let bank, saved, currentQuestion, disposeSpelling;
     const find = query => root.querySelector(query);
     const status = (en, zh) => setLabel(saveStatus, en, zh);
     const dragSyllables = Boolean(syllableDrag);
@@ -309,8 +306,8 @@
     }
 
     function updateAnswer(focusAfter, animatedTile) {
-      clearTimeout(spellingCheck);
-      clearTimeout(hintTimer);
+      disposeSpelling?.();
+      disposeSpelling = undefined;
       const { stage, card } = currentQuestion;
       const history = saved.answers[stage]?.[card.id] || [];
       const done = finalAnswer(history);
@@ -379,58 +376,13 @@
             parts.map(part => '<b class="pcv-chip is-correct">' + esc(part) + "</b>").join("") + "</div>";
         }
       } else {
-        answer.innerHTML = '<form id="pcv-spelling"><label for="pcv-word">' + label("Full Spelling", "完整拼写") +
-          '</label><div class="pcv-letter-field"><div class="pcv-letter-mirror" aria-hidden="true"></div>' +
-          '<input id="pcv-word" type="text" lang="en-GB" autocomplete="off" autocapitalize="off"' +
-          ' spellcheck="false" maxlength="160"' + (done ? " disabled" : "") + '></div></form>';
-        const input = find("#pcv-word");
-        const mirror = find(".pcv-letter-mirror");
-        const target = Array.from(card.spoken.normalize("NFC"));
         const cue = saved.spellingHint;
-        const remaining = history.length === 1 && !done && cue?.id === card.id
-          ? Math.max(0, cue.until - Date.now()) : 0;
-        let showGrey = remaining > 0;
-        input.value = done ? response.value : typeof saved.draft === "string" ? saved.draft : "";
-        function drawLetters() {
-          const letterKey = letter => letter?.toLowerCase().replace(/[‘’]/g, "'");
-          const entered = Array.from(input.value.normalize("NFC"));
-          const typed = entered.map((character, index) =>
-            '<span class="' + (letterKey(character) === letterKey(target[index]) ? "is-correct" : "is-incorrect") +
-            '">' + esc(character) + '</span>').join("");
-          const cueLetters = showGrey ? target.slice(entered.length).map(character => esc(character)).join("") : "";
-          const cueLength = showGrey ? Math.max(0, target.length - entered.length) : 0;
-          input.parentElement.style.setProperty("--pcv-letter-count", Math.max(target.length, entered.length, 1));
-          input.style.setProperty("--pcv-cue-width", cueLength + "ch");
-          mirror.innerHTML = typed + (cueLetters ? '<span class="pcv-letter-hint">' + cueLetters + '</span>' : "");
-          mirror.scrollLeft = input.scrollLeft;
-        }
-        function acceptInput() {
-          clearTimeout(spellingCheck);
-          if (done || !input.isConnected || !save({ draft: input.value })) return;
-          drawLetters();
-          if (correctValue(stage, card, input.value)) {
-            submit(input.value);
-            return;
-          }
-          const length = value => Array.from(value.normalize("NFC")).filter(letter => /[\p{L}\p{N}]/u.test(letter)).length;
-          if (length(input.value) < length(card.spoken)) return;
-          const value = input.value;
-          spellingCheck = setTimeout(() => {
-            if (input.isConnected && input.value === value) submit(value);
-          }, 400);
-        }
-        drawLetters();
-        if (showGrey) hintTimer = setTimeout(() => {
-          showGrey = false;
-          if (input.isConnected) drawLetters();
-        }, remaining);
-        input.addEventListener("scroll", () => { mirror.scrollLeft = input.scrollLeft; });
-        input.addEventListener("input", event => { if (!event.isComposing) acceptInput(); });
-        input.addEventListener("compositionend", acceptInput);
-        wire("pcv-spelling", "submit", event => {
-          event.preventDefault();
-          clearTimeout(spellingCheck);
-          if (!done && input.value.trim()) submit(input.value);
+        disposeSpelling = spelling.mount(answer, {
+          card, done, formId: "pcv-spelling", inputId: "pcv-word",
+          value: done ? response.value : typeof saved.draft === "string" ? saved.draft : "",
+          hintUntil: history.length === 1 && cue?.id === card.id ? cue.until : 0,
+          saveDraft: value => save({ draft: value }),
+          submit
         });
         if (done && !response.correct) {
           hint += '<div class="pcv-attempt"><span>正确拼写</span><b class="pcv-chip is-correct" lang="en">' +
@@ -455,7 +407,7 @@
       const correct = correctValue(stage, card, value);
       const next = [...history, { value, correct }];
       const spellingHint = stage === "spelling" && !history.length && !correct
-        ? { id: card.id, until: Date.now() + 2000 } : null;
+        ? { id: card.id, until: spelling.hintDeadline() } : null;
       if (!save({ draft: "", spellingHint, answers: { ...saved.answers, [stage]: { ...answers, [card.id]: next } } })) return;
       stopSound();
       window.UnlockVocabularyPatch.feedback(correct);
@@ -483,8 +435,8 @@
     }
 
     function showReview() {
-      clearTimeout(spellingCheck);
-      clearTimeout(hintTimer);
+      disposeSpelling?.();
+      disposeSpelling = undefined;
       if (currentQuestion) stopSound();
       currentQuestion = null;
       const complete = saved.view === "complete";
@@ -577,8 +529,8 @@
     load();
     return () => {
       lifetime.abort();
-      clearTimeout(spellingCheck);
-      clearTimeout(hintTimer);
+      disposeSpelling?.();
+      disposeSpelling = undefined;
       stopSound();
       window.UnlockVocabularyPatch.stopFeedback();
       download.clear();

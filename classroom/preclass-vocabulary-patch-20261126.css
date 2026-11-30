@@ -338,56 +338,6 @@ body.student-ui #preclass-panel .pcv-option:is(.is-correct, .is-incorrect) { bor
   inline-size: min(100%, 62rem);
   min-block-size: 50px;
 }
-#pcv-spelling {
-  display: grid;
-  justify-items: center;
-  gap: 7px;
-}
-#pcv-spelling label { margin: 0; text-align: center; }
-.pcv-letter-field {
-  --pcv-field-height: clamp(134px, 22svh, 210px);
-  position: relative;
-  container-type: inline-size;
-  inline-size: min(100%, 62rem);
-  min-inline-size: 0;
-  background: var(--unlock-shell, #f3f5f7);
-  border-radius: 12px;
-}
-.pcv-letter-field:focus-within { outline: 2px solid var(--unlock-blue); outline-offset: 3px; }
-#preclass-panel .pcv-letter-field #pcv-word,
-.pcv-letter-mirror {
-  box-sizing: border-box;
-  inline-size: 100%;
-  max-inline-size: none;
-  block-size: var(--pcv-field-height);
-  padding: 0 12px;
-  text-align: center;
-  font: 600 clamp(1.18rem, min(9vw, calc(150cqi / var(--pcv-letter-count, 8))), 5.25rem) /
-    var(--pcv-field-height) ui-monospace, Consolas, monospace;
-  letter-spacing: 0;
-  white-space: pre;
-}
-#preclass-panel .pcv-letter-field #pcv-word {
-  position: relative;
-  margin: 0;
-  padding-inline-end: calc(12px + var(--pcv-cue-width, 0ch));
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: transparent;
-  caret-color: var(--unlock-ink, #182027);
-  opacity: 1;
-}
-#preclass-panel .pcv-letter-field #pcv-word::selection {
-  color: var(--unlock-ink, #182027);
-  background: #dce8f4;
-}
-.pcv-letter-mirror {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
 @media (max-width: 760px) {
   .pcv-body.pcv-spelling-mode { min-block-size: clamp(302px, 40svh, 400px); }
   .pcv-spelling-mode .pcv-audio { align-self: start; max-inline-size: 7.5rem; }
@@ -413,10 +363,6 @@ body.student-ui #preclass-panel .pcv-option:is(.is-correct, .is-incorrect) { bor
   #practice:has(.pcv-spelling-mode) .classroom-worksheet-title h2 { font-size: clamp(1rem, 4.5vw, 1.35rem); }
   #practice:has(.pcv-spelling-mode) #classroom-word-position { font-size: .74rem; }
 }
-.pcv-letter-mirror .is-correct { color: #176137; }
-.pcv-letter-mirror .is-incorrect { color: #9b3030; }
-.pcv-letter-mirror .pcv-letter-hint { color: #747b80; }
-
 @media (max-width: 760px) {
   .pcv-word-audio.is-paired { flex-wrap: nowrap; gap: 5px; }
   body.student-ui #preclass-panel .pcv-word-audio.is-paired .pcv-word-control {

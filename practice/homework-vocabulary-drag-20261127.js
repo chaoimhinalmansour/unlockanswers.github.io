@@ -11,17 +11,19 @@
   ];
   const library = window.UnlockVocabularyBank;
   const syllableDrag = window.UnlockSyllableDrag;
+  const spelling = window.UnlockVocabularySpelling;
+  const advanceDelay = 1500;
   const mediaRoot = "../assets/homework-vocabulary/";
   const stages = [
     { id: "cards", en: "Word Cards", zh: "词卡学习" },
     { id: "meaning", en: "Listen and Choose the Meaning", zh: "听音选义",
       instruction: "听单词音频，点选正确的中文词义。" },
     { id: "syllables", en: "Listen and Arrange the Syllables", zh: "听音拼音节",
-      instruction: "把音节拖到对应空位，填满后自动检查。判对的音节会留在原位。" },
+      instruction: "按顺序点选音节，填满后自动检查。点已填音节可撤回。" },
     { id: "match", en: "Match the Word to its Example", zh: "词卡匹配例句",
       instruction: "把所给单词代入空格，点选句意最通顺的一句。" },
     { id: "spelling", en: "Listen, Spell and Record", zh: "听音完整拼写并录音",
-      instruction: "听单词音频并完整拼写。完成拼写后，分别录制单词和例句。" }
+      instruction: spelling.directions }
   ];
 
   function bankId(meta, code) {
@@ -71,16 +73,12 @@
     return saved.items[card.id]?.[kind] || {};
   }
 
-  function spelling(value) {
+  function legacySpelling(value) {
     return value.trim().normalize("NFC").replace(/[()]/g, "").replace(/[’‘]/g, "'")
       .replace(/[‐‑]/g, "-").replace(/\s+/g, " ").toLowerCase();
   }
 
   function correct(kind, card, answer) {
-    if (kind === "spelling") {
-      const key = spelling(answer);
-      return key === spelling(card.word) || key === spelling(card.spoken);
-    }
     if (kind === "syllables") {
       const { parts, options } = card.syllables;
       return answer.length === parts.length && parts.every((piece, index) => options[answer[index]] === piece);
@@ -88,9 +86,19 @@
     return answer === card[kind].correct;
   }
 
+  function responseCorrect(kind, card, record, index = record.answers.length - 1) {
+    const answer = record.answers[index];
+    if (kind !== "spelling") return correct(kind, card, answer);
+    const known = record.spellingResults?.[index];
+    if (typeof known === "boolean") return known;
+    // Existing homework was graded against both spellings and stays readable.
+    const key = legacySpelling(answer);
+    return key === legacySpelling(card.word) || key === legacySpelling(card.spoken);
+  }
+
   function graded(kind, card, record) {
-    const answers = record.answers || [];
-    return answers.length === 2 || (answers.length > 0 && correct(kind, card, answers.at(-1)));
+    const count = record.answers?.length || 0;
+    return count === 2 || (count > 0 && responseCorrect(kind, card, record));
   }
 
   function hasSeparateTakes(record) {
@@ -124,8 +132,8 @@
     const items = bank.cards.map((card, index) => {
       const word = saved.items[card.id] || {};
       const responses = Object.fromEntries(objectiveStages.map(({ id }) => [
-        id, (word[id]?.answers || []).map(answer => ({
-          value: answerText(id, card, answer), correct: correct(id, card, answer)
+        id, (word[id]?.answers || []).map((answer, index) => ({
+          value: answerText(id, card, answer), correct: responseCorrect(id, card, word[id], index)
         }))
       ]));
       const take = word.spelling || {};
@@ -164,35 +172,47 @@
   function wordAudioButtons(card, showRoles = false) {
     const variants = card.pronunciations || [];
     const primary = showRoles && variants.length > 1 ? card.pos : "";
-    const [en, zh] = library.playLabel(primary);
-    return '<div class="hw-word-actions hw-word-audio" data-hw-word-audio>' + button("play-word", en, zh) +
+    const [en, zh] = showRoles && !primary ? ["Replay Word", "重听单词"] : library.playLabel(primary);
+    const classes = "hw-word-audio" + (showRoles ? " hw-word-replay" : "");
+    return '<div class="' + classes + '" data-hw-word-audio>' + button("play-word", en, zh) +
       variants.slice(1).map((variant, index) =>
         button("play-variant", ...library.playLabel(variant.pos),
           'data-hw-pronunciation="' + (index + 1) + '"' + (showRoles ? "" : " hidden"))).join("") + '</div>';
   }
 
-  function imageHTML(card) {
-    return '<figure class="hw-vocab-picture-frame"><img class="hw-vocab-picture" src="' +
-      esc((card.mediaRoot || mediaRoot) + card.picture) + '" alt="词汇例句配图" decoding="async"></figure>';
+  function imageHTML(card, hint = false) {
+    return '<figure class="hw-vocab-picture-frame"' + (hint ? ' data-hw-picture-hint aria-hidden="true"' : '') +
+      '><img class="hw-vocab-picture" src="' + esc((card.mediaRoot || mediaRoot) + card.picture) +
+      '" alt="词汇例句配图" decoding="async"></figure>';
+  }
+
+  function exampleHTML(card) {
+    const [before, term, after] = card.exampleParts;
+    return esc(before) + "<strong>" + esc(term) + "</strong>" + esc(after);
+  }
+
+  function pictureIsHint(kind) {
+    return kind === "meaning" || kind === "match";
   }
 
   function cardsHTML(card) {
-    const [before, term, after] = card.exampleParts;
     const variants = card.pronunciations || [];
     const translation = variants.length
       ? variants.map(item => esc(item.pos + ". " + item.meaning)).join("<br>") : esc(card.translation);
     const ipa = variants.length
       ? variants.map(item => esc(item.ipa + " (" + item.pos + ")")).join("　") : esc(card.ipa + " (" + card.pos + ")");
     const wordButtons = wordAudioButtons(card, true);
-    return '<div class="hw-vocab-layout"><div><div class="hw-word-head"><h3 lang="en-GB">' + esc(card.word) +
+    return '<div class="hw-vocab-layout"><div><div class="hw-card-listen">' +
+      button("play-card", "Play Word and Example", "听单词和例句", 'aria-pressed="false"', true) +
+      '</div><div class="hw-word-head"><h3 lang="en-GB">' + esc(card.word) +
       '</h3><strong class="hw-word-translation hw-vocab-reveal" data-hw-translation="word" lang="zh-CN" aria-hidden="true">' +
       translation + '</strong>' + wordButtons +
       '<p class="hw-word-ipa" lang="en-GB">' + ipa + '</p></div>' +
       '<h3 class="hw-vocab-label"><span lang="en">Meaning</span> 释义</h3>' +
       '<p class="hw-word-definition" lang="en-GB">' + esc(card.definition) + '</p><section class="hw-word-example">' +
       '<div class="hw-example-head"><h3 class="hw-vocab-label"><span lang="en">Example Sentence</span> 例句</h3>' +
-      button("play-example", "Play Example", "播放例句") + '</div>' +
-      '<p lang="en-GB">' + esc(before) + "<strong>" + esc(term) + "</strong>" + esc(after) + '</p>' +
+      button("play-example", "Replay Example", "重听例句") + '</div>' +
+      '<p lang="en-GB">' + exampleHTML(card) + '</p>' +
       '<p class="hw-example-translation hw-vocab-reveal" data-hw-translation="example" lang="zh-CN" aria-hidden="true">' +
       esc(card.exampleTranslation) + "</p></section></div>" + imageHTML(card) + "</div>";
   }
@@ -212,11 +232,11 @@
   }
 
   function recordingHTML(card, readonly) {
-    const targets = { word: card.word, example: card.example };
+    const targets = { word: esc(card.spoken), example: exampleHTML(card) };
     const parts = recordingParts.map(({ id, en, zh }) =>
       '<section class="hw-recording-part" aria-labelledby="hw-record-label-' + id + '">' +
       '<h4 id="hw-record-label-' + id + '">' + label(en, zh) + '</h4>' +
-      '<p class="hw-recording-target" lang="en-GB">' + esc(targets[id]) + '</p>' +
+      '<p class="hw-recording-target" lang="en-GB">' + targets[id] + '</p>' +
       '<div class="hw-vocab-record-actions">' + (readonly ? "" :
         button("record", "Start Recording", "开始录音", 'data-hw-part="' + id + '"')) +
       audioPlayer(id, zh + "录音") + '</div></section>'
@@ -230,56 +250,18 @@
       '<p class="hw-recording-status" data-hw-record-status role="status"></p></section>';
   }
 
-  function spellingHTML(stage, card, record, readonly) {
-    return '<div data-hw-spelling-stage><p class="hw-vocab-instruction">' + stage.instruction + '</p>' +
-      button("play-word", "Play Word", "播放单词") +
-      '<form data-hw-spelling><label for="hw-homework-spelling">完整拼写</label>' +
-      '<input id="hw-homework-spelling" class="text-input" type="text" lang="en-GB" autocomplete="off" ' +
-      'autocapitalize="none" spellcheck="false" maxlength="120" value="' + esc(record.draft || "") + '">' +
-      '<button type="submit" class="button ui-action ui-primary" data-hw-check disabled>' +
-      label("Check Answer", "检查答案") + "</button></form></div>" + recordingHTML(card, readonly);
-  }
-
-  function exerciseHTML(stage, card, record, readonly) {
+  function exerciseHTML(stage, card, readonly) {
     const kind = stage.id;
-    const solution = '<div class="hw-syllable-row hw-vocab-reveal" data-hw-solution aria-hidden="true">' +
-      '<strong id="hw-syllables-solution-label">正确顺序</strong>' +
-      '<div data-hw-correct-order class="hw-syllable-order" role="group" aria-labelledby="hw-syllables-solution-label"></div></div>';
     const hasPicture = kind !== "spelling";
-    const exercise = hasPicture ? '<p class="hw-vocab-instruction">' + stage.instruction + '</p>' +
+    const exercise = hasPicture ? '<p class="hw-vocab-instruction">' + esc(stage.instruction) + '</p>' +
       (kind === "match" ? '<p class="hw-vocab-target" lang="en-GB">' + esc(card.match.term || card.word) + "</p>"
         : kind === "meaning" ? wordAudioButtons(card) : button("play-word", "Play Word", "播放单词")) +
       (kind === "syllables" ? '<div data-hw-syllable-board></div>' : optionsHTML(kind, card))
-      : spellingHTML(stage, card, record, readonly);
+      : '<div data-hw-spelling-stage></div>';
+    const status = '<p class="hw-vocab-verdict" data-hw-verdict role="status"></p>';
     return '<div class="hw-vocab-layout' + (hasPicture ? "" : " hw-vocab-one-column") + '"><div>' +
-      exercise + '<p class="vocab-a11y" data-hw-verdict role="status"></p>' +
-      (kind === "syllables" ? solution : "") +
-      "</div>" + (hasPicture ? imageHTML(card) : "") + "</div>";
-  }
-
-  function syllableSlots(root, pieces) {
-    if (root.children.length !== pieces.length) {
-      root.replaceChildren(...pieces.map(() => {
-        const slot = document.createElement("span");
-        slot.className = "hw-syllable-slot";
-        slot.setAttribute("role", "group");
-        return slot;
-      }));
-    }
-    for (const [index, slot] of Array.from(root.children).entries()) {
-      const { text, result } = pieces[index];
-      slot.dataset.result = result;
-      const verdict = result === "correct" ? "，位置正确" : result === "wrong" ? "，位置错误" : "";
-      slot.setAttribute("aria-label", "第 " + (index + 1) + " 个音节，" + (text || "待选") + verdict);
-      if (slot.textContent === text) continue;
-      if (text) {
-        const tile = document.createElement("span");
-        tile.className = "hw-syllable-tile";
-        tile.lang = "en-GB";
-        tile.textContent = text;
-        slot.replaceChildren(tile);
-      } else slot.replaceChildren();
-    }
+      exercise + status + (hasPicture ? "" : recordingHTML(card, readonly)) +
+      "</div>" + (hasPicture ? imageHTML(card, pictureIsHint(kind)) : "") + "</div>";
   }
 
   function mount(root, { bank, read, save, onFinish, readonly }) {
@@ -288,6 +270,9 @@
     let recording = null;
     let activeAudio = null;
     let recordingError = "";
+    let advanceTimer, recordingReview, disposeSpelling;
+    const lifetime = new AbortController();
+    const { signal } = lifetime;
 
     function current() {
       const saved = read();
@@ -301,44 +286,63 @@
       return save({ ...saved, items: { ...saved.items, [card.id]: { ...saved.items[card.id], [stage.id]: next } } });
     }
 
+    function cancelAdvance() {
+      clearTimeout(advanceTimer);
+      advanceTimer = undefined;
+    }
+
+    function queueAdvance() {
+      const { saved, stage, card, record } = current();
+      if (readonly || saved.done || recording || !finished(stage.id, card, record)) return;
+      cancelAdvance();
+      advanceTimer = setTimeout(() => {
+        advanceTimer = undefined;
+        if (disposed || !root.isConnected || recording) return;
+        const now = current();
+        if (now.saved.step === saved.step && now.saved.position === saved.position) move(1);
+      }, advanceDelay);
+    }
+
     function saveRecord(context, next, outcome) {
       if (!store(context, next)) return false;
-      paint();
       if (typeof outcome === "boolean") {
         stopPlayback();
         cues.feedback(outcome);
       }
+      const { stage, card } = context;
+      if (stage.id === "spelling" ? hasSeparateTakes(next) : stage.id !== "cards" && graded(stage.id, card, next)) {
+        queueAdvance();
+      }
+      paint();
       return true;
     }
 
     function paintFeedback(kind, card, record, gradedNow) {
-      const answers = record.answers || [];
-      const latest = answers.at(-1);
-      const right = answers.length > 0 && correct(kind, card, latest);
       const status = find("[data-hw-verdict]");
-      const result = !answers.length ? "" : (right ? "作答正确。" : "作答错误。");
-      const retry = answers.length === 1 && !gradedNow
-        ? (kind === "syllables" ? "请把音节拖到红色空位。" : "请再试一次。") : "";
-      const message = [result, retry].filter(Boolean).join(" ");
+      const hasAnswer = Boolean(record.answers?.length);
+      let message = "";
+      if (hasAnswer) {
+        const right = responseCorrect(kind, card, record);
+        if (right) message = "答对了。";
+        else if (!gradedNow) message = kind === "syllables" ? "请补齐待订正的音节。" : "请再试一次。";
+        else if (kind === "syllables") message = "正确顺序";
+        else if (kind === "spelling") message = "请看正确拼写，再完成录音。";
+        else message = "正确答案已标出。";
+      }
       if (status.textContent !== message) status.textContent = message;
     }
 
     function paintSyllables(card, record, gradedNow) {
-      const { parts, options } = card.syllables;
-      const latest = record.answers?.at(-1);
       syllableDrag.render(find("[data-hw-syllable-board]"), {
         syllables: card.syllables,
         draft: record.order,
-        last: latest,
+        last: record.answers?.at(-1),
         done: gradedNow,
         readonly,
+        fillOnTap: true,
+        showSolution: gradedNow && !responseCorrect("syllables", card, record),
         onChange: arrangeSyllables
       });
-      const solutionSlots = find("[data-hw-correct-order]");
-      const longest = Math.max(...options.map(text => Array.from(text).length));
-      solutionSlots.style.setProperty("--hw-tile-ch", longest);
-      syllableSlots(solutionSlots, parts.map(text => ({ text, result: "correct" })));
-      find("[data-hw-solution]").setAttribute("aria-hidden", String(!(gradedNow && !correct("syllables", card, latest))));
     }
 
     function recordingControl(part) {
@@ -386,14 +390,15 @@
       find("[data-hw-legacy]").hidden = !showLegacy;
       paintReplay(find('[data-hw-replay="legacy"]'), record.recording, showLegacy);
       const status = find("[data-hw-record-status]");
-      const message = recordingError || (recording?.phase === "recording" ? "正在录音。" : "");
+      const message = recordingError || (recording?.phase === "recording" ? "正在录音。"
+        : !recording && hasSeparateTakes(record) ? "两段录音已保存。" : "");
       if (status.textContent !== message) status.textContent = message;
     }
 
     function paint() {
       const { saved, stage: { id: kind }, card, record } = current();
       find("[data-hw-action=previous]").disabled = Boolean(recording) || (saved.step === 0 && saved.position === 0);
-      find("[data-hw-action=next]").disabled = Boolean(recording) || !finished(kind, card, record);
+      find("[data-hw-action=next]").disabled = Boolean(recording) || advanceTimer !== undefined || !finished(kind, card, record);
       if (kind === "cards") {
         for (const part of ["word", "example"]) {
           find('[data-hw-translation="' + part + '"]').setAttribute("aria-hidden", String(!record[part]));
@@ -403,6 +408,10 @@
       const gradedNow = graded(kind, card, record);
       const answers = record.answers || [];
       paintFeedback(kind, card, record, gradedNow);
+      if (pictureIsHint(kind)) {
+        const wrong = answers.some(index => !correct(kind, card, index));
+        find("[data-hw-picture-hint]").setAttribute("aria-hidden", String(!wrong));
+      }
       if (kind === "meaning" && card.pronunciations?.length > 1) {
         const controls = find("[data-hw-word-audio]");
         const base = controls.querySelector('[data-hw-action="play-word"]');
@@ -410,17 +419,16 @@
         for (const alternate of controls.querySelectorAll("[data-hw-pronunciation]")) alternate.hidden = !gradedNow;
       }
       if (kind === "spelling") {
-        const input = find("#hw-homework-spelling");
-        input.readOnly = gradedNow || readonly || Boolean(recording);
-        input.dataset.result = answers.length ? (correct(kind, card, answers.at(-1)) ? "correct" :
-          input.value === answers.at(-1) ? "wrong" : "") : "";
-        find("[data-hw-check]").disabled = input.readOnly || !input.value.trim();
-        const spellingStage = find("[data-hw-spelling-stage]");
-        if (gradedNow && !spellingStage.hidden) {
-          if (document.activeElement === input) input.blur();
+        const entry = find("[data-hw-spelling-stage]");
+        if (gradedNow && !entry.hidden) {
+          disposeSpelling?.();
+          disposeSpelling = undefined;
+          if (entry.contains(document.activeElement)) document.activeElement.blur();
           find(".hw-vocab-scroll").scrollTop = 0;
         }
-        spellingStage.hidden = gradedNow;
+        entry.hidden = gradedNow;
+        find("[data-hw-spelling-instruction]").hidden = gradedNow;
+        find("[data-hw-spelling-audio]").hidden = gradedNow;
         find("[data-hw-recording]").hidden = !gradedNow;
         if (gradedNow) paintRecording(record);
         return;
@@ -435,7 +443,7 @@
         const right = gradedNow && index === card[kind].correct;
         option.disabled = readonly || gradedNow || wrong;
         option.dataset.result = wrong ? "wrong" : right ? "correct" : "";
-        if (kind === "match" && right && option.textContent !== card.example) option.textContent = card.example;
+        if (kind === "match" && right && !option.querySelector("strong")) option.innerHTML = exampleHTML(card);
         const verdict = wrong ? "，答错" : right ? "，正确" : "";
         option.setAttribute("aria-label", option.textContent + verdict);
       }
@@ -447,8 +455,11 @@
         if (!replay.paused) replay.pause();
       }
       if (!activeAudio) return;
-      const { player, control } = activeAudio;
+      const { player, control, gap } = activeAudio;
       activeAudio = null;
+      clearTimeout(gap);
+      player.onended = null;
+      player.onerror = null;
       player.pause();
       control.setAttribute("aria-pressed", "false");
     }
@@ -456,32 +467,78 @@
     function play(part, control) {
       if (recording) return;
       stopPlayback();
-      const context = current();
-      const { card, stage } = context;
+      const { card, stage } = current();
       const player = find("audio[data-hw-cue]");
       const variant = part === "variant" ? card.pronunciations?.[Number(control.dataset.hwPronunciation)] : null;
       if (part === "variant" && !variant) return;
-      player.src = (card.mediaRoot || mediaRoot) + (variant?.audio ?? (part === "word" ? card.wordAudio : card.exampleAudio));
+      const clips = part === "card" ? ["word", "example"] : [part];
+      const request = { player, control, gap: undefined };
       const audioStatus = find("[data-hw-audio-status]");
-      audioStatus.textContent = "";
-      const request = { player, control };
       activeAudio = request;
+      audioStatus.textContent = "";
       control.setAttribute("aria-pressed", "true");
-      player.onended = () => {
-        if (disposed || activeAudio !== request || !player.ended) return;
-        stopPlayback();
-        if (stage.id !== "cards" || readonly) return;
-        const fresh = current();
-        const reveal = part === "variant" ? "word" : part;
-        if (fresh.card.id === card.id && fresh.stage.id === "cards" && !fresh.record[reveal]) {
-          saveRecord(fresh, { ...fresh.record, [reveal]: true });
-        }
-      };
-      player.play().catch(() => {
+
+      function failed() {
         if (disposed || activeAudio !== request) return;
         stopPlayback();
         audioStatus.textContent = "音频暂时无法播放，请重试。";
+      }
+
+      function start(index) {
+        if (disposed || activeAudio !== request) return;
+        const clip = clips[index];
+        const file = variant?.audio ?? (clip === "word" ? card.wordAudio : card.exampleAudio);
+        player.src = (card.mediaRoot || mediaRoot) + file;
+        player.onerror = failed;
+        player.onended = () => {
+          if (disposed || activeAudio !== request || !player.ended) return;
+          const fresh = current();
+          const reveal = clip === "variant" ? "word" : clip;
+          if (stage.id === "cards" && !readonly && fresh.card.id === card.id && fresh.stage.id === "cards" &&
+              !fresh.record[reveal] && !saveRecord(fresh, { ...fresh.record, [reveal]: true })) {
+            stopPlayback();
+            return;
+          }
+          if (index + 1 < clips.length) request.gap = setTimeout(() => start(index + 1), 280);
+          else stopPlayback();
+        };
+        player.play().catch(failed);
+      }
+
+      start(0);
+    }
+
+    function mountSpelling(card, record) {
+      disposeSpelling?.();
+      disposeSpelling = spelling.mount(find("[data-hw-spelling-stage]"), {
+        card, formId: "hw-spelling", inputId: "hw-homework-spelling",
+        value: record.draft || "", done: readonly,
+        hintUntil: record.answers?.length === 1 ? record.hintUntil : 0,
+        saveDraft: value => {
+          const context = current();
+          return store(context, { ...context.record, draft: value });
+        },
+        submit: submitSpelling
       });
+    }
+
+    function submitSpelling(value) {
+      const context = current();
+      const { card, record } = context;
+      if (readonly || recording || graded("spelling", card, record)) return;
+      const answers = record.answers || [];
+      const outcome = spelling.correct(card, value);
+      const retry = !answers.length && !outcome;
+      const previous = answers.map((_, index) => responseCorrect("spelling", card, record, index));
+      const next = {
+        ...record, answers: [...answers, value], spellingResults: [...previous, outcome],
+        draft: "", hintUntil: retry ? spelling.hintDeadline() : 0
+      };
+      if (!saveRecord(context, next, outcome)) return;
+      if (retry) {
+        mountSpelling(card, next);
+        find("#hw-homework-spelling")?.focus({ preventScroll: true });
+      } else recordingControl("word")?.focus({ preventScroll: true });
     }
 
     function render(focusHeading = false) {
@@ -490,20 +547,29 @@
       const last = saved.position === bank.cards.length - 1;
       const finalStep = saved.step === stages.length - 1;
       const counter = (saved.position + 1) + " / " + bank.cards.length;
+      const isSpelling = stage.id === "spelling";
+      disposeSpelling?.();
+      disposeSpelling = undefined;
       root.dataset.hwStep = stage.id;
       root.innerHTML = '<div class="hw-vocab-scroll" tabindex="0" role="region" aria-label="词汇学练内容">' +
-        '<header class="hw-vocab-heading"><h2 tabindex="-1" data-hw-heading>' +
+        '<header class="hw-vocab-heading"><div><h2 tabindex="-1" data-hw-heading>' +
         (stage.id === "cards" ? label(stage.en + " " + counter, stage.zh + " " + counter) : label(stage.en, stage.zh)) +
-        '</h2>' + (stage.id === "cards" ? "" : '<p class="hw-vocab-counter" aria-label="本环节词汇进度">' + counter + "</p>") + "</header>" +
-        (stage.id === "cards" ? cardsHTML(card) : exerciseHTML(stage, card, record, readonly)) +
+        '</h2>' + (isSpelling ? '<p class="hw-vocab-instruction" data-hw-spelling-instruction>' + esc(stage.instruction) + "</p>" : "") +
+        '</div>' + (isSpelling ? '<div class="hw-spelling-audio" data-hw-spelling-audio>' +
+          button("play-word", "Play Word", "播放单词") + "</div>" : "") +
+        (stage.id === "cards" ? "" : '<p class="hw-vocab-counter" aria-label="本环节词汇进度">' + counter + "</p>") + "</header>" +
+        (stage.id === "cards" ? cardsHTML(card) : exerciseHTML(stage, card, readonly)) +
         '<audio data-hw-cue preload="none" hidden></audio><p class="hw-vocab-audio-status" data-hw-audio-status role="status"></p></div>' +
         '<footer class="hw-vocab-footer">' +
         (first ? button("previous", "Previous Step", "上一环节") : button("previous", "Previous Word", "上一词")) +
         (last ? finalStep ? button("next", "Go to Questions", "进入学科题", "", true)
           : button("next", "Next Step", "下一环节", "", true) : button("next", "Next Word", "下一词", "", true)) + "</footer>";
       recordingError = "";
+      if (isSpelling && !graded(stage.id, card, record)) mountSpelling(card, record);
       paint();
-      if (focusHeading) find("[data-hw-heading]").focus({ preventScroll: true });
+      if (focusHeading) {
+        (find("#hw-homework-spelling:not(:disabled)") || find("[data-hw-heading]")).focus({ preventScroll: true });
+      }
     }
 
     function move(direction) {
@@ -518,6 +584,8 @@
         position = 0;
       }
       if (step < 0 || recording) return;
+      cancelAdvance();
+      recordingReview = undefined;
       stopPlayback();
       if (step === stages.length) {
         if (done || save({ ...saved, done: true })) onFinish();
@@ -569,6 +637,8 @@
       }
       const { card, stage, record } = current();
       if (stage.id !== "spelling" || !graded(stage.id, card, record)) return;
+      cancelAdvance();
+      recordingReview = undefined;
       stopPlayback();
       recordingError = "";
       const job = { part, phase: "request", handle: null };
@@ -613,43 +683,31 @@
       if (!control || control.disabled) return;
       if ("hwOption" in control.dataset) choose(Number(control.dataset.hwOption));
       const action = control.dataset.hwAction;
-      if (action === "play-word" || action === "play-example" || action === "play-variant") play(action.slice(5), control);
+      if (action?.startsWith("play-")) play(action.slice(5), control);
       if (action === "previous") move(-1);
       if (action === "next") move(1);
       if (action === "record") recordPart(control.dataset.hwPart);
-    });
+    }, { signal });
 
     root.addEventListener("play", event => {
       if (!event.target.matches?.("[data-hw-replay]")) return;
+      if (advanceTimer !== undefined || recordingReview) {
+        cancelAdvance();
+        recordingReview = event.target;
+        paint();
+      }
       cues.stopFeedback();
       for (const player of root.querySelectorAll("[data-hw-replay]")) {
         if (player !== event.target && !player.paused) player.pause();
       }
-    }, true);
+    }, { capture: true, signal });
 
-    root.addEventListener("input", event => {
-      if (event.target.id !== "hw-homework-spelling" || readonly) return;
-      const context = current();
-      saveRecord(context, { ...context.record, draft: event.target.value });
-    });
-
-    root.addEventListener("submit", event => {
-      if (!event.target.matches("[data-hw-spelling]")) return;
-      event.preventDefault();
-      const context = current();
-      const { card, record } = context;
-      const input = find("#hw-homework-spelling");
-      const value = input.value.trim();
-      if (readonly || !value || graded("spelling", card, record) || recording) return;
-      const outcome = correct("spelling", card, value);
-      const retry = !record.answers?.length && !outcome;
-      const kept = saveRecord(context, { ...record, answers: [...(record.answers || []), value], draft: input.value }, outcome);
-      if (!kept) return;
-      if (retry && input.isConnected) {
-        input.focus({ preventScroll: true });
-        input.select();
-      } else recordingControl("word")?.focus({ preventScroll: true });
-    });
+    root.addEventListener("ended", event => {
+      if (event.target !== recordingReview) return;
+      recordingReview = undefined;
+      queueAdvance();
+      paint();
+    }, { capture: true, signal });
 
     render();
     return {
@@ -657,6 +715,9 @@
       focusRecording() { recordingControl(recording?.part || "word")?.focus({ preventScroll: true }); },
       dispose() {
         disposed = true;
+        lifetime.abort();
+        cancelAdvance();
+        disposeSpelling?.();
         stopPlayback();
         recording?.handle?.cancel();
         recording = null;
