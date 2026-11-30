@@ -11,19 +11,33 @@
     { id: "spelling", en: "Listen and Spell", zh: "听音完整拼写", directions: "听单词音频并输入完整拼写。输完后自动检查。" }
   ];
 
+  const lessonSkills = {
+    LS: [["Listening", "听力"], ["Speaking", "口语"]],
+    RW: [["Reading", "阅读"], ["Writing", "写作"]],
+  };
+
+  function lessonLabel(track, week, lesson) {
+    const [english, chinese] = lessonSkills[track][lesson - 1];
+    return {
+      option: english + " " + week + " " + chinese + " " + week,
+      english: "Week " + week + ", " + english + " " + week,
+      chinese: "第 " + week + " 周，" + chinese + " " + week,
+    };
+  }
+
   function bankID(unit) {
     return "B" + String(unit.book).padStart(2, "0") + "-" + unit.track +
       "-U" + String(unit.number).padStart(2, "0");
   }
 
-  function assignment(student, unit, week, mode = "preclass") {
+  function assignment(student, unit, week) {
     const id = bankID(unit);
     const entry = library.entry(id);
     if (!entry || ![1, 2].includes(week)) return null;
     const scope = [student.storageName ?? student.name, student.level, student.adminClass,
       id, "W" + week, "L" + unit.lesson].map(encodeURIComponent).join(":");
-    return { id, week, mode, count: entry.count, revision: entry.revision,
-      key: "unlock.classroom." + mode + "-vocabulary.v1:" + scope };
+    return { id, week, count: entry.count, revision: entry.revision,
+      key: "unlock.classroom.preclass-vocabulary.v1:" + scope };
   }
 
   function read(key) {
@@ -107,13 +121,14 @@
         return item;
       })
     }));
-    const title = "Book " + unit.book + " Unit " + String(unit.number).padStart(2, "0") + " " +
-      unit.track + " Week " + selection.week + " Lesson " + unit.lesson + (selection.mode === "classroom" ? " 课堂词汇练习" : " 课前词汇学练");
+    const course = lessonLabel(unit.track, selection.week, unit.lesson);
+    const title = "Book " + unit.book + " Unit " + String(unit.number).padStart(2, "0") +
+      " " + unit.track + " " + course.english + " 课前词汇学练";
     return window.UnlockReport.prepare({
       student, title, sections, tracks,
       worksheet: { id: selection.id + "-W" + selection.week + "-L" + unit.lesson,
         revision: saved.revision, book: unit.book, unit: unit.number, week: selection.week,
-        track: unit.track, lesson: unit.lesson, code: selection.mode === "classroom" ? "CLASSROOM_VOCABULARY" : "CLASSROOM_PRECLASS_VOCABULARY" },
+        track: unit.track, lesson: unit.lesson, code: "CLASSROOM_PRECLASS_VOCABULARY" },
       attempt: { first, second, completedAt: saved.completedAt }
     });
   }
@@ -128,7 +143,7 @@
     let bank, saved, currentQuestion, spellingCheck, hintTimer;
     const find = query => root.querySelector(query);
     const status = (en, zh) => setLabel(saveStatus, en, zh);
-    const dragSyllables = selection.mode === "preclass";
+    const dragSyllables = Boolean(syllableDrag);
     const bookOne = selection.id.startsWith("B01-");
     const oldMedia = bookOne ? "assets/preclass-vocabulary/" : "assets/homework-vocabulary/";
     const oldData = bookOne ? "data/preclass-vocabulary/" : "../practice/data/homework-vocabulary/";
@@ -477,7 +492,7 @@
       const next = rounds[saved.round + 1];
       const sections = complete ? rounds : [stage];
       root.innerHTML = '<div class="pcv-body pcv-review"><div class="pcv-content"><h3 id="pcv-heading" tabindex="-1">' +
-        (complete ? label("Practice Complete", selection.mode === "classroom" ? "课堂词汇练习已完成" : "课前词汇学练已完成") : label("Round Results", "本轮结果")) +
+        (complete ? label("Practice Complete", "课前词汇学练已完成") : label("Round Results", "本轮结果")) +
         '</h3><div class="pcv-scores">' + sections.map(resultCard).join("") + '</div></div></div>' +
         '<footer class="pcv-footer"></footer>';
       const footer = find(".pcv-footer");
@@ -572,6 +587,6 @@
     };
   }
 
-  window.UnlockPreclassVocabulary = { assignment, read, mount };
+  window.UnlockPreclassVocabulary = { assignment, lessonLabel, read, mount };
 })();
 

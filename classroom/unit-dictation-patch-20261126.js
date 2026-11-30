@@ -199,20 +199,32 @@
     return set ? { ...set, book, number: unit.number, topic: unit.topic } : null;
   }
 
+  function selectedLesson() {
+    const [week, lesson] = $("lesson-select").value.split("-").map(Number);
+    return { week, lesson };
+  }
+
+  function showLessonChoices(track, { week, lesson }) {
+    const field = $("lesson-select");
+    const groups = [1, 2].map(number => {
+      const group = element("optgroup");
+      group.label = "Week " + number + " 第 " + number + " 周";
+      for (const slot of [1, 2]) {
+        const name = preclass.lessonLabel(track, number, slot);
+        group.append(new Option(name.option, number + "-" + slot));
+      }
+      return group;
+    });
+    field.replaceChildren(...groups);
+    field.value = week + "-" + lesson;
+  }
+
   function currentSelection() {
-    return assessment(selectedUnitData(), $("track-select").value, Number($("lesson-select").value), selectedBook());
+    return assessment(selectedUnitData(), $("track-select").value, selectedLesson().lesson, selectedBook());
   }
 
-  function selectedWeek() {
-    return Number($("week-select").value);
-  }
-
-  function selectedMode() {
-    return $("vocabulary-mode").value;
-  }
-
-  function preclassSelection(unit, week, mode = selectedMode()) {
-    return unit.track ? preclass.assignment(student, unit, week, mode) : null;
+  function preclassSelection(unit, week) {
+    return unit.track ? preclass.assignment(student, unit, week) : null;
   }
 
   function closePreclass() {
@@ -245,7 +257,7 @@
     const previous = params.get("previous") === "1";
     const week = Number(params.get("week"));
     return {
-      book, number, track, lesson, week, explicitWeek: params.has("week"), mode: params.get("mode"),
+      book, number, track, lesson, week,
       legacy: params.get("legacy") === "1",
       hasSelection: ["book", "unit", "track", "lesson", "week", "previous"].some(k => params.has(k)),
       open: previous ? previousSelection(book, number) : assessment(unit, track, lesson, book)
@@ -258,30 +270,21 @@
     action.disabled = !unit;
     if (!unit) return;
     copy("unit-preview-title", unitLabel(unit), topicTranslation(unit.topic));
-    const week = selectedWeek();
+    const { week } = selectedLesson();
+    const course = preclass.lessonLabel(unit.track, week, unit.lesson);
+    copy("picker-lesson-label", course.english, course.chinese);
     const plan = preclassSelection(unit, week);
     const saved = plan && preclass.read(plan.key);
     const previous = saved && window.UnlockVocabularyBank.entry(plan.id, saved.revision);
-    const count = previous?.count ?? plan?.count ?? unit.items.length;
-    copy("unit-word-count", count + " words and phrases", "共 " + count + " 个单词和短语");
-    const old = loadAttempt(attemptKey(unit), unit.items.length);
-    const oldComplete = old.completedAt || (!old.meaningPlan &&
-      unit.items.every(item => words.complete(item, old.wordDictation)));
-    $("week-filter").hidden = !plan;
+    const count = previous?.count ?? plan?.count;
+    copy("unit-word-count", count ? count + " words and phrases" : "", count ? "共 " + count + " 个单词和短语" : "");
     $("preclass-autoplay-setting").hidden = !plan;
-    if (plan) {
-      copy("picker-practice-title", plan.mode === "classroom" ? "Classroom Vocabulary" : "Pre-Class Vocabulary",
-        plan.mode === "classroom" ? "课堂词汇练习" : "课前词汇学练");
-      if (saved?.view === "complete") setLabel(action, "View Results", "查看学练结果");
-      else if (saved) setLabel(action, "Resume Vocabulary", "继续词汇学练");
-      else setLabel(action, "Start Vocabulary", "开始词汇学练");
-    } else {
-      copy("picker-practice-title", "Pre-Class Dictation", "课前听写");
-      if (oldComplete) setLabel(action, "View Report", "查看结果");
-      else if (old.sequence) setLabel(action, "Resume Dictation", "继续听写");
-      else setLabel(action, "Start Dictation", "开始听写");
-    }
-    remember(selectionSession, JSON.stringify([unit.book, unit.number, unit.track, unit.lesson, week, selectedMode()]));
+    action.disabled = !plan;
+    if (!plan) setLabel(action, "Vocabulary Unavailable", "词汇学练暂不可用");
+    else if (saved?.view === "complete") setLabel(action, "View Results", "查看学练结果");
+    else if (saved) setLabel(action, "Resume Vocabulary", "继续词汇学练");
+    else setLabel(action, "Start Vocabulary", "开始词汇学练");
+    remember(selectionSession, JSON.stringify([unit.book, unit.number, unit.track, unit.lesson, week]));
   }
 
   function openClassroom() {
@@ -291,7 +294,7 @@
       const remembered = JSON.parse(session(selectionSession) || "[]");
       if (Array.isArray(remembered)) preference = remembered;
     } catch {}
-    const [lastBook, lastUnit, lastTrack, lastLesson, lastWeek, lastMode] = preference;
+    const [lastBook, lastUnit, lastTrack, lastLesson, lastWeek] = preference;
     const book = [deepLink.book, lastBook, assignedBooks[student.level], 1]
       .find(number => Number.isInteger(number) && data.books[number]);
     $("student-name").textContent = student.name;
@@ -299,12 +302,11 @@
     const isTrack = value => Object.prototype.hasOwnProperty.call(trackNames, value);
     $("track-select").value = isTrack(deepLink.track) ? deepLink.track
       : isTrack(lastTrack) ? lastTrack : "LS";
-    $("lesson-select").value = [1, 2].includes(deepLink.lesson) ? String(deepLink.lesson)
-      : [1, 2].includes(lastLesson) ? String(lastLesson) : "1";
+    const lesson = [1, 2].includes(deepLink.lesson) ? deepLink.lesson
+      : [1, 2].includes(lastLesson) ? lastLesson : 1;
     const week = [1, 2].includes(deepLink.week) ? deepLink.week
       : (!deepLink.open && [1, 2].includes(lastWeek) ? lastWeek : 1);
-    $("week-select").value = String(week);
-    $("vocabulary-mode").value = (deepLink.mode || (!deepLink.open && lastMode)) === "classroom" ? "classroom" : "preclass";
+    showLessonChoices($("track-select").value, { week, lesson });
     loadUnits(book, deepLink.number || lastUnit);
     $("classwork").hidden = false;
     $("account").hidden = false;
@@ -314,7 +316,7 @@
     } else {
       if (deepLink.hasSelection) {
         copy("availability", "Choose a book, unit, track and lesson to start.",
-          "请选择册次、单元、分册和课次后开始听写。");
+          "请选择册次、单元、分册和课次后开始词汇学练。");
       }
       updateUnitPreview();
     }
@@ -332,10 +334,7 @@
         url.searchParams.set("track", unit.track);
         url.searchParams.set("lesson", String(unit.lesson));
         url.searchParams.delete("previous");
-        if (plan) {
-          url.searchParams.set("week", String(plan.week));
-          if (plan.mode === "classroom") url.searchParams.set("mode", "classroom");
-        }
+        if (plan) url.searchParams.set("week", String(plan.week));
         if (legacy) url.searchParams.set("legacy", "1");
       } else {
         url.searchParams.delete("track");
@@ -349,8 +348,8 @@
     $("practice").hidden = false;
     $("set-title").textContent = "Book " + unit.book + " " + unitLabel(unit);
     if (plan) {
-      copy("set-lesson", unit.track + " Week " + plan.week + " Lesson " + unit.lesson,
-        trackNames[unit.track] + "第 " + plan.week + " 周第 " + unit.lesson + " 节");
+      const course = preclass.lessonLabel(unit.track, plan.week, unit.lesson);
+      copy("set-lesson", course.english, course.chinese);
     } else if (unit.track) {
       copy("set-lesson", unit.track + " Lesson " + unit.lesson, trackNames[unit.track] + "第 " + unit.lesson + " 节");
     } else {
@@ -359,16 +358,19 @@
     $("save-status").textContent = "";
   }
 
-  function openUnit(unit, { updateUrl = true, week = selectedWeek(), legacy = false } = {}) {
-    closePreclass();
+  function openUnit(unit, { updateUrl = true, week = selectedLesson().week, legacy = false } = {}) {
     const plan = legacy ? null : preclassSelection(unit, week);
+    if (unit.track && !legacy && !plan) {
+      updateUnitPreview();
+      return;
+    }
+    closePreclass();
     showWorksheet(unit, updateUrl, plan, legacy);
     if (plan) {
       closeWordPanel();
       current = null;
       updatePlayback();
-      copy("phase-title", plan.mode === "classroom" ? "Classroom Vocabulary" : "Pre-Class Vocabulary",
-        plan.mode === "classroom" ? "课堂词汇练习" : "课前词汇学练");
+      copy("phase-title", "Pre-Class Vocabulary", "课前词汇学练");
       $("directions").hidden = true;
       $("classroom-word-panel").hidden = true;
       $("legacy-unit-attempt").hidden = true;
@@ -654,6 +656,7 @@
     updateUnitPreview();
   });
   $("unit-form").addEventListener("change", event => {
+    if (event.target === $("track-select")) showLessonChoices(event.target.value, selectedLesson());
     if (event.target !== $("book-select")) updateUnitPreview();
   });
   $("unit-form").addEventListener("submit", event => {

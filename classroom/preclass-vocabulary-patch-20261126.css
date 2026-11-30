@@ -249,10 +249,10 @@ body.student-ui #preclass-panel .pcv-option:is(.is-correct, .is-incorrect) { bor
 .student-classroom #picker .dictation-filters {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px 16px;
 }
-.student-classroom #picker .dictation-select { margin: 0; }
+.student-classroom #picker .dictation-select { min-inline-size: 0; margin: 0; }
 .student-classroom #picker .unit-options {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
@@ -266,6 +266,7 @@ body.student-ui #preclass-panel .pcv-option:is(.is-correct, .is-incorrect) { bor
   padding-block: 14px 16px;
 }
 .student-classroom #picker .unit-preview h3 { margin-block: 14px 7px; }
+.student-classroom #picker #picker-lesson-label { margin-block: 0 10px; }
 .unit-launch-actions {
   display: flex;
   align-items: center;
@@ -287,11 +288,11 @@ body.student-ui #preclass-panel .pcv-option:is(.is-correct, .is-incorrect) { bor
     grid-template-columns: minmax(0, 1fr);
     gap: 17px;
   }
-  .student-classroom #picker .dictation-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 475px) {
   .student-classroom #picker .dictation-filters,
   .student-classroom #picker .unit-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .student-classroom #picker .dictation-select[for="lesson-select"] { grid-column: 1 / -1; }
 }
 
 .vocab-a11y {
