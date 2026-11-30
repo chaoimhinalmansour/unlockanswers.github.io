@@ -1,0 +1,62 @@
+.word-match-stage {
+  --match-tile-height: clamp(56px, calc((100dvh - 432px) / 4), 108px);
+  --match-correct: #145c31;
+  --match-correct-bg: #e8f6ec;
+  --match-wrong: #962828;
+  --match-wrong-bg: #fff0f0;
+  min-inline-size: 0;
+}
+.pcv-word-match-mode {
+  --match-correct: #17633b;
+  --match-correct-bg: #e9f6ee;
+  --match-wrong: #9b2c2c;
+  --match-wrong-bg: #fbeeee;
+}
+.word-match-directions { margin: 4px 0 15px; font-size: .88rem; }
+.word-match-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(var(--match-tile-height), auto);
+  gap: clamp(10px, 1.4vw, 18px);
+}
+.word-match-slot { display: grid; min-inline-size: 0; }
+body.student-ui .word-match-board button.word-match-tile {
+  --student-action-width: 100%;
+  min-block-size: var(--match-tile-height);
+  padding: 7px 9px;
+  font-size: clamp(18px, 2.05vw, 30px);
+  line-height: 1.18;
+  border: 1px solid var(--unlock-line);
+  border-radius: 10px;
+  background: var(--unlock-white);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 20%);
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.word-match-pos { flex: 0 0 auto; font-size: .68em; font-weight: 550; margin-inline-end: .38em; }
+.word-match-tile > span:last-child { min-inline-size: 0; }
+body.student-ui .word-match-board button.word-match-tile[data-state="selected"] {
+  border-color: var(--unlock-blue);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 20%), inset 0 0 0 2px var(--unlock-blue);
+}
+body.student-ui .word-match-board button.word-match-tile[data-state="wrong"] {
+  border-color: var(--match-wrong);
+  color: var(--match-wrong);
+  background: var(--match-wrong-bg);
+}
+body.student-ui .word-match-board button.word-match-tile:is([data-state="correct"], [data-state="matched"]) {
+  border-color: var(--match-correct);
+  color: var(--match-correct);
+  background: var(--match-correct-bg);
+}
+.word-match-tile[data-state="matched"] { animation: word-match-clear 300ms ease-out forwards; }
+.word-match-tile[data-state="cleared"] { visibility: hidden; }
+@keyframes word-match-clear {
+  0% { opacity: 1; transform: scale(1); }
+  32% { opacity: 1; transform: scale(1.05); }
+  100% { opacity: 0; visibility: hidden; transform: scale(.78); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .word-match-tile[data-state="matched"] { animation: none; visibility: hidden; }
+}

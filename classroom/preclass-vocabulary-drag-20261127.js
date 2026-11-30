@@ -4,13 +4,21 @@
   const library = window.UnlockVocabularyBank;
   const { escapeHTML: esc } = window.UnlockRules;
   const { label, setLabel } = window.UnlockStudentUI;
-  const syllableDrag = window.UnlockSyllableDrag;
+  const studyCards = window.UnlockStudyWordCard;
+  const wordMatch = window.UnlockVocabularyWordMatch;
   const spelling = window.UnlockVocabularySpelling;
   const rounds = [
-    { id: "meaning", en: "Listen and Choose the Meaning", zh: "听音选义", directions: "听单词音频，选出正确的中文词义。" },
-    { id: "syllables", en: "Listen and Arrange the Syllables", zh: "听音拼音节", directions: "按顺序点选音节，填满后自动检查。点选已填音节可撤回。" },
+    studyCards.title,
+    wordMatch.title,
     { id: "spelling", en: "Listen and Spell", zh: "听音完整拼写", directions: spelling.directions }
   ];
+  const earlierRounds = [
+    { id: "meaning", zh: "听音选义" },
+    { id: "syllables", zh: "听音拼音节" },
+    rounds[2]
+  ];
+  const priorStudyRounds = [rounds[0], rounds[2]];
+  const keyPrefix = "unlock.classroom.preclass-vocabulary.v2:";
 
   const lessonSkills = {
     LS: [["Listening", "听力"], ["Speaking", "口语"]],
@@ -38,16 +46,30 @@
     const scope = [student.storageName ?? student.name, student.level, student.adminClass,
       id, "W" + week, "L" + unit.lesson].map(encodeURIComponent).join(":");
     return { id, week, count: entry.count, revision: entry.revision,
-      key: "unlock.classroom.preclass-vocabulary.v1:" + scope };
+      key: keyPrefix + scope };
+  }
+
+  function roundsFor(saved) {
+    if (saved?.flow === 3) return rounds;
+    return saved?.flow === 2 ? priorStudyRounds : earlierRounds;
   }
 
   function read(key) {
     try {
-      const saved = JSON.parse(localStorage.getItem(key) || "null");
-      if (saved && /^[a-f0-9]{16}$/.test(saved.revision) && Number.isSafeInteger(saved.sequence) &&
-          saved.sequence > 0 && Number.isInteger(saved.round) && rounds[saved.round] &&
-          Number.isInteger(saved.index) && saved.index >= 0 && saved.answers &&
-          ["question", "review", "complete"].includes(saved.view)) return saved;
+      const existing = localStorage.getItem(key);
+      const prior = !existing && key.startsWith(keyPrefix)
+        ? localStorage.getItem("unlock.classroom.preclass-vocabulary.v1:" + key.slice(keyPrefix.length)) : null;
+      const saved = JSON.parse(existing || prior || "null");
+      const savedRounds = roundsFor(saved);
+      if (!saved || !/^[a-f0-9]{16}$/.test(saved.revision) || !Number.isSafeInteger(saved.sequence) ||
+          saved.sequence <= 0 || !Number.isInteger(saved.round) || !savedRounds[saved.round] ||
+          !Number.isInteger(saved.index) || saved.index < 0 || !saved.answers ||
+          !["question", "review", "complete"].includes(saved.view)) return null;
+      if (saved.flow === 3 || saved.view === "complete" ||
+          (saved.view === "review" && saved.round === savedRounds.length - 1)) return saved;
+      if (saved.flow === 2) return { ...saved, flow: 3, round: saved.round === 1 ? 2 : 0 };
+      if (saved.round === 2) return { ...saved, flow: 3, round: 2, resumedSpelling: true };
+      return { ...saved, flow: 3, round: 0, index: 0, view: "question", draft: "", spellingHint: null };
     } catch {}
     return null;
   }
@@ -57,11 +79,14 @@
       (primary ? " ui-primary" : "") + '">' + label(en, zh) + "</button>";
   }
 
-  function correctValue(stage, card, value) {
-    if (stage === "spelling") return spelling.correct(card, value);
-    if (stage === "meaning") return value === card.meaning.correct;
-    const { options, parts } = card.syllables;
-    return parts.length === value.length && parts.every((part, index) => options[value[index]] === part);
+  function attemptsFor(saved, stage, card) {
+    if (stage === "cards") return (saved.cards?.[card.id]?.answers || []).map(value =>
+      ({ value, correct: value === card.meaning.correct }));
+    return saved.answers[stage]?.[card.id] || [];
+  }
+
+  function resultRounds(saved) {
+    return saved.resumedSpelling ? [rounds[2]] : roundsFor(saved);
   }
 
   function finalAnswer(history) {
@@ -69,7 +94,7 @@
   }
 
   function statistics(saved, stage, cards) {
-    const history = cards.map(card => saved.answers[stage]?.[card.id] || []);
+    const history = cards.map(card => attemptsFor(saved, stage, card));
     return {
       first: history.filter(row => row[0]?.correct).length,
       retry: history.filter(row => row[1]?.correct).length,
@@ -82,15 +107,16 @@
     const first = { time: saved.startedAt, answers: {}, results: {} };
     const second = { time: saved.completedAt, answers: {}, results: {} };
     const tracks = {};
-    const sections = rounds.map(({ id, zh }) => ({
+    const sections = resultRounds(saved).filter(stage => stage.id !== wordMatch.title.id).map(({ id, zh }) => ({
       name: zh,
       questions: bank.cards.map((card, index) => {
         const key = id + ":" + card.id;
-        const attempts = saved.answers[id][card.id];
+        const attempts = attemptsFor(saved, id, card);
         const item = { id: key, number: index + 1, kind: zh, prompt: card.spoken, audio: [card.id] };
-        if (id === "meaning") {
+        if (id === "cards" || id === "meaning") {
           item.type = "choice";
-          item.options = card.meaning.options.map((option, n) => [String.fromCharCode(65 + n), option]);
+          const options = id === "cards" ? card.study.meaningOptions : card.meaning.options;
+          item.options = options.map((option, n) => [String.fromCharCode(65 + n), option]);
           item.keys = [item.options[card.meaning.correct][0]];
         } else if (id === "syllables") {
           item.type = "order";
@@ -107,14 +133,16 @@
         }
         if (id !== "spelling") item.picture = mediaRoot + card.picture;
         tracks[card.id] = { file: mediaRoot + card.wordAudio, label: card.spoken + " 单词音频" };
-        const format = value => id === "meaning" ? item.options[value][0]
+        const format = value => id === "meaning" || id === "cards" ? item.options[value][0]
           : id === "syllables" ? value.map(n => item.options[n][0]) : value;
         const record = (capture, answer) => {
           capture.answers[key] = format(answer.value);
           capture.results[key] = answer.correct ? "correct" : "incorrect";
         };
-        record(first, attempts[0]);
-        record(second, attempts.at(-1));
+        if (attempts.length) {
+          record(first, attempts[0]);
+          record(second, attempts.at(-1));
+        }
         return item;
       })
     }));
@@ -137,17 +165,16 @@
     audio.preload = "none";
     let startedPlay = 0;
     let playbackControl;
-    let bank, saved, currentQuestion, disposeSpelling;
+    let bank, saved, currentQuestion, disposeSpelling, cardView, pairingView;
     const find = query => root.querySelector(query);
     const status = (en, zh) => setLabel(saveStatus, en, zh);
-    const dragSyllables = Boolean(syllableDrag);
     const bookOne = selection.id.startsWith("B01-");
     const oldMedia = bookOne ? "assets/preclass-vocabulary/" : "assets/homework-vocabulary/";
     const oldData = bookOne ? "data/preclass-vocabulary/" : "../practice/data/homework-vocabulary/";
     let packageMediaRoot, mediaRoot;
 
     function restore() {
-      return read(selection.key) || { sequence: 0, revision: selection.revision, round: 0,
+      return read(selection.key) || { flow: 3, sequence: 0, revision: selection.revision, round: 0,
         index: 0, view: "question", answers: {}, draft: "" };
     }
 
@@ -233,14 +260,20 @@
     function updatePosition() {
       const { round, index, view } = saved;
       const numbers = bank.cards.length;
+      const activeRounds = roundsFor(saved);
+      const total = activeRounds.length;
+      const section = (round + 1) + " / " + total;
       position.hidden = false;
-      if (view === "question") {
-        setLabel(position, "Round " + (round + 1) + " / 3, Word " + (index + 1) + " / " + numbers,
-          "第 " + (round + 1) + " / 3 轮，第 " + (index + 1) + " / " + numbers + " 词");
+      if (view === "question" && activeRounds[round].id === wordMatch.title.id) {
+        const matched = wordMatch.count(bank.cards, saved.pairing) + " / " + numbers;
+        setLabel(position, "Matched " + matched, "已配对 " + matched);
+      } else if (view === "question") {
+        setLabel(position, "Round " + section + ", Word " + (index + 1) + " / " + numbers,
+          "第 " + section + " 轮，第 " + (index + 1) + " / " + numbers + " 词");
       } else if (view === "review") {
-        setLabel(position, "Round " + (round + 1) + " / 3", "第 " + (round + 1) + " / 3 轮");
+        setLabel(position, "Round " + section, "第 " + section + " 轮");
       } else {
-        setLabel(position, "3 / 3 Rounds Completed", "已完成 3 轮");
+        setLabel(position, total + " / " + total + " Rounds Completed", "已完成 " + total + " 轮");
       }
     }
 
@@ -252,182 +285,153 @@
       find(query)?.focus({ preventScroll: true });
     }
 
+    function footerHTML() {
+      const last = saved.index + 1 === bank.cards.length;
+      return '<footer class="pcv-footer">' + button("pcv-next", last ? "Review Round" : "Next Word",
+        last ? "查看本轮结果" : "下一个词", true) + "</footer>";
+    }
+
+    function cardsRecord(card) {
+      return saved.cards?.[card.id] || {};
+    }
+
+    function paintCards(card) {
+      cardView?.paint();
+      find("#pcv-next").disabled = !studyCards.finished(card, cardsRecord(card));
+    }
+
+    function showPairing(stage) {
+      stopSound();
+      disposeSpelling?.();
+      disposeSpelling = undefined;
+      cardView?.dispose();
+      cardView = undefined;
+      currentQuestion = null;
+      root.innerHTML = '<div class="word-match-stage pcv-word-match-mode">' +
+        '<h3 id="pcv-heading" tabindex="-1">' + label(stage.en, stage.zh) + '</h3>' +
+        '<p class="word-match-directions">' + esc(wordMatch.directions) + '</p><div data-pcv-pairing></div></div>';
+      pairingView = wordMatch.mount(find("[data-pcv-pairing]"), {
+        cards: bank.cards, media: card => mediaRoot + card.wordAudio, initial: saved.pairing,
+        save: pairing => {
+          if (!save({ pairing })) return false;
+          updatePosition();
+          return true;
+        },
+        onFinish: () => { if (save({ view: "review" })) render(); }
+      });
+      focus("#pcv-heading");
+    }
+
     function showQuestion() {
-      const stage = rounds[saved.round];
+      const stage = roundsFor(saved)[saved.round];
+      if (stage.id === wordMatch.title.id) {
+        showPairing(stage);
+        return;
+      }
       const card = bank.cards[saved.index];
       const same = currentQuestion?.stage === stage.id && currentQuestion?.card.id === card.id;
       currentQuestion = { stage: stage.id, card };
       if (!same) {
         stopSound();
-        const spellingClass = stage.id === "spelling" ? " pcv-spelling-mode" : "";
-        const directions = stage.id === "syllables" && dragSyllables
-          ? "把音节拖到对应空位，填满后自动检查。判对的音节会留在原位。" : stage.directions;
-        root.innerHTML = '<div class="pcv-body' + spellingClass +
-          '"><div class="pcv-prompt"><h3 id="pcv-heading" tabindex="-1">' +
-          label(stage.en, stage.zh) + '</h3><p class="pcv-directions">' + esc(directions) + '</p></div>' +
-          '<div class="pcv-audio"><div class="pcv-word-audio">' + wordPlayButton("pcv-play") +
-          (card.pronunciations?.slice(1).map((variant, index) =>
-            wordPlayButton("", variant.pos, ' data-pcv-variant="' + (index + 1) + '" hidden')).join("") || "") +
-          '</div><span class="pcv-audio-status" role="status"></span></div><div class="pcv-work"><div id="pcv-answer"></div>' +
-          '<div id="pcv-feedback" class="pcv-feedback" aria-live="polite" aria-atomic="true"></div></div>' +
-          '<div class="pcv-picture"></div></div><footer class="pcv-footer">' +
-          button("pcv-next", saved.index + 1 === bank.cards.length ? "Review Round" : "Next Word",
-            saved.index + 1 === bank.cards.length ? "查看本轮结果" : "下一个词", true) + "</footer>";
-        if (stage.id !== "spelling") {
-          const img = new Image();
-          img.alt = "当前词的情境配图";
-          img.src = mediaRoot + card.picture;
-          find(".pcv-picture").append(img);
-        }
-        wire("pcv-play", "click", () => play());
-        for (const control of root.querySelectorAll("[data-pcv-variant]")) {
-          control.addEventListener("click", () => play(false, card.pronunciations[Number(control.dataset.pcvVariant)], control));
-        }
-        wire("pcv-next", "click", advance);
-      }
-      updateAnswer();
-      if (!same) {
-        focus(stage.id === "spelling" && find("#pcv-word:not(:disabled)") ? "#pcv-word" : "#pcv-play");
-        if (autoPlay) play(true);
-      }
-    }
-
-    function logSyllables(card, history) {
-      return history.map(({ value, correct }, index) => {
-        const tiles = value.map((tile, position) => {
-          const fragment = card.syllables.options[tile];
-          const right = fragment === card.syllables.parts[position];
-          return '<b class="pcv-chip is-' + (right ? "correct" : "incorrect") + '">' +
-            esc(fragment) + "</b>";
-        });
-        return '<div class="pcv-attempt"><span>第 ' + (index + 1) + " 次 " +
-          '</span><span class="vocab-a11y">' + (correct ? "答对" : "答错") + "</span>" + tiles.join("") + "</div>";
-      }).join("");
-    }
-
-    function updateAnswer(focusAfter, animatedTile) {
-      disposeSpelling?.();
-      disposeSpelling = undefined;
-      const { stage, card } = currentQuestion;
-      const history = saved.answers[stage]?.[card.id] || [];
-      const done = finalAnswer(history);
-      const response = history.at(-1);
-      const answer = find("#pcv-answer");
-      const feedback = find("#pcv-feedback");
-      let hint = "";
-      if (stage === "meaning") {
-        answer.innerHTML = '<div class="pcv-choices" role="group" aria-label="请选择中文词义">' +
-          card.meaning.options.map((option, n) => {
-            const shownCorrect = done && n === card.meaning.correct;
-            const shownWrong = history.some(item => !item.correct && item.value === n);
-            const answerClass = shownCorrect ? " is-correct" : shownWrong ? " is-incorrect" : "";
-            const result = shownCorrect ? "，正确答案" : shownWrong ? "，答错" : "";
-            return '<button type="button" class="ui-action pcv-option' + answerClass + '" data-choice="' + n +
-              '" aria-label="' + esc(option + result) + '"' +
-              (done || shownWrong ? " disabled" : "") + ">" + esc(option) + "</button>";
-          }).join("") + "</div>";
-        for (const choice of answer.querySelectorAll("[data-choice]")) {
-          choice.addEventListener("click", () => submit(Number(choice.dataset.choice)));
-        }
-      } else if (stage === "syllables") {
-        const { parts, options } = card.syllables;
-        if (dragSyllables) {
-          syllableDrag.render(answer, {
-            syllables: card.syllables,
-            draft: Array.isArray(saved.draft) ? saved.draft : saved.draft?.order,
-            last: response?.value,
-            done,
-            onChange(order) {
-              if (order.every(tile => tile !== null)) submit(order);
-              else if (save({ draft: { order } })) updateAnswer();
+        cardView?.dispose();
+        cardView = undefined;
+        const heading = '<h3 id="pcv-heading" tabindex="-1">' + label(stage.en, stage.zh) + '</h3>';
+        if (stage.id === "cards") {
+          root.innerHTML = '<div class="pcv-body pcv-cards-mode">' + heading +
+            '<div data-pcv-study-card></div></div>' + footerHTML();
+          cardView = studyCards.mount(find("[data-pcv-study-card]"), {
+            card, autoPlay, media: file => mediaRoot + file,
+            read: () => cardsRecord(card),
+            save: next => {
+              if (!save({ cards: { ...saved.cards, [card.id]: next } })) return false;
+              paintCards(card);
+              return true;
             }
           });
         } else {
-          const chosen = Array.isArray(saved.draft) ? saved.draft : [];
-          answer.innerHTML = '<div class="pcv-tray" role="group" aria-label="按顺序已选的音节">' +
-            parts.map((_, n) => {
-              const value = chosen[n];
-              if (value === undefined) return '<span class="pcv-slot" aria-hidden="true"></span>';
-              return '<button type="button" class="ui-action pcv-chip' +
-                (value === animatedTile ? ' pcv-tile-enter' : '') + '" data-undo="' + value +
-                '" aria-label="撤回音节 ' + esc(options[value]) + '">' + esc(options[value]) + "</button>";
-            }).join("") + '</div><div class="pcv-tiles" role="group" aria-label="可选音节">' +
-            options.map((tile, n) => '<button type="button" class="ui-action pcv-tile' +
-              (chosen.includes(n) ? " is-used" : "") + '" data-tile="' + n + '"' +
-              (done || chosen.includes(n) ? " disabled" : "") + ">" + esc(tile) + "</button>").join("") + "</div>";
-          for (const chip of answer.querySelectorAll("[data-undo]")) {
-            chip.addEventListener("click", () => {
-              const value = Number(chip.dataset.undo);
-              if (save({ draft: chosen.filter(item => item !== value) })) updateAnswer('[data-tile="' + value + '"]');
-            });
-          }
-          for (const tile of answer.querySelectorAll("[data-tile]")) {
-            tile.addEventListener("click", () => {
-              const value = Number(tile.dataset.tile);
-              const next = [...chosen, value];
-              if (next.length === parts.length) submit(next);
-              else if (save({ draft: next })) updateAnswer("[data-tile]:not(:disabled)", value);
-            });
+          root.innerHTML = '<div class="pcv-body pcv-spelling-mode"><div class="pcv-prompt">' + heading +
+            '<p class="pcv-directions">' + esc(stage.directions) + '</p></div>' +
+            '<div class="pcv-audio"><div class="pcv-word-audio">' + wordPlayButton("pcv-play") +
+            (card.pronunciations?.slice(1).map((variant, index) =>
+              wordPlayButton("", variant.pos, ' data-pcv-variant="' + (index + 1) + '" hidden')).join("") || "") +
+            '</div><span class="pcv-audio-status" role="status"></span></div><div class="pcv-work"><div id="pcv-answer"></div>' +
+            '<div id="pcv-feedback" class="pcv-feedback" aria-live="polite" aria-atomic="true"></div></div></div>' + footerHTML();
+          wire("pcv-play", "click", () => play());
+          for (const control of root.querySelectorAll("[data-pcv-variant]")) {
+            control.addEventListener("click", () => play(false, card.pronunciations[Number(control.dataset.pcvVariant)], control));
           }
         }
-        hint = logSyllables(card, history);
-        if (done && !response.correct) {
-          hint += '<div class="pcv-attempt"><span>正确顺序</span>' +
-            parts.map(part => '<b class="pcv-chip is-correct">' + esc(part) + "</b>").join("") + "</div>";
-        }
+        wire("pcv-next", "click", advance);
+      }
+      if (stage.id === "cards") {
+        paintCards(card);
+        if (!same) focus("#pcv-heading");
       } else {
-        const cue = saved.spellingHint;
-        disposeSpelling = spelling.mount(answer, {
-          card, done, formId: "pcv-spelling", inputId: "pcv-word",
-          value: done ? response.value : typeof saved.draft === "string" ? saved.draft : "",
-          hintUntil: history.length === 1 && cue?.id === card.id ? cue.until : 0,
-          saveDraft: value => save({ draft: value }),
-          submit
-        });
-        if (done && !response.correct) {
-          hint += '<div class="pcv-attempt"><span>正确拼写</span><b class="pcv-chip is-correct" lang="en">' +
-            esc(card.spoken) + "</b></div>";
+        updateSpelling();
+        if (!same) {
+          focus(find("#pcv-word:not(:disabled)") ? "#pcv-word" : "#pcv-play");
+          if (autoPlay) play(true);
         }
+      }
+    }
+
+    function updateSpelling(focusAfter) {
+      disposeSpelling?.();
+      const { card } = currentQuestion;
+      const history = attemptsFor(saved, "spelling", card);
+      const done = finalAnswer(history);
+      const response = history.at(-1);
+      const cue = saved.spellingHint;
+      disposeSpelling = spelling.mount(find("#pcv-answer"), {
+        card, done, formId: "pcv-spelling", inputId: "pcv-word",
+        value: done ? response.value : typeof saved.draft === "string" ? saved.draft : "",
+        hintUntil: history.length === 1 && cue?.id === card.id ? cue.until : 0,
+        saveDraft: value => save({ draft: value }),
+        submit
+      });
+      let hint = "";
+      if (done && !response.correct) {
+        hint = '<div class="pcv-attempt"><span>正确拼写</span><b class="pcv-chip is-correct" lang="en">' +
+          esc(card.spoken) + "</b></div>";
       }
       revealPronunciations(card, done);
       const result = response ? response.correct ? "答对了。" : "答错了。" : "";
-      const nextAction = response && !done
-        ? (stage === "syllables" && dragSyllables ? "请把音节拖到待订正的位置。" : "再试一次。") : "";
-      feedback.innerHTML = '<p class="vocab-a11y">' + esc([result, nextAction].filter(Boolean).join(" ")) +
+      const retry = response && !done ? "再试一次。" : "";
+      find("#pcv-feedback").innerHTML = '<p class="vocab-a11y">' + esc([result, retry].filter(Boolean).join(" ")) +
         "</p>" + hint;
       find("#pcv-next").disabled = !done;
       if (focusAfter) focus(focusAfter);
     }
 
     function submit(value) {
-      const { stage, card } = currentQuestion;
-      const answers = saved.answers[stage] || {};
+      const { card } = currentQuestion;
+      const answers = saved.answers.spelling || {};
       const history = answers[card.id] || [];
       if (finalAnswer(history)) return;
-      const correct = correctValue(stage, card, value);
+      const correct = spelling.correct(card, value);
       const next = [...history, { value, correct }];
-      const spellingHint = stage === "spelling" && !history.length && !correct
-        ? { id: card.id, until: spelling.hintDeadline() } : null;
-      if (!save({ draft: "", spellingHint, answers: { ...saved.answers, [stage]: { ...answers, [card.id]: next } } })) return;
+      const spellingHint = !history.length && !correct ? { id: card.id, until: spelling.hintDeadline() } : null;
+      if (!save({ draft: "", spellingHint, answers: { ...saved.answers, spelling: { ...answers, [card.id]: next } } })) return;
       stopSound();
       window.UnlockVocabularyPatch.feedback(correct);
-      const retryFocus = {
-        meaning: "[data-choice]:not(:disabled)",
-        syllables: dragSyllables ? "[data-syllable-option]:not(:disabled)" : "[data-tile]:not(:disabled)",
-        spelling: "#pcv-word"
-      };
-      updateAnswer(finalAnswer(next) ? "#pcv-next" : retryFocus[stage]);
+      updateSpelling(finalAnswer(next) ? "#pcv-next" : "#pcv-word");
     }
 
     function advance() {
       const { stage, card } = currentQuestion;
-      if (!finalAnswer(saved.answers[stage]?.[card.id] || [])) return;
+      const done = stage === "cards" ? studyCards.finished(card, cardsRecord(card))
+        : finalAnswer(attemptsFor(saved, stage, card));
+      if (!done) return;
       if (saved.index + 1 < bank.cards.length) {
         if (save({ index: saved.index + 1, draft: "" })) render();
       } else if (save({ view: "review", draft: "" })) render();
     }
 
     function resultCard(stage) {
+      if (stage.id === wordMatch.title.id) {
+        return '<section class="pcv-score"><h4>' + esc(stage.zh) + '</h4><dl><div><dt>已配对</dt><dd>' +
+          wordMatch.count(bank.cards, saved.pairing) + ' / ' + bank.cards.length + '</dd></div></dl></section>';
+      }
       const stats = statistics(saved, stage.id, bank.cards);
       return '<section class="pcv-score"><h4>' + esc(stage.zh) + "</h4><dl><div><dt>首答正确</dt><dd>" +
         stats.first + " / " + bank.cards.length + "</dd></div><div><dt>重试答对</dt><dd>" +
@@ -437,12 +441,15 @@
     function showReview() {
       disposeSpelling?.();
       disposeSpelling = undefined;
+      cardView?.dispose();
+      cardView = undefined;
       if (currentQuestion) stopSound();
       currentQuestion = null;
       const complete = saved.view === "complete";
-      const stage = rounds[saved.round];
-      const next = rounds[saved.round + 1];
-      const sections = complete ? rounds : [stage];
+      const activeRounds = roundsFor(saved);
+      const stage = activeRounds[saved.round];
+      const next = activeRounds[saved.round + 1];
+      const sections = complete ? resultRounds(saved) : [stage];
       root.innerHTML = '<div class="pcv-body pcv-review"><div class="pcv-content"><h3 id="pcv-heading" tabindex="-1">' +
         (complete ? label("Practice Complete", "课前词汇学练已完成") : label("Round Results", "本轮结果")) +
         '</h3><div class="pcv-scores">' + sections.map(resultCard).join("") + '</div></div></div>' +
@@ -464,12 +471,18 @@
     }
 
     function render() {
+      pairingView?.dispose();
+      pairingView = undefined;
       updatePosition();
       if (saved.view === "question") showQuestion();
       else showReview();
     }
 
     async function load() {
+      pairingView?.dispose();
+      pairingView = undefined;
+      cardView?.dispose();
+      cardView = undefined;
       download.clear();
       root.innerHTML = '<div class="pcv-body pcv-review"><p role="status">' +
         label("Loading Vocabulary", "正在载入词汇") + "</p></div>";
@@ -477,12 +490,16 @@
       position.hidden = true;
       saved = restore();
       try {
+        if (bookOne && saved.flow === 3 && !saved.resumedSpelling && !library.entry(selection.id, saved.revision)) {
+          saved = { ...saved, revision: selection.revision };
+        }
         let data;
         if (library.entry(selection.id, saved.revision)) {
           packageMediaRoot = "";
           data = await library.load(selection.id, signal, saved.revision);
           data.cards = data.cards.map(card => ({
-            ...card, wordAudio: library.siteMedia(card.wordAudio), picture: library.siteMedia(card.picture),
+            ...card, wordAudio: library.siteMedia(card.wordAudio), exampleAudio: library.siteMedia(card.exampleAudio),
+            picture: library.siteMedia(card.picture),
             pronunciations: card.pronunciations?.map(variant => ({
               ...variant, audio: library.siteMedia(variant.audio)
             }))
@@ -498,8 +515,8 @@
         if (data.id !== selection.id || !Array.isArray(data.cards) || !data.cards[saved.index]) {
           throw new Error("Invalid vocabulary bank");
         }
-        bank = data;
-        render();
+        bank = [2, 3].includes(saved.flow) && !saved.resumedSpelling ? await studyCards.localize(data, signal) : data;
+        if (!signal.aborted) render();
       } catch {
         if (signal.aborted) return;
         root.innerHTML = '<div class="pcv-body pcv-review"><div class="pcv-content"><p role="status">' +
@@ -529,8 +546,10 @@
     load();
     return () => {
       lifetime.abort();
+      pairingView?.dispose();
       disposeSpelling?.();
       disposeSpelling = undefined;
+      cardView?.dispose();
       stopSound();
       window.UnlockVocabularyPatch.stopFeedback();
       download.clear();

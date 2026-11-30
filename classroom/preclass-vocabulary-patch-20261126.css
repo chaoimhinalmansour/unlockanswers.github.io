@@ -375,3 +375,9 @@ body.student-ui #preclass-panel .pcv-option:is(.is-correct, .is-incorrect) { bor
   .pcv-spelling-mode .pcv-audio:has(.pcv-word-audio.is-paired) { max-inline-size: none; }
 }
 .preclass-autoplay[hidden] { display: none; }
+
+.pcv-body.pcv-cards-mode {
+  display: block;
+  min-block-size: 0;
+}
+.pcv-cards-mode > h3 { margin-block-end: 8px; }
