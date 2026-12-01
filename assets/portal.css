@@ -161,6 +161,16 @@ body:has(#login:not([hidden])) { min-height: 0; }
   background: linear-gradient(var(--unlock-white), transparent);
   pointer-events: none;
 }
+.portrait-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url("login-portraits-christmas-20261201-alistair-sleep.png") center bottom / 100% auto no-repeat;
+  mask-image: linear-gradient(to right, transparent 80.9%, #000 83.1%);
+  pointer-events: none;
+}
+
 .portrait-options, .portrait-option { position: absolute; inset: 0; }
 .portrait-option { pointer-events: none; }
 .portrait-target {
@@ -229,8 +239,8 @@ body:has(#login:not([hidden])) { min-height: 0; }
 [data-portrait-slot="6"] {
   --hit-start: 82.6%;
   --hit-width: 17.4%;
-  --name-center: 92.1%;
-  --head-top: 8.8%;
+  --name-center: 89.4%;
+  --head-top: 35.7%;
 }
 
 @media (max-width: 600px) {
