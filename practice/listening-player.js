@@ -17,16 +17,23 @@
     const speed = dock.querySelector("[data-listen-speed]");
     const warning = dock.querySelector("[data-listen-warning]");
     const policy = () => options.policy?.() ?? {};
+    const initialTime = () => {
+      const value = options.startAt?.() ?? 0;
+      return Number.isFinite(value) ? Math.max(0, value) : 0;
+    };
 
     function render() {
-      const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+      const start = initialTime();
+      const duration = Number.isFinite(audio.duration) ? Math.max(0, audio.duration - start) : 0;
+      const hint = Math.max(0, (options.durationHint ?? 0) - start);
+      const elapsed = Math.max(0, audio.currentTime - start);
       const { locked, replayAtEnd, rewindDisabled } = policy();
       range.disabled = Boolean(locked || !duration);
-      range.max = String(duration || options.durationHint || 1);
-      range.value = String(audio.currentTime);
-      time.textContent = !duration && audio.hasAttribute("src") && !options.durationHint
+      range.max = String(duration || hint || 1);
+      range.value = String(elapsed);
+      time.textContent = !duration && audio.hasAttribute("src") && !hint
         ? (ui ? "Loading audio" : "正在载入音频")
-        : clock(audio.currentTime) + " / " + clock(duration || options.durationHint);
+        : clock(elapsed) + " / " + clock(duration || hint);
       playButton.disabled = Boolean(locked);
       back.disabled = Boolean(locked || rewindDisabled);
       const [english, chinese] = !audio.paused ? ["Pause", "暂停"] :
@@ -66,7 +73,8 @@
         setSpeed();
       }
       options.beforePlay?.();
-      if (audio.ended && replayAtEnd) audio.currentTime = 0;
+      const start = initialTime();
+      if (audio.currentTime < start || (audio.ended && replayAtEnd)) audio.currentTime = start;
       return audio.play().catch(error => {
         if (error.name !== "AbortError" && audio.getAttribute("src") === source) reportError();
       });
@@ -77,7 +85,7 @@
       if (locked || !Number.isFinite(audio.duration)) return;
       const limit = Math.min(audio.duration, seekLimit ?? audio.duration);
       options.beforeSeek?.();
-      audio.currentTime = Math.min(limit, Math.max(0, seconds));
+      audio.currentTime = Math.max(initialTime(), Math.min(limit, seconds));
       render();
     }
 
@@ -85,7 +93,7 @@
       if (audio.paused) play();
       else audio.pause();
     });
-    range.addEventListener("input", () => seek(Number(range.value)));
+    range.addEventListener("input", () => seek(initialTime() + Number(range.value)));
     back.addEventListener("click", () => seek(audio.currentTime - 5));
     speed.addEventListener("change", () => {
       setSpeed();
