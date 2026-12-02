@@ -265,6 +265,7 @@
     stopPlayback();
     byId("spelling-audio-status").textContent = "";
     const source = audio.src;
+    if (audio.error) audio.load();
     audio.currentTime = 0;
     listen.setAttribute("aria-pressed", "true");
     void audio.play().catch(error => {

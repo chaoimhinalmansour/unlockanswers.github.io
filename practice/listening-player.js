@@ -31,9 +31,9 @@
       range.disabled = Boolean(locked || !duration);
       range.max = String(duration || hint || 1);
       range.value = String(elapsed);
-      time.textContent = !duration && audio.hasAttribute("src") && !hint
-        ? (ui ? "Loading audio" : "正在载入音频")
-        : clock(elapsed) + " / " + clock(duration || hint);
+      if (audio.error && !duration) time.textContent = "";
+      else if (!duration && audio.hasAttribute("src") && !hint) time.textContent = ui ? "Loading audio" : "正在载入音频";
+      else time.textContent = clock(elapsed) + " / " + clock(duration || hint);
       playButton.disabled = Boolean(locked);
       back.disabled = Boolean(locked || rewindDisabled);
       const [english, chinese] = !audio.paused ? ["Pause", "暂停"] :
@@ -103,7 +103,9 @@
       audio.addEventListener(type, render);
     }
     audio.addEventListener("error", () => {
-      if (audio.error && audio.hasAttribute("src")) reportError();
+      if (!audio.error || !audio.hasAttribute("src")) return;
+      reportError();
+      render();
     });
 
     return { render, setSpeed, clearError, reportError, play, seek };

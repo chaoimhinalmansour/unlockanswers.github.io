@@ -2,7 +2,7 @@
 
 window.UnlockPracticeDeveloper = (() => {
   const { label } = window.UnlockStudentUI;
-  const grantKey = "unlock.developer-preview.v2";
+  const grantKey = "unlock.developer-preview.v3";
   const destinationKey = grantKey + ".destination";
   const session = () => window.UnlockSession;
 
@@ -140,27 +140,25 @@ window.UnlockPracticeDeveloper = (() => {
       return auth && store(grantKey, { owner: auth, token: crypto.randomUUID(), active: false });
     }
 
-    function askingPassword() {
-      const offline = owner() === "offline";
-      const form = renderForm('<label for="review-pass">' + (offline ? label("Password", "密码") : label("Teacher password", "教师密码")) +
-        '</label><input id="review-pass" type="password" autocomplete="off" required>', "Unlock", "打开", false);
-      const field = form.querySelector("#review-pass");
-      const submit = form.querySelector("[type=submit]");
-      form.onsubmit = async event => {
+    function askForCode() {
+      const form = renderForm('<label for="review-code">' + label("Preview code", "开发者口令") +
+        '</label><input id="review-code" type="password" inputmode="numeric" maxlength="3" autocomplete="off" required>',
+        "Unlock", "打开", false);
+      const field = form.querySelector("#review-code");
+      field.addEventListener("input", () => showError(""));
+      form.onsubmit = event => {
         event.preventDefault();
-        if (submit.disabled) return;
-        const auth = owner();
-        submit.disabled = true;
+        if (busy()) return;
+        if (field.value.normalize("NFKC") !== "666") {
+          showError("开发者口令不正确。");
+          field.select();
+          return;
+        }
         try {
-          const correct = offline ? field.value === "666" : await session().matchesTeacherPassword(field.value);
-          if (!dialog.open || !form.isConnected || owner() !== auth) return;
-          if (!correct) return showError("密码有误。");
           if (!allowPreview()) return showError("请允许浏览器在当前标签页保存预览设置。");
           chooseTarget().focus();
         } catch {
           showError("暂时无法开启开发者模式，请重试。");
-        } finally {
-          submit.disabled = false;
         }
       };
       return field;
@@ -168,8 +166,7 @@ window.UnlockPracticeDeveloper = (() => {
 
     button.onclick = () => {
       if (busy()) return;
-      if (!grant() && session()?.current()?.role === "teacher") allowPreview();
-      const field = grant() ? chooseTarget() : askingPassword();
+      const field = grant() ? chooseTarget() : askForCode();
       dialog.showModal();
       field.focus();
     };

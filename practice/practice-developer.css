@@ -6,24 +6,28 @@
 }
 .student-practice .practice-developer-trigger.is-active { color: var(--accent); }
 .practice-developer-dialog {
+  box-sizing: border-box;
   width: min(515px, calc(100% - 40px));
   max-height: calc(100% - 28px);
   padding: 18px 20px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--unlock-line, #000);
   border-radius: 12px;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--unlock-white, #fff);
+  color: var(--unlock-ink, #000);
 }
-.practice-developer-dialog::backdrop { background: var(--unlock-scrim); }
+.practice-developer-dialog::backdrop { background: var(--unlock-scrim, rgb(17 17 17 / 33%)); }
 .practice-developer-dialog form { display: grid; gap: 9px; }
 .practice-developer-dialog h2 { font-size: 20px; }
 .practice-developer-dialog .dialog-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .practice-developer-dialog :is(input, select) {
+  width: 100%;
+  min-width: 0;
   min-block-size: 40px;
+  font: inherit;
   padding: 5px 8px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--unlock-line, #000);
   border-radius: 8px;
-  background: var(--paper);
+  background: var(--unlock-white, #fff);
 }
 .practice-developer-dialog #review-error:empty { display: none; }
 .practice-developer-dialog #review-error { font-size: .875rem; }
