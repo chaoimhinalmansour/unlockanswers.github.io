@@ -1,0 +1,3 @@
+"use strict";
+
+window.UnlockMorningSpellingCatalog = Object.freeze({"accounts":{"盛（Diana）":"book-2","青（Jill）":"book-2","石（Jessi）":"book-3","孙（Ethan）":"book-3","廖（Leon）":"ielts","胡（Sylva）":"ielts"},"banks":{"book-2":{"name":"Book 2","file":"spelling-assets/banks/book-2-074a23f83a3fc9b8.json","count":302,"revision":"074a23f83a3fc9b8"},"book-3":{"name":"Book 3","file":"spelling-assets/banks/book-3-529376af2d48b052.json","count":337,"revision":"529376af2d48b052"},"ielts":{"name":"IELTS","file":"spelling-assets/banks/ielts-4830937e11357d52.json","count":1000,"revision":"4830937e11357d52"}},"wordsPerTask":25});
