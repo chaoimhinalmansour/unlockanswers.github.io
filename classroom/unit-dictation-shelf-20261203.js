@@ -28,56 +28,56 @@
   const maxAnswerLength = 160;
   const bookCovers = {
     1: [
-      ["People", "users-round"],
-      ["Seasons", "cloud-sun", "季节"],
-      ["Lifestyle", "coffee", "生活方式"],
-      ["Places", "map-pin"],
-      ["Jobs", "hammer", "职业"],
-      ["Homes and Buildings", "house", "住宅与建筑"],
-      ["Food and Culture", "utensils", "饮食与文化"],
-      ["Transport", "bike"]
+      ["People"],
+      ["Seasons", "季节"],
+      ["Lifestyle", "生活方式"],
+      ["Places"],
+      ["Jobs", "职业"],
+      ["Homes and Buildings", "住宅与建筑"],
+      ["Food and Culture", "饮食与文化"],
+      ["Transport"]
     ],
     2: [
-      ["Places", "map"],
-      ["Festivals and Celebrations", "party-popper"],
-      ["The Internet and Technology", "laptop"],
-      ["Weather and Climate", "cloud-sun"],
-      ["Sports and Competition", "trophy"],
-      ["Business", "briefcase"],
-      ["People", "users-round"],
-      ["The Universe", "orbit"]
+      ["Places"],
+      ["Festivals and Celebrations"],
+      ["The Internet and Technology"],
+      ["Weather and Climate"],
+      ["Sports and Competition"],
+      ["Business"],
+      ["People"],
+      ["The Universe"]
     ],
     3: [
-      ["Animals", "paw-print"],
-      ["The Environment", "leaf"],
-      ["Transport", "train-front"],
-      ["Customs and Traditions", "landmark"],
-      ["Health and Fitness", "heart-pulse"],
-      ["Discovery and Invention", "lightbulb"],
-      ["Fashion", "shirt"],
-      ["Economics", "chart-column-increasing"]
+      ["Animals"],
+      ["The Environment"],
+      ["Transport"],
+      ["Customs and Traditions"],
+      ["Health and Fitness"],
+      ["Discovery and Invention"],
+      ["Fashion"],
+      ["Economics"]
     ],
     4: [
-      ["Globalization", "globe", "全球化"],
-      ["Education", "graduation-cap", "教育"],
-      ["Medicine", "stethoscope", "医学"],
-      ["The Environment", "trees"],
-      ["Architecture", "building-2", "建筑"],
-      ["Energy", "wind", "能源"],
-      ["Art and Design", "palette", "艺术与设计"],
-      ["Ageing", "hourglass", "老龄化"]
+      ["Globalization", "全球化"],
+      ["Education", "教育"],
+      ["Medicine", "医学"],
+      ["The Environment"],
+      ["Architecture", "建筑"],
+      ["Energy", "能源"],
+      ["Art and Design", "艺术与设计"],
+      ["Ageing", "老龄化"]
     ],
     5: [
-      ["Conservation", "turtle", "自然保护"],
-      ["Design", "armchair", "设计"],
-      ["Privacy", "lock-keyhole", "隐私"],
-      ["Business", "notebook-pen"],
-      ["Psychology", "brain", "心理学"],
-      ["Careers", "id-card", "职业发展"],
-      ["Health Sciences", "microscope", "健康科学"],
-      ["Collaboration", "puzzle", "协作"],
-      ["Technology", "cpu"],
-      ["Language", "languages", "语言"]
+      ["Conservation", "自然保护"],
+      ["Design", "设计"],
+      ["Privacy", "隐私"],
+      ["Business"],
+      ["Psychology", "心理学"],
+      ["Careers", "职业发展"],
+      ["Health Sciences", "健康科学"],
+      ["Collaboration", "协作"],
+      ["Technology"],
+      ["Language", "语言"]
     ]
   };
   const resetDialog = $("preclass-reset-dialog");
@@ -258,17 +258,10 @@
     const heading = element("span", undefined, "unit-choice-heading");
     heading.append(number, practiced);
     const topic = element("strong");
-    const [coverTitle, coverIcon = "book-open", coverTranslation] = bookCovers[book]?.[unit.number - 1] ?? [];
+    const [coverTitle, coverTranslation] = bookCovers[book]?.[unit.number - 1] ?? [];
     setLabel(topic, coverTitle ?? unit.topic, topicTranslation(unit.topic) || coverTranslation);
     card.append(heading, topic);
     if (coverTitle) addCoverArt(card, book, unit.number);
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    svg.classList.add("unit-cover-icon");
-    svg.setAttribute("aria-hidden", "true");
-    use.setAttribute("href", "media/bookshelf-icons.svg#" + coverIcon);
-    svg.append(use);
-    card.append(svg);
     label.append(input, card);
     return label;
   }

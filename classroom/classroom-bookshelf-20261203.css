@@ -176,22 +176,6 @@
 @container (max-width: 123px) {
   .student-classroom #picker .unit-choice-body { --cover-title-lines: 3; }
 }
-.student-classroom #picker .unit-cover-icon {
-  position: absolute;
-  inset: auto 6px 6px auto;
-  inline-size: 18px;
-  block-size: 18px;
-  padding: 2.5px;
-  border-radius: 50%;
-  background: #f8f0e2;
-  color: #686052;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.55;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
 
 .student-classroom #picker .unit-launch-actions {
   --student-action-width: min(100%, 156px);
