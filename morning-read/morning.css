@@ -1,0 +1,131 @@
+/* Keep the layout and controls from the approved student practice pages. */
+.morning-task-menu {
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+  padding: clamp(28px, 6vh, 64px) 4px 20px;
+  overflow-y: auto;
+}
+.morning-task-menu h1 { margin-bottom: 28px; }
+.morning-task-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 3vw, 34px);
+}
+.morning-task-link {
+  display: block;
+  min-height: 128px;
+  padding: 21px 10px 23px;
+  border-top: 1px solid var(--unlock-line);
+  color: var(--unlock-ink);
+  font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+  font-weight: 650;
+  text-decoration: none;
+}
+.morning-task-link .ui-zh { font-size: .85rem; }
+.morning-task-link:hover { border-color: var(--unlock-blue); }
+.morning-task-link:hover .ui-en { text-decoration: underline; text-decoration-color: var(--unlock-blue); }
+.morning-header-context { display: flex; align-items: center; justify-content: end; gap: 10px; margin-inline-start: auto; }
+#morning-preview-account { font-size: .8rem; font-weight: 650; text-align: end; }
+.practice-developer-dialog .morning-review-options:not([hidden]) { display: grid; gap: 5px; }
+.practice-developer-dialog .morning-review-options select { min-width: 0; width: 100%; margin-bottom: 4px; }
+.student-ui #task-back { flex: none; min-height: 44px; margin-inline-start: auto; }
+#assignment-status:not([hidden]) + #task-back { margin-inline-start: 0; }
+
+.episode-position { flex: none; padding-block: 4px; font-size: .8rem; font-variant-numeric: tabular-nums; }
+#transcript:not(.bilingual) .episode-translation { display: none; }
+.episode-word { border-radius: 2px; }
+#practice-media { flex: none; min-inline-size: 0; }
+#practice-media #listening-dock {
+  margin: 0;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+}
+
+#practice-media #listening-dock {
+  --student-action-width: clamp(6rem, 10vw, 7rem);
+}
+
+#practice-media #listening-dock:not([hidden]) {
+  display: grid;
+  align-items: center;
+}
+#practice-media #listening-dock .recording-name { font-weight:650; font-size:14px; white-space:nowrap; }
+#practice-media #listening-dock .listen-range { display:flex; gap:7px; align-items:center; min-width:0; }
+#practice-media #listening-dock .listen-range input { accent-color:var(--accent); width:100%; min-width:35px; }
+@media (forced-colors: none) {
+  #practice-media #listening-dock .listen-range input[type="range"] { appearance:none; height:18px; background:var(--paper); }
+  #practice-media #listening-dock .listen-range input::-webkit-slider-runnable-track {
+    height:3px; border-radius:3px; background:var(--ink);
+  }
+  #practice-media #listening-dock .listen-range input::-webkit-slider-thumb {
+    appearance:none; width:14px; height:14px; margin-top:-5.5px;
+    background:var(--accent); border:0; border-radius:50%;
+  }
+  #practice-media #listening-dock .listen-range input::-moz-range-track { height:3px; border-radius:3px; background:var(--ink); }
+  #practice-media #listening-dock .listen-range input::-moz-range-thumb {
+    width:14px; height:14px; background:var(--accent); border:0; border-radius:50%;
+  }
+  #practice-media #listening-dock .listen-range input:disabled::-webkit-slider-thumb { background:var(--paper); border:1px dashed var(--ink); }
+  #practice-media #listening-dock .listen-range input:disabled::-moz-range-thumb { background:var(--paper); border:1px dashed var(--ink); }
+}
+#practice-media #listening-dock .listen-range output { white-space:nowrap; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+#practice-media #listening-dock .listen-warning { grid-column: 1 / -1; color: var(--alert); }
+#practice-media #listening-dock select { min-height: 36px; width: auto; padding: 4px 6px; font-size: 14px; }
+@media (max-width: 660px) {
+  #practice-media #listening-dock { --student-action-width: clamp(4.25rem, 19vw, 6rem); }
+  #practice-media #listening-dock .recording-name { font-size: .78rem; }
+  #practice-media #listening-dock .listen-range input { min-width: 23px; }
+  #practice-media #listening-dock .listen-controls { gap: 2px 5px; }
+}
+#practice-media #listening-dock .ui-action {
+  min-block-size: 44px;
+  white-space: nowrap;
+}
+#episode-checkpoint-help { display: flex; flex-wrap: wrap; gap: 3px 9px; margin: 7px 0 13px; font-size: 14px; line-height: 1.55; }
+#episode-checkpoint-title:focus { outline: none; }
+#next-reading.primary .ui-zh, #start-reading.primary .ui-zh { color: inherit; }
+#podcast .episode-initials { display: grid; place-items: center; color: var(--accent); font-size: .8em; font-weight: 650; }
+#podcast .episode-initials {
+  background-color: hsl(var(--speaker-avatar-hue, 210) 48% 92%);
+  color: hsl(var(--speaker-avatar-hue, 210) 55% 27%);
+}
+
+#reading .reading-rec audio { max-inline-size: 100%; }
+#reading .side-section { margin-top: 12px; }
+#reading-dock #record:not(.primary) { min-width: 106px; }
+#spelling-navigation { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#spelling .hw-vocab-shell { border-color: var(--ink); }
+#spelling .pcv-attempt { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; margin-block: 4px; }
+#spelling .pcv-attempt span { min-inline-size: 5.6rem; font-size: .85rem; }
+#spelling .pcv-attempt .pcv-chip {
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: .92rem;
+  line-height: 1.2;
+}
+#spelling .pcv-attempt .pcv-chip.is-correct { color: #17633b; background: #e9f6ee; border-color: #17633b; opacity: 1; }
+
+@media (max-width: 660px) {
+  :root { --shell-width: calc(100% - 22px); --unlock-speaker-avatar-size: 34px; }
+  .site-main, .dock-inner { padding-inline: 0; }
+  .assignment-header { flex-wrap: wrap; column-gap: 7px; row-gap: 1px; }
+  .assignment-title { width: 100%; }
+  .assignment-header:has(#stages[hidden]) .assignment-title { width: auto; }
+  .morning-task-links { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .morning-task-link { min-height: 0; }
+  .assignment-status { min-width: 80px; }
+  .assignment-tabs .question-chip { padding-inline: 5px; }
+  #reading { grid-template-columns: minmax(0, 1fr); }
+  #reading .side { display: none; }
+  .content, .panel-head { padding-inline: 12px; }
+  .episode-turn { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .episode-speaker { font-size: 12px; }
+  .episode-controls { flex-wrap: wrap; gap: 5px; }
+  .episode-controls button { min-width: 67px; padding-inline: 6px; font-size: 12px; }
+  .episode-playback { flex: 1 0 64%; }
+  .episode-speed, .episode-playback time { font-size: 12px; }
+}

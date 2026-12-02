@@ -1,0 +1,203 @@
+"use strict";
+
+(function () {
+  const { escapeHTML: esc } = window.UnlockRules;
+  const ui = window.UnlockStudentUI;
+
+  function clock(timeInSeconds) {
+    const seconds = Number.isFinite(timeInSeconds) ? Math.floor(Math.max(0, timeInSeconds)) : 0;
+    return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  }
+
+  function bindPlayback(dock, audio, options = {}) {
+    const playButton = dock.querySelector("[data-listen-play]");
+    const back = dock.querySelector("[data-listen-back]");
+    const range = dock.querySelector("[data-listen-range]");
+    const time = dock.querySelector("[data-listen-time]");
+    const speed = dock.querySelector("[data-listen-speed]");
+    const warning = dock.querySelector("[data-listen-warning]");
+    const policy = () => options.policy?.() ?? {};
+
+    function render() {
+      const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+      const { locked, replayAtEnd, rewindDisabled } = policy();
+      range.disabled = Boolean(locked || !duration);
+      range.max = String(duration || options.durationHint || 1);
+      range.value = String(audio.currentTime);
+      time.textContent = !duration && audio.hasAttribute("src") && !options.durationHint
+        ? (ui ? "Loading audio" : "正在载入音频")
+        : clock(audio.currentTime) + " / " + clock(duration || options.durationHint);
+      playButton.disabled = Boolean(locked);
+      back.disabled = Boolean(locked || rewindDisabled);
+      const [english, chinese] = !audio.paused ? ["Pause", "暂停"] :
+        audio.ended && replayAtEnd ? ["Replay", "重播"] : ["Play", "播放"];
+      if (ui) {
+        if (playButton.querySelector(".ui-en")?.textContent !== english) ui.setLabel(playButton, english, chinese);
+      } else {
+        playButton.textContent = chinese;
+      }
+    }
+
+    function setSpeed(value = Number(speed.value)) {
+      speed.value = String(value);
+      audio.defaultPlaybackRate = value;
+      audio.playbackRate = value;
+    }
+
+    function clearError() {
+      warning.hidden = true;
+    }
+
+    function reportError(message) {
+      warning.hidden = false;
+      if (message) {
+        if (ui) ui.setLabel(warning, message, "音频暂时无法播放，请重试。");
+        else warning.textContent = message;
+      }
+    }
+
+    function play() {
+      const { locked, replayAtEnd } = policy();
+      if (locked) return;
+      const source = audio.getAttribute("src");
+      clearError();
+      if (audio.error) {
+        audio.load();
+        setSpeed();
+      }
+      options.beforePlay?.();
+      if (audio.ended && replayAtEnd) audio.currentTime = 0;
+      return audio.play().catch(error => {
+        if (error.name !== "AbortError" && audio.getAttribute("src") === source) reportError();
+      });
+    }
+
+    function seek(seconds) {
+      const { locked, seekLimit } = policy();
+      if (locked || !Number.isFinite(audio.duration)) return;
+      const limit = Math.min(audio.duration, seekLimit ?? audio.duration);
+      options.beforeSeek?.();
+      audio.currentTime = Math.min(limit, Math.max(0, seconds));
+      render();
+    }
+
+    playButton.addEventListener("click", () => {
+      if (audio.paused) play();
+      else audio.pause();
+    });
+    range.addEventListener("input", () => seek(Number(range.value)));
+    back.addEventListener("click", () => seek(audio.currentTime - 5));
+    speed.addEventListener("change", () => {
+      setSpeed();
+      options.onSpeed?.(audio.playbackRate);
+    });
+    for (const type of ["loadedmetadata", "timeupdate", "seeked", "play", "pause", "ended"]) {
+      audio.addEventListener(type, render);
+    }
+    audio.addEventListener("error", () => {
+      if (audio.error && audio.hasAttribute("src")) reportError();
+    });
+
+    return { render, setSpeed, clearError, reportError, play, seek };
+  }
+
+  window.UnlockPracticePlayback = { bind: bindPlayback, clock };
+
+  const dock = document.getElementById("listening-dock");
+  if (!dock || dock.hasAttribute("data-external-audio")) return;
+  const player = document.getElementById("practice-listening-audio") || dock.querySelector("audio");
+  const selector = dock.querySelector("[data-listen-track]");
+  const picker = dock.querySelector(".candidate-tracks");
+  const label = dock.querySelector("[data-listen-label]");
+  const study = window.UnlockListeningStudy;
+  const teacher = dock.dataset.listenStudyAccess === "direct";
+  let questionId;
+  let questionTracks = [];
+  let learner = null;
+  let unit = null;
+  let worksheetKey;
+  let tracks = [];
+  let selected = "";
+  let audioIndex = {};
+
+  const playback = bindPlayback(dock, player, {
+    beforePlay: () => study?.restartPassIfEnded(),
+    beforeSeek: () => study?.restartPassIfEnded()
+  });
+
+  function selectTrack(id) {
+    const track = audioIndex[id];
+    if (!track) return;
+    label.textContent = track.label;
+    selector.value = id;
+    if (id !== selected) {
+      const source = "../" + track.file;
+      if (!selected || player.getAttribute("src") !== source) {
+        player.pause();
+        playback.clearError();
+        player.src = source;
+        playback.setSpeed();
+        playback.render();
+      }
+      selected = id;
+    }
+    study?.update(learner, unit, track.file);
+  }
+
+  function offerTracks(offered, preferred = selected) {
+    if (offered.join("|") !== tracks.join("|")) {
+      tracks = offered;
+      selector.innerHTML = tracks.map(id =>
+        '<option value="' + esc(id) + '">' + esc(audioIndex[id].label) + "</option>").join("");
+      picker.hidden = tracks.length < 2;
+    }
+    if (tracks.length) selectTrack(tracks.includes(preferred) ? preferred : tracks[0]);
+  }
+
+  function setEvidence(recordings) {
+    if (!teacher || !study?.setEvidence) return;
+    if (!recordings.length) {
+      study.setEvidence([]);
+      offerTracks(questionTracks);
+      return;
+    }
+    const available = [...new Set([...questionTracks, ...Object.keys(audioIndex)])];
+    const targets = recordings.map(recording => available.find(id => audioIndex[id].file === recording.file))
+      .filter(Boolean);
+    const preferred = targets.includes(selected) ? selected : targets[0];
+    offerTracks([...new Set([...questionTracks, ...targets])], preferred);
+    study.setEvidence(recordings);
+  }
+
+  function releaseTrack() {
+    if (player.hasAttribute("src")) {
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
+    }
+    selected = "";
+    tracks = [];
+    playback.clearError();
+  }
+
+  function update(worksheet, question, student) {
+    if (teacher && questionId !== question?.id) {
+      questionId = question?.id;
+      study?.setEvidence?.([]);
+    }
+    learner = student;
+    unit = worksheet?.unit;
+    questionTracks = worksheet ? question?.audio || [] : [];
+    dock.hidden = !questionTracks.length;
+    if (worksheetKey !== worksheet?.key || !questionTracks.length) {
+      releaseTrack();
+      worksheetKey = worksheet?.key;
+      study?.update(null);
+    }
+    if (!questionTracks.length) return;
+    audioIndex = worksheet.unit.audio;
+    offerTracks(questionTracks);
+  }
+
+  window.UnlockListening = { update, setEvidence, player };
+})();

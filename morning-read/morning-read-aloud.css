@@ -1,0 +1,122 @@
+/* The H1 read-aloud worksheet and its single-row operations. */
+.morning-speaking #assignment-header {
+  min-block-size: 49px;
+  gap: 2px 12px;
+}
+.morning-speaking .assignment-identity { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
+.morning-speaking #speaking-back {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  font-size: .8125rem;
+}
+.morning-speaking #episode-position { margin: 1px 0 0; padding: 0; font-size: .75rem; }
+.morning-speaking .assignment-status { display: flex; align-items: center; gap: 10px; }
+.morning-speaking .assignment-status .state-label {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.morning-speaking .work-progress { min-inline-size: 6.5rem; }
+.morning-speaking .work-progress-line {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: .75rem;
+}
+.morning-speaking .work-meter {
+  block-size: 3px;
+  margin-block-start: 2px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.morning-speaking .work-meter span { display: block; block-size: 100%; background: var(--accent); }
+.morning-speaking #questions { margin-block-end: 4px; }
+
+#reading[data-panel="questions"] { gap: 10px; grid-template-columns: minmax(190px, 23%) minmax(0, 1fr); }
+#reading .side-section { margin-top: 14px; }
+#reading .side-section .ui-nav {
+  display: block;
+  min-block-size: 0;
+  margin-block-start: 4px;
+  padding: 0;
+  text-align: start;
+}
+#reading .side-section .ui-nav + .ui-nav { margin-block-start: 8px; }
+#reading #reading-card {
+  height: 100%;
+  padding: 14px 16px 12px;
+  border-color: var(--line);
+  border-radius: 12px;
+  overflow: clip;
+}
+#reading .question-meta { padding: 0 0 6px; margin-block-end: 4px; }
+#reading .content { padding: 2px 3px 8px; }
+#reading .reading .listen {
+  --student-action-width: 11.25rem;
+  min-block-size: 63px;
+}
+#reading .reading .listen .ui-label { max-inline-size: 9rem; }
+#reading .paragraph { line-height: 1.6; }
+#reading .word:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+#reading-brief { padding: clamp(20px, 5vh, 42px) 22px 22px !important; }
+.read-aloud-brief { max-width: 700px; margin-inline: auto; }
+.read-aloud-brief h2 { font-size: clamp(22px, 3vw, 29px); line-height: 1.2; margin-bottom: 9px; }
+.read-aloud-brief h2:focus { outline: none; }
+.read-aloud-brief p { line-height: 1.5; }
+.read-aloud-brief .brief-details { display: grid; gap: 11px; margin-block-start: 16px; }
+#reading .read-aloud-brief h3 { font-size: 14px; margin-bottom: 3px; }
+
+#reading-dock, #reading-brief-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 58px;
+  padding: 6px 0;
+}
+#reading-dock .step-actions { display: flex; align-items: center; gap: 7px; flex: none; }
+#reading-dock .composer {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  gap: 6px 12px;
+}
+#reading-dock .composer .actions { margin-inline-start: auto; justify-content: flex-end; gap: 5px 7px; }
+#reading-dock .status { font-size: .8125rem; line-height: 1.4; }
+#reading-brief-dock { justify-content: flex-end; }
+#reading-dock :is(button, a).ui-action, #reading-brief-dock button.ui-action {
+  block-size: 46px;
+  padding-block: 0;
+  font-size: .9375rem;
+}
+#reading-dock .ui-action .ui-label, #reading-brief-dock .ui-action .ui-label { gap: 0; line-height: 1.08; }
+#reading-dock .ui-action .ui-zh, #reading-brief-dock .ui-action .ui-zh { line-height: 1.15; }
+#reading-dock .voice-bar { flex-wrap: nowrap; }
+#reading-dock .voice-bar progress { width: 4.75rem; }
+
+@media (max-height: 680px) {
+  .morning-speaking #assignment-header { min-block-size: 44px; }
+  #reading #reading-card { padding: 10px 14px 8px; }
+  #reading .side-section { margin-block-start: 9px; padding-block-start: 8px; }
+  #reading-brief { padding-block: 10px !important; }
+  .read-aloud-brief .brief-details { margin-block-start: 10px; gap: 6px; }
+}
+@media (max-width: 670px) {
+  .morning-speaking #assignment-header { align-content: start; gap: 3px 6px; }
+  .morning-speaking .assignment-title { width: auto; }
+  .morning-speaking .assignment-status { margin-inline-start: 0; }
+  #reading[data-panel="questions"] { grid-template: minmax(62px, min(24dvh, 152px)) minmax(0, 1fr) / minmax(0, 1fr); gap: 5px; }
+  #reading[data-panel="questions"] .side { display: block; padding-block: 2px 4px; }
+  #reading-dock { --student-action-width: clamp(4.15rem, 19vw, 6.6rem); flex-wrap: wrap; }
+  #reading-dock .composer { display: contents; }
+  #reading-dock .composer .actions { flex-wrap: wrap; }
+  #reading-dock .composer .status { order: 1; flex-basis: 100%; }
+  #reading-dock :is(button, a).ui-action { font-size: .8rem; }
+}

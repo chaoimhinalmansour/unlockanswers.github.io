@@ -1,0 +1,53 @@
+.vocab-spelling {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+}
+.vocab-spelling label { margin: 0; text-align: center; }
+.pcv-letter-field {
+  --pcv-field-height: clamp(134px, 22svh, 210px);
+  position: relative;
+  container-type: inline-size;
+  inline-size: min(100%, 62rem);
+  min-inline-size: 0;
+  background: var(--unlock-shell, #f3f5f7);
+  border-radius: 12px;
+}
+.pcv-letter-field:focus-within { outline: 2px solid var(--unlock-blue); outline-offset: 3px; }
+.pcv-letter-field .vocab-spelling-input,
+.pcv-letter-mirror {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: var(--pcv-field-height);
+  padding: 0 12px;
+  text-align: center;
+  font: 600 clamp(1.18rem, min(9vw, calc(150cqi / var(--pcv-letter-count, 8))), 5.25rem) /
+    var(--pcv-field-height) ui-monospace, Consolas, monospace;
+  letter-spacing: 0;
+  white-space: pre;
+}
+.pcv-letter-field .vocab-spelling-input {
+  position: relative;
+  margin: 0;
+  padding-inline-end: calc(12px + var(--pcv-cue-width, 0ch));
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--unlock-ink, #182027);
+  opacity: 1;
+}
+.pcv-letter-field .vocab-spelling-input::selection {
+  color: var(--unlock-ink, #182027);
+  background: #dce8f4;
+}
+.pcv-letter-mirror {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.pcv-letter-mirror .is-correct { color: #176137; }
+.pcv-letter-mirror .is-incorrect { color: #9b3030; }
+.pcv-letter-mirror .pcv-letter-hint { color: #747b80; }
