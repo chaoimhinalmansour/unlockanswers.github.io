@@ -9,8 +9,10 @@
 
 本版权声明适用于本仓库中版权人有权许可的 **UNLOCK 教学与练习平台原创软件代码**。
 
-Copyright © 2026 chaoimhinalmansour. All Rights Reserved, except as expressly permitted by the applicable license.
+Copyright © 2026 chaoimhinalmansour. All Rights Reserved.
 
-原创代码可免费用于任何非商业用途，包括使用、复制、修改和分发。商业使用须事先取得版权人的书面授权。依 MIT 许可证合法取得的旧版本继续按原许可使用。 [代码许可证](LICENSE)
+除适用法律允许的情形及 GitHub 服务条款规定的平台内权限外，任何个人或机构在使用、复制、修改、发布、分发或部署上述原创软件代码前，均须取得版权人的书面授权。该要求适用于商业和非商业用途，包括教育机构、培训机构、教育咨询机构及各类学校（含职业技术学校和国际学校）的教学、培训和运营使用。 [完整权利声明](LICENSE)
+
+申请授权请发邮件至 [realkevinlyn@gmail.com](mailto:realkevinlyn@gmail.com)。
 
 教材原文、插图、音视频及其他配套教学资料的权利由相应权利人保留。第三方组件和资料按各自的许可使用。
