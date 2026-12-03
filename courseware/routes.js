@@ -15,30 +15,10 @@
   window.UnlockCourseware = { classroom: view === "classroom", catalog };
   document.documentElement.dataset.coursewareView = view;
 
-// Matching can be opened directly before a teacher visits the first Word Card.
-  // Keep the normal display path, and gate only this activity on its shared card bank.
   function loadVocabulary(unit) {
     const runtime = document.createElement("script");
-    runtime.src = new URL("vocabulary-wordcards.js?v=20261129-picture-matching", root);
+    runtime.src = new URL("vocabulary-wordcards.js?v=20261203-word-cards-only", root);
     runtime.dataset.wordlist = unit;
-    const ready = new Promise(resolve => {
-      runtime.addEventListener("load", resolve, { once: true });
-      runtime.addEventListener("error", resolve, { once: true });
-    });
-    if (typeof display === "function" && typeof cases !== "undefined") {
-      const show = display;
-      let revision = 0;
-      display = async function(index, page = 0) {
-        const request = ++revision;
-        if (cases[index]?.flow?.kind === "match") {
-          await ready;
-          if (request !== revision) return;
-          await window.UnlockCourseware.prepareLessonPictureMatching?.();
-          if (request !== revision) return;
-        }
-        return show(index, page);
-      };
-    }
     document.head.append(runtime);
   }
 

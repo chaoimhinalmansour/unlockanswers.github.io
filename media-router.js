@@ -87,7 +87,8 @@ async function openPage(request, page) {
   try {
     const version = UPDATED.has(page) ? RELEASE : MEDIA;
     const url = new URL("_media/pages/" + version + "/" + assetPath(page), ROOT);
-    const response = await fetch(url, { cache: "force-cache", redirect: "error", credentials: "omit" });
+    const cache = page.startsWith("courseware/units/") ? "no-cache" : "force-cache";
+    const response = await fetch(url, { cache, redirect: "error", credentials: "omit" });
     if (response.ok) {
       return new Response(response.body, {
         headers: { "Content-Type": "text/html; charset=utf-8" }

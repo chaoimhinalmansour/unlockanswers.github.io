@@ -343,23 +343,6 @@ function classroomFlowHTML(c,p) {
    return '<div class="flow-resource">'+content.split(/(<table\b[\s\S]*?<\/table>)/i).filter(text=>text.trim()).map(markup).join("")+'</div>';
   case "cards":
    return '<div class="flow-wordcards">'+content.map(flowWordCardHTML).join("")+'</div>';
-  case "match":
-   return '<div class="flow-match-pictures" data-match-columns="'+content.visuals.length+'"'+
-    (flow.lessonPictureMatch?' data-lesson-picture-match':'')+'>'+content.visuals.map((visual,i)=>
-    '<figure>'+flowVisualHTML(visual)+'<figcaption>'+String.fromCharCode(65+i)+'</figcaption></figure>').join("")+
-    '</div><div class="flow-questions">'+content.rows.map(row=>'<div class="flow-match-row" data-flow-word="'+esc(row.id)+'"><span class="num">'+esc(row.label)+'</span>'+
-    '<p>'+flowMarks(row.prompt)+'</p>'+inlineAnswer(answers.get(row.label),row.answer,"status")+'</div>').join("")+'</div>';
-  case "use":
-   return wordBank(content.bank,true)+'<div class="flow-questions flow-practice" data-flow-mode="'+esc(flow.mode)+'">'+content.rows.map(row=>{
-    const answer=answers.get(row.label);
-    const field=flow.fitAnswer?"text":"gap";
-    const cue=row.cue?' <span class="flow-form-cue">('+esc(row.cue)+')</span>':"";
-    const options=row.choices?'<div class="flow-choices">'+row.choices.map(option=>'<span>'+esc(option)+'</span>').join("")+'</div>':"";
-    const sentence=flow.mode==="example"?'<p>'+esc(row.before)+'</p>'+
-     '<div class="flow-speaking-example"><p>Example</p>'+inlineAnswer(answer,row.answer,"line")+'</div>':
-     '<p>'+esc(row.before)+inlineAnswer(answer,row.answer,field)+esc(row.after)+cue+'</p>'+options;
-    return '<div class="v-item" data-flow-word="'+esc(row.id)+'"><span class="num">'+esc(row.label)+'</span><div>'+sentence+'</div></div>';
-   }).join("")+'</div>';
   case "word-review":
    if (flow.reviewGlossaryPages) return '<div class="exercise-glossary word-review-glossary">'+
     flowGlossaryHTML(flow.reviewGlossaryPages[p])+'</div>';

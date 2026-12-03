@@ -592,13 +592,9 @@ const classroomStage = (() => {
 // The schedule is generated from the same checked card IDs as student dictation.
 function synchronizeLessonVocabulary(data, scope, schedule, media, root) {
   const flow = data.lessonFlow;
-  const vocabularyKinds = ["cards", "match", "use"];
   const entries = new Map(flow.entries.map(entry => [entry.id, entry]));
-  const sources = new Map();
-  const originalSteps = new Map();
+  const cardSources = new Map();
   const cards = new Map();
-  const matchRows = new Map();
-  const useRows = new Map();
   let verbCard;
 
   function balancedPages(rows, size) {
@@ -612,97 +608,23 @@ function synchronizeLessonVocabulary(data, scope, schedule, media, root) {
     return pages;
   }
 
-  function rememberRows(entry, target, matching) {
-    for (const page of entry.flow.pages) {
-      for (const row of page.rows) {
-        if (matching) {
-          const visual = page.visuals[row.answer.charCodeAt(0) - 65];
-          if (!visual) throw new Error("Missing matching clue " + row.id);
-          target.set(row.id, { row, visual });
-        } else target.set(row.id, row);
-      }
-    }
-  }
-
   for (const lesson of flow.lessons) {
-    for (const step of lesson.steps) {
-      const kind = step.kind;
-      if (!vocabularyKinds.includes(kind)) continue;
-      const original = entries.get(step.id);
-      sources.set(lesson.lesson + kind, original);
-      originalSteps.set(lesson.lesson + kind, step);
-      if (kind === "cards") {
-        for (const card of original.flow.pages.flat()) cards.set(card.id, card);
-      } else if (kind === "match") rememberRows(original, matchRows, true);
-      else rememberRows(original, useRows, false);
-    }
+    const step = lesson.steps.find(step => step.kind === "cards");
+    if (!step) continue;
+    const entry = entries.get(step.id);
+    cardSources.set(lesson.lesson, { entry, step });
+    for (const card of entry.flow.pages.flat()) cards.set(card.id, card);
   }
 
-  function obtainEntry(lesson, kind) {
-    const key = lesson.lesson + kind;
-    const templateKey = sources.has(key) ? key : (3 - lesson.lesson) + kind;
-    const template = sources.get(templateKey);
-    const entry = sources.has(key) ? template : {
-      ...template, lesson: lesson.lesson, id: scope + "-classroom:opening-" + lesson.lesson + "-" + kind,
-    };
-    if (!entries.has(entry.id)) {
-      flow.entries.push(entry);
-      entries.set(entry.id, entry);
-    }
-    return { entry, step: { ...originalSteps.get(templateKey), id: entry.id } };
-  }
-
-  function regroupMatching(ids, changeProduce) {
-    const rows = ids.filter(id => matchRows.has(id)).map(id => {
-      const source = matchRows.get(id);
-      if (changeProduce?.id !== id) return source;
-      return { row: { ...source.row, prompt: changeProduce.example, basis: changeProduce.example },
-        visual: { lines: [changeProduce.definition] } };
-    });
-    function imageKey({ row, visual }) {
-      const adjusted = (typeof courseWordPictures === "undefined" ? null : courseWordPictures[row.id]) ??
-        (typeof courseLexemeReviews === "undefined" ? null : courseLexemeReviews[row.id]?.visual) ??
-        cards.get(row.id)?.visual;
-      const image = adjusted?.src ? adjusted : visual;
-      return image.src ? image.src + "|" + (image.box?.join(",") ?? "") : null;
-    }
-    let pages = balancedPages(rows, 4);
-    const duplicates = items => {
-      const images = items.map(imageKey).filter(Boolean);
-      return images.length !== new Set(images).size;
-    };
-    if (pages.some(duplicates)) {
-      // Keep identical photographs on separate screens.
-      pages = [];
-      for (const item of rows) {
-        const available = pages.find(items => items.length < 4 && !duplicates([...items, item]));
-        if (available) available.push(item);
-        else pages.push([item]);
-      }
-    }
-    let label = 0;
-    return pages.map((items, page) => {
-      const offset = 1 + (page % Math.max(1, items.length - 1));
-      const clues = items.slice(offset).concat(items.slice(0, offset));
-      return { visuals: clues.map(item => item.visual), rows: items.map(item => ({
-        ...item.row, label: String(++label), answer: String.fromCharCode(65 + clues.indexOf(item))
-      })) };
-    });
-  }
-
-  function regroupUse(ids, changeProduce) {
-    const rows = ids.filter(id => useRows.has(id)).map(id => {
-      const source = useRows.get(id);
-      return changeProduce?.id !== id ? source : {
-        ...source, before: "Are the benefits similar to those for consumers when food is ",
-        answer: "produced", after: " cheaply?", basis: changeProduce.example
-      };
-    });
-    let label = 0;
-    return balancedPages(rows, 6).map(items => ({
-      rows: items.map(row => ({ ...row, label: String(++label) })),
-      bank: [...new Set(items.map(row => row.answer))].reverse(),
-    }));
+  function obtainCardEntry(lesson) {
+    const source = cardSources.get(lesson.lesson);
+    if (source) return source;
+    const template = cardSources.get(3 - lesson.lesson);
+    const id = scope + "-classroom:opening-" + lesson.lesson + "-cards";
+    const entry = { ...template.entry, lesson: lesson.lesson, id };
+    flow.entries.push(entry);
+    entries.set(id, entry);
+    return { entry, step: { ...template.step, id } };
   }
 
   function answerRows(rows) {
@@ -731,30 +653,10 @@ function synchronizeLessonVocabulary(data, scope, schedule, media, root) {
       verbCard = changeProduce;
     }
 
-    const opening = [];
-    const cardCase = obtainEntry(lesson, "cards");
+    const cardCase = obtainCardEntry(lesson);
     cardCase.entry.flow = { ...cardCase.entry.flow, pages: updated.map(card => [card]) };
-    opening.push(cardCase.step);
-    const resized = {
-      match: regroupMatching(ids, changeProduce),
-      use: regroupUse(ids, changeProduce),
-    };
-    for (const kind of ["match", "use"]) {
-      const pages = resized[kind];
-      if (!pages.length) continue;
-      const activity = obtainEntry(lesson, kind);
-      activity.entry.instruction = kind === "match"
-        ? "Match each sentence to the correct picture or description."
-        : "Complete the sentences with the words in the box.";
-      activity.entry.flow = { ...activity.entry.flow, pages };
-      activity.entry.feedback = {
-        ...activity.entry.feedback, rows: answerRows(pages.flatMap(page => page.rows))
-      };
-      opening.push(activity.step);
-    }
-
     lesson.wordCount = ids.length;
-    lesson.steps = opening.concat(lesson.steps.filter(step => !vocabularyKinds.includes(step.kind)));
+    lesson.steps = [cardCase.step, ...lesson.steps.filter(step => step.kind !== "cards")];
     for (const step of lesson.steps) {
       const entry = entries.get(step.id);
       if (step.kind === "word-review") {
@@ -786,7 +688,6 @@ const reviewedLessonMedia = {"B02-LS-U01":{"dictation":{"2":{"file":"assets/less
 
 function alignLessonVocabularyNames(data, names) {
   if (!names) return;
-  const rules = new Map();
   for (const entry of data.lessonFlow.entries) {
     if (entry.flow?.kind !== "cards") continue;
     for (const card of entry.flow.pages.flat()) {
@@ -804,32 +705,8 @@ function alignLessonVocabularyNames(data, names) {
       const match = new RegExp("\\b" + stem + "[a-z]*\\b", "gi");
       const writeBritish = text => typeof text === "string" ? text.replace(match, spelling =>
         spelling.slice(0, index) + (spelling[index] === "Z" ? "S" : "s") + spelling.slice(index + 1)) : text;
-      rules.set(card.id, writeBritish);
       card.example = writeBritish(card.example);
       card.exampleMark = writeBritish(card.exampleMark);
-    }
-  }
-  for (const entry of data.lessonFlow.entries) {
-    if (!["match", "use"].includes(entry.flow?.kind)) continue;
-    const feedback = new Map((entry.feedback?.rows ?? []).map(row => [row.label, row]));
-    for (const page of entry.flow.pages) {
-      const answers = new Map();
-      for (const row of page.rows) {
-        const british = rules.get(row.id);
-        if (!british) continue;
-        const oldAnswer = row.answer;
-        for (const field of ["prompt", "before", "after", "basis", "answer"]) {
-          if (row[field] !== undefined) row[field] = british(row[field]);
-        }
-        if (row.choices) row.choices = row.choices.map(british);
-        if (row.answer !== oldAnswer) answers.set(oldAnswer, row.answer);
-        const result = feedback.get(row.label);
-        if (result) {
-          result.answer = british(result.answer);
-          result.basis = british(result.basis);
-        }
-      }
-      if (page.bank && answers.size) page.bank = page.bank.map(answer => answers.get(answer) ?? answer);
     }
   }
 }
@@ -838,7 +715,20 @@ const reviewedVocabularyNames = {"B01-LS-U03":{"B01-LS-U03-W-8ea328604":"chat to
 const lessonVocabularyRoot = new URL("../../../", document.currentScript.src);
 const buildCourseModel = buildClassroomModel;
 buildClassroomModel = function(data) {
-  const sample = data.lessonFlow?.entries[0]?.id || "";
+  const flow = data.lessonFlow;
+  if (flow) {
+    // Older unit pages may still be open when the classroom scripts are updated.
+    const obsolete = new Set(flow.entries.filter(entry =>
+      /-classroom:opening-[12]-(?:match|use)$/.test(entry.id)
+    ).map(entry => entry.id));
+    if (obsolete.size) {
+      flow.entries = flow.entries.filter(entry => !obsolete.has(entry.id));
+      for (const lesson of flow.lessons) {
+        lesson.steps = lesson.steps.filter(step => !obsolete.has(step.id));
+      }
+    }
+  }
+  const sample = flow?.entries[0]?.id || "";
   const scope = /^(B\d{2}-(?:LS|RW)-U\d{2})-/.exec(sample)?.[1];
   const checked = reviewedLessonCards[scope];
   if (!checked) return buildCourseModel(data);

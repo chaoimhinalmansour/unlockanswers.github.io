@@ -33,7 +33,8 @@
       if (!navigator.serviceWorker) throw new Error("Media routing unavailable");
       await waitForControl();
       const page = new URL("pages/" + release + "/" + script.dataset.page, script.src);
-      const response = await fetch(page, { cache: "force-cache", redirect: "error", credentials: "omit" });
+      const cache = script.dataset.page.startsWith("courseware/units/") ? "no-cache" : "force-cache";
+      const response = await fetch(page, { cache, redirect: "error", credentials: "omit" });
       if (!response.ok) throw new Error("Page unavailable");
       const markup = await response.text();
       document.open();

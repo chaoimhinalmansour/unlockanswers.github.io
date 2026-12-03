@@ -534,47 +534,17 @@ referenceCopy=function(entry,compact) {
 function reviseCourseVocabulary(data) {
  if(typeof courseLexemeReviews==="undefined")return;
  for(const entry of data.lessonFlow?.entries??[]){
-  const kind=entry.flow.kind;
-  if(kind==="cards"){
-   for(const word of entry.flow.pages.flat()){
-    const revision=courseLexemeReviews[word.id];
-    if(word.id==="B02-RW-U08-W-100ec4462"&&word.definition==="somebody that makes you believe something is true") {
-     word.definition="something that makes you believe something is true";
-    }
-    if(!revision)continue;
-    word.example=revision.example;
-    word.exampleMark=revision.mark;
-    word.exampleVoice={set:"revised-example",key:word.id};
-    if(revision.visual)word.visual=revision.visual;
+  if(entry.flow.kind!=="cards")continue;
+  for(const word of entry.flow.pages.flat()){
+   const revision=courseLexemeReviews[word.id];
+   if(word.id==="B02-RW-U08-W-100ec4462"&&word.definition==="somebody that makes you believe something is true") {
+    word.definition="something that makes you believe something is true";
    }
-   continue;
-  }
-  if(!["match","use"].includes(kind))continue;
-  const checks=new Map((entry.feedback?.rows??[]).map(row=>[row.label,row]));
-  for(const page of entry.flow.pages){
-   for(const row of page.rows){
-    const revision=courseLexemeReviews[row.id];
-    if(!revision)continue;
-    const feedback=checks.get(row.label);
-    row.basis=revision.example;
-    if(feedback)feedback.basis=revision.example;
-    if(kind==="match"){
-     row.prompt=revision.example;
-     const i=row.answer.charCodeAt(0)-65;
-     if(revision.visual&&i>=0&&i<page.visuals.length)page.visuals[i]=revision.visual;
-    } else {
-     const index=revision.example.indexOf(revision.mark);
-     const bankIndex=page.bank.indexOf(row.answer);
-     if(bankIndex>=0)page.bank[bankIndex]=revision.mark;
-     row.before=revision.example.slice(0,index);
-     row.after=revision.example.slice(index+revision.mark.length);
-     row.answer=revision.mark;
-     if(feedback)feedback.answer=revision.mark;
-    }
-   }
-  }
-  if(kind==="match"&&entry.flow.pages.every(page=>page.visuals.every(v=>v.src))){
-   entry.instruction="Match each sentence to the correct picture.";
+   if(!revision)continue;
+   word.example=revision.example;
+   word.exampleMark=revision.mark;
+   word.exampleVoice={set:"revised-example",key:word.id};
+   if(revision.visual)word.visual=revision.visual;
   }
  }
 }
@@ -926,43 +896,11 @@ Object.assign(courseLexemeReviews,unlockCoursewareUnitTables[1]);
 const courseWordPictures=unlockCoursewareUnitTables[2];
 function bindCourseCardPictures(data) {
  if (typeof courseWordPictures==="undefined") return;
- const words=[];
  for (const entry of data.lessonFlow?.entries??[]) {
   if (entry.flow?.kind!=="cards") continue;
   for (const word of entry.flow.pages.flat()) {
    const visual=courseWordPictures[word.id];
    if (visual) word.visual=visual;
-   words.push(word);
-  }
- }
- const byId=new Map(words.map(word=>[word.id,word]));
- const photoKey=v=>v.src+"|"+(v.box?.join(",")??"");
- for (const entry of data.lessonFlow?.entries??[]) {
-  if (entry.flow?.kind!=="match") continue;
-  for (const page of entry.flow.pages) {
-   const answers=new Set();
-   for (const row of page.rows) {
-    const index=row.answer.charCodeAt(0)-65;
-    if (index<0||index>=page.visuals.length) continue;
-    answers.add(index);
-    const specific=byId.get(row.id)?.visual;
-    if (specific?.src) page.visuals[index]=specific;
-   }
-   const used=new Set(page.visuals.filter(v=>v.src).map(photoKey));
-   for (const [i,visual] of page.visuals.entries()) {
-    if (answers.has(i)||visual.src) continue;
-    const candidate=words.find(w=>w.definition===visual.lines?.join("\n")&&w.visual?.src&&!used.has(photoKey(w.visual)));
-    if (candidate) {
-     page.visuals[i]=candidate.visual;
-     used.add(photoKey(candidate.visual));
-    }
-   }
-   if (page.visuals.every(v=>v.src)&&new Set(page.visuals.map(photoKey)).size!==page.visuals.length) {
-    throw new Error(entry.id+" 图片选项重复");
-   }
-  }
-  if (entry.flow.pages.every(page=>page.visuals.every(visual=>visual.src))) {
-   entry.instruction="Match each sentence to the correct picture.";
   }
  }
 }
