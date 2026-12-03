@@ -199,11 +199,17 @@
   }
 
   function matchHTML(card) {
-    const options = card.study.matchZh.map((text, index) =>
-      '<button type="button" class="hw-vocab-option" data-hw-option="' + index + '" lang="zh-CN">' +
-      esc(text) + "</button>").join("");
+    const blank = '<span class="hw-example-blank" aria-hidden="true"></span>';
+    const options = card.study.matchZh.map((text, index) => {
+      const sentence = esc(text).replace(/______([，。？！、；：）”》]*)/g,
+        (_, punctuation) => '<span class="hw-example-gap">' + blank + punctuation + '</span>');
+      return '<button type="button" class="hw-vocab-option" data-hw-option="' + index + '" lang="zh-CN">' +
+        '<span class="hw-example-sentence">' + sentence + '</span>' +
+        '<span class="hw-example-mark" aria-hidden="true"></span></button>';
+    }).join("");
     return '<p class="hw-vocab-target" lang="en-GB">' + esc(card.match.term || card.word) + "</p>" +
-      '<div class="hw-vocab-options" data-hw-options="match">' + options + "</div>";
+      '<div class="hw-vocab-options" data-hw-options="match" role="group" aria-label="选择例句">' +
+      options + "</div>";
   }
 
   function filledMatch(card) {
@@ -428,12 +434,15 @@
         const right = gradedNow && index === card[kind].correct;
         option.disabled = readonly || gradedNow || wrong;
         option.dataset.result = wrong ? "wrong" : right ? "correct" : "";
+        const sentence = option.querySelector(".hw-example-sentence");
         if (right && !option.dataset.filled) {
-          option.innerHTML = filledMatch(card);
+          sentence.innerHTML = filledMatch(card);
           option.dataset.filled = "true";
         }
-        const verdict = wrong ? "，答错" : right ? "，正确" : "";
-        option.setAttribute("aria-label", option.textContent + verdict);
+        option.querySelector(".hw-example-mark").textContent = right ? "正确答案" : wrong ? "答错" : "";
+        const accessibleSentence = right ? sentence.textContent : card.study.matchZh[index].replaceAll("______", "（空格）");
+        const verdict = wrong ? "，答错" : right ? "，正确答案" : "";
+        option.setAttribute("aria-label", accessibleSentence + verdict);
       }
     }
 

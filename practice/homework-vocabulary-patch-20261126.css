@@ -156,3 +156,83 @@ body.student-ui .hw-vocab-shell button.ui-primary:disabled {
   width: 100%; height: 100%; margin: 0; max-width: 100%;
   display: block; object-fit: cover; object-position: center;
 }
+
+.hw-vocab-options[data-hw-options="match"] {
+  gap: clamp(8px, 1.3vh, 11px);
+  margin: 0;
+  grid-auto-rows: minmax(clamp(50px, 7.2vh, 60px), auto);
+}
+.hw-vocab-options[data-hw-options="match"] .hw-vocab-option {
+  appearance: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.25rem;
+  align-items: center;
+  gap: 13px;
+  min-inline-size: 0;
+  padding: 10px clamp(14px, 1.4vw, 19px);
+  border: 1px solid #d8dfda;
+  border-radius: 10px;
+  background: #fff;
+  color: #252c28;
+  font: inherit;
+  font-size: clamp(.95rem, 1.25vw, 1.08rem);
+  line-height: 1.57;
+  cursor: pointer;
+  text-align: start;
+}
+.hw-vocab-options[data-hw-options="match"] .hw-vocab-option:hover:not(:disabled) {
+  border-color: #a9b9c7;
+  background: #f6f8fa;
+}
+.hw-vocab-options[data-hw-options="match"] .hw-vocab-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.hw-vocab-options[data-hw-options="match"] .hw-vocab-option:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.hw-example-sentence {
+  min-inline-size: 0;
+  overflow-wrap: normal;
+  line-break: strict;
+}
+.hw-example-gap { white-space: nowrap; }
+.hw-example-blank {
+  display: inline-block;
+  inline-size: 2.65em;
+  margin-inline: .14em;
+  border-block-end: 1px solid #7e8981;
+  vertical-align: -.12em;
+}
+.hw-example-mark {
+  justify-self: end;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.hw-example-mark:empty { visibility: hidden; }
+.hw-vocab-options[data-hw-options="match"] .hw-vocab-option[data-result="wrong"] {
+  border-color: #ead6d3;
+  background: #fcf6f5;
+  color: #252c28;
+}
+.hw-vocab-options[data-hw-options="match"] .hw-vocab-option[data-result="wrong"] .hw-example-mark {
+  background: #f4e4e1;
+  color: var(--hw-red);
+}
+.hw-vocab-options[data-hw-options="match"] .hw-vocab-option[data-result="correct"] {
+  border-color: #cbdacf;
+  background: #f2f7f3;
+  color: #252c28;
+}
+.hw-vocab-options[data-hw-options="match"] .hw-vocab-option[data-result="correct"] .hw-example-mark {
+  background: #e0ede3;
+  color: var(--hw-green);
+}
+.hw-vocab-options[data-hw-options="match"] .hw-vocab-option[data-result="correct"] strong {
+  color: var(--hw-green);
+}
