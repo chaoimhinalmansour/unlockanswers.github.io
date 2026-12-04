@@ -1,0 +1,7 @@
+.reading-workspace #reading-screen .passage > p strong {
+  color: #67258a;
+}
+
+.reading-workspace #reading-screen .passage > p strong .reading-evidence {
+  color: inherit;
+}
