@@ -31,7 +31,7 @@
   const operations = document.getElementById("practice-operations");
   const assignedBook = { L1: 2, L2: 3 }[student.level];
   const speakingAssignments = window.UnlockSpeakingAssignments;
-  const availableBooks = speakingAssignments.books(student);
+  const availableBooks = speakingAssignments.books();
   const remembered = "unlock.practice.navigation.v5";
   const cache = new Map();
   const activeAttempts = new Map();
@@ -182,6 +182,15 @@
     } catch {}
   }
 
+  function canOpenSpecial(book) {
+    return book === assignedBook || window.UnlockPracticeDeveloper.isLocal();
+  }
+
+  function findStudentMeta(book, unit) {
+    if (!availableBooks.includes(book) || unit === specialUnit && !canOpenSpecial(book)) return null;
+    return findMeta(book, unit);
+  }
+
   function currentMeta() {
     return findMeta(state.book, state.unit);
   }
@@ -211,7 +220,7 @@
     return renderDirectory(meta, code => {
       const speaking = speakingAssignments.forWorksheet(meta, code);
       return speaking ? speakingAssignments.status(state.student, speaking) : status(worksheetAttempt(meta, code).attempt, code);
-    }, availableBooks);
+    }, availableBooks, canOpenSpecial(meta.book));
   }
 
 
@@ -1223,7 +1232,7 @@
       const book = filter === "book" ? Number(input.value) : state.book;
       const selectedUnit = input.value === specialUnit ? specialUnit : Number(input.value);
       const unit = filter === "book" ? 1 : selectedUnit;
-      if (!availableBooks.includes(book) || !findMeta(book, unit)) return;
+      if (!findStudentMeta(book, unit)) return;
       state.book = book;
       state.unit = unit;
       state.notice = "";
@@ -1342,7 +1351,7 @@
       const current = JSON.parse(sessionStorage.getItem(remembered) || "null");
       if (!current?.student || ![student.name, student.storageName].includes(current.student)) return;
       if (availableBooks.includes(current.book)) state.book = current.book;
-      if (findMeta(state.book, current.unit)) state.unit = current.unit;
+      if (findStudentMeta(state.book, current.unit)) state.unit = current.unit;
       if (current.code) openWorksheet(current.code, current);
     } catch {}
   }
@@ -1399,7 +1408,7 @@
   const linkedBook = Number(requested.get("book"));
   const linkedUnit = Number(requested.get("unit"));
   const linkedCode = requested.get("assignment");
-  const linkedMeta = availableBooks.includes(linkedBook) && findMeta(linkedBook, linkedUnit);
+  const linkedMeta = findStudentMeta(linkedBook, linkedUnit);
   if (linkedMeta) {
     state.book = linkedBook;
     state.unit = linkedUnit;

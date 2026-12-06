@@ -4,7 +4,12 @@
   const { escapeHTML: esc } = window.UnlockRules;
   const { sectionName } = window.UnlockWorksheet;
   const readingBeta = window.UnlockReadingBeta;
-  const catalog = [...window.UNLOCK_CATALOG, ...readingBeta.extraUnits]
+  const additionalHomework = window.UNLOCK_ADDITIONAL_HOMEWORK || {};
+  const extraUnits = readingBeta.extraUnits.map(meta => {
+    const homework = additionalHomework[meta.id];
+    return homework ? { ...meta, ...homework } : meta;
+  });
+  const catalog = [...window.UNLOCK_CATALOG, ...extraUnits]
     .sort((a, b) => a.book - b.book || a.unit - b.unit);
   const specials = window.UNLOCK_SPECIALS || [];
   const specialUnit = "STP1116";
@@ -23,7 +28,7 @@
   function allowsWorksheet(meta, code) {
     if (!meta) return false;
     if (window.UnlockSpeakingAssignments?.forWorksheet(meta, code)) return true;
-    if (meta.readingOnly) return Boolean(readingBeta.revision(meta, code));
+    if (meta.readingOnly) return Boolean(readingBeta.revision(meta, code) || meta.additionalWorksheets?.includes(code));
     return (meta.unit === specialUnit ? /^[LSRW]_STP$/ : /^[LSRW]_H[123]$/).test(code);
   }
 
@@ -80,13 +85,12 @@
       '<div class="catalog-grid">' + tracks + '</div></section>';
   }
 
-  function renderDirectory(meta, activityFor, availableBooks = []) {
-    const special = findMeta(meta.book, specialUnit);
+  function renderDirectory(meta, activityFor, availableBooks = [], allowSpecial = true) {
+    const special = allowSpecial ? findMeta(meta.book, specialUnit) : null;
     const isSpecial = meta.unit === specialUnit;
     const unitMetas = catalog.filter(item => item.book === meta.book);
-    const hasSpeaking = activityFor && window.UnlockSpeakingAssignments?.forWorksheet(meta, "S_H1");
     const tracks = Object.entries(subjects).filter(([skill]) => !meta.readingOnly || skill === "R" ||
-      skill === "S" && hasSpeaking)
+      activityFor && allowsWorksheet(meta, skill + "_H1"))
       .map(([skill, title]) => subjectCard(skill, title, activityFor, isSpecial, meta)).join("");
     if (activityFor) return renderStudentDirectory(meta, availableBooks, unitMetas, special, tracks);
 

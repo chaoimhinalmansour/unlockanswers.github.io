@@ -4,13 +4,10 @@
 window.UnlockSpeakingAssignments = (() => {
   const rounds = ["S_H1", "S_H2", "S_H3"];
   const { units, ready } = window.UNLOCK_SPEAKING_CATALOG;
-  const nativeBooks = new Map([["L1", 2], ["L2", 3]]);
   const available = new Set(ready);
 
-  function books(student) {
-    if (window.UnlockPracticeDeveloper?.isLocal()) return [1, 2, 3, 4, 5];
-    const native = nativeBooks.get(student.level);
-    return [1, 4, 5, ...(native ? [native] : [])].sort((a, b) => a - b);
+  function books() {
+    return [1, 2, 3, 4, 5];
   }
 
   function forWorksheet(meta, code) {
