@@ -162,6 +162,10 @@ body:has(#login:not([hidden])) { min-height: 0; }
   pointer-events: none;
 }
 
+.portrait-stage:has(.portrait-art) { background-image: none; }
+.portrait-art { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.portrait-art img { position: absolute; display: block; inset: auto 0 0; width: 100%; height: auto; }
+
 .portrait-options, .portrait-option { position: absolute; inset: 0; }
 .portrait-option { pointer-events: none; }
 .portrait-target {

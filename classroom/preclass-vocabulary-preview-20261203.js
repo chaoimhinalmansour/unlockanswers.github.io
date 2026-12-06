@@ -386,8 +386,10 @@
         if (stage.id === "cards") {
           root.innerHTML = '<div class="pcv-body pcv-cards-mode">' + heading +
             '<div data-pcv-study-card></div></div>' + footerHTML();
+          const next = bank.cards[saved.index + 1];
+          const nextAudio = next ? [mediaRoot + next.wordAudio, mediaRoot + next.exampleAudio] : [];
           cardView = studyCards.mount(find("[data-pcv-study-card]"), {
-            card, autoPlay, media: file => mediaRoot + file,
+            card, nextAudio, autoPlay, media: file => mediaRoot + file,
             read: () => cardsRecord(card),
             save: next => {
               if (!save({ cards: { ...saved.cards, [card.id]: next } })) return false;

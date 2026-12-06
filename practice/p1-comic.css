@@ -25,3 +25,5 @@ body.student-ui #listen.ui-primary { block-size: 46px; padding: 0 8px; backgroun
 @media (max-width: 739px) {
   .script { height: clamp(104px, 22dvh, 175px); top: var(--dock-height, 58px); border-radius: 0; }
 }
+
+.art img[data-src]:not([src]) { visibility: hidden; }

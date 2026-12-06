@@ -82,7 +82,7 @@
       '</dt><dd lang="en-GB">' + esc(card.study.definitionEn) + '</dd></dl>';
   }
 
-  function mount(root, { card, media, read, save, readonly = false }) {
+  function mount(root, { card, media, nextAudio = [], read, save, readonly = false }) {
     const listeners = new AbortController();
     const { signal } = listeners;
     root.innerHTML = '<div class="study-card"><div class="study-card-content">' +
@@ -180,7 +180,8 @@
           clearTimeout(current.stallTimer);
           current.stallTimer = setTimeout(() => fail("音频暂时无法播放。"), 12000);
         }
-        audio.src = media(part === "word" ? card.wordAudio : card.exampleAudio);
+        const address = media(part === "word" ? card.wordAudio : card.exampleAudio);
+        audio.src = feedback.audioSource?.(address) ?? address;
         audio.onplaying = checkProgress;
         audio.ontimeupdate = checkProgress;
         audio.onerror = () => fail("音频暂时无法播放。");
@@ -231,6 +232,7 @@
 
     if (needsListening(read())) play(initialParts);
     else paint();
+    if (!readonly) feedback.warmCard?.([media(card.exampleAudio), ...nextAudio], signal);
     return { paint, dispose() { listeners.abort(); stop(); feedback.stopFeedback(); } };
   }
 

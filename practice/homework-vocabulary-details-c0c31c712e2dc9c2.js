@@ -577,8 +577,11 @@
       navigation.innerHTML = previousButton + (last && finalStep ? finishButton : nextButton);
       recordingError = "";
       if (stage.id === "cards") {
+        const next = bank.cards[position + 1];
+        const nextRoot = next?.mediaRoot || mediaRoot;
+        const nextAudio = next ? [nextRoot + next.wordAudio, nextRoot + next.exampleAudio] : [];
         cardView = studyCards.mount(find("[data-hw-study-card]"), {
-          card, readonly, media: file => (card.mediaRoot || mediaRoot) + file,
+          card, nextAudio, readonly, media: file => (card.mediaRoot || mediaRoot) + file,
           read: () => current().record,
           save: next => saveRecord(current(), next)
         });

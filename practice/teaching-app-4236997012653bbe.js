@@ -46,10 +46,10 @@
     listening.update(worksheet, worksheet?.questions[state.focus]);
     operations.innerHTML = working
       ? '<button type="button" class="button secondary" data-step="-1"' + (state.focus === 0 ? " disabled" : "") +
-        '>上一题</button><button type="button" class="button" data-action="toggle-solution" ' +
-        'aria-expanded="false" aria-controls="teaching-solution">显示答案与解析</button>' +
-        '<button type="button" class="button secondary" data-step="1"' +
-        (state.focus === worksheet.questions.length - 1 ? " disabled" : "") + ">下一题</button>"
+        '>上一题</button><button type="button" class="button secondary" data-step="1"' +
+        (state.focus === worksheet.questions.length - 1 ? " disabled" : "") + '>下一题</button>' +
+        '<button type="button" class="button" data-action="toggle-solution" ' +
+        'aria-expanded="false" aria-controls="teaching-solution">显示答案与解析</button>'
       : "";
   }
 

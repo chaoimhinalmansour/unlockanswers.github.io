@@ -49,4 +49,9 @@
   }
 
   window.UnlockStudentUI = { label, setLabel, topicTranslation };
+
+  if (document.body.matches(".student-practice, .student-classroom") || document.querySelector(".teaching-layout")) {
+    const layout = new URL("landscape-layout.mjs?v=20261206-landscape", document.currentScript.src);
+    void import(layout.href).then(module => module.connect(window.UnlockStudentUI));
+  }
 })();

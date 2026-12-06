@@ -246,7 +246,7 @@ function renderProgress() {
   const answered = locked() ? 0 : items().filter(settled).length;
   byId("p1-question-progress").innerHTML = count ?
     chrome.progress({english:"Answered", name:"已作答", now:answered, max:count}) : "";
-  byId("p1-question-rail").hidden = !count;
+  byId("p1-question-rail").hidden = count < 2;
   const busy = recordingBusy();
   const speakingLocked = !canOpenSpeaking();
   const hint = "Complete the listening questions to open Speaking. 做完听力题后开放口语。";
@@ -316,8 +316,16 @@ function renderPractice(resetScroll = false) {
   workspace.classList.toggle("with-material",videoStage || readingQuestions || route === "writing");
   workspace.classList.toggle("reading-workspace",readingQuestions);
   byId("p1-media-pane").hidden = !videoStage;
+  if (videoStage) watchPlayer.prepare?.();
   byId("p1-reading-pane").hidden = !readingQuestions;
   byId("p1-writing-pane").hidden = route !== "writing";
+  if (route === "writing") {
+    const reference = byId("p1-writing-pane").querySelector("img[data-src]");
+    if (reference) {
+      reference.src = reference.dataset.src;
+      delete reference.dataset.src;
+    }
+  }
   byId("p1-vocab-pane").hidden = !vocabulary;
   byId("p1-comic-pane").hidden = !reading;
   byId("p1-questions").hidden = vocabulary || reading;
@@ -556,6 +564,14 @@ for (const button of tabs) {
     else location.hash = button.dataset.stage;
   });
 }
+const writingReference = byId("p1-writing-pane").querySelector(".p1-source-head a[data-comic-panel]");
+if (writingReference) {
+  const compactReference = writingReference.cloneNode(true);
+  compactReference.classList.add("p1-writing-reference");
+  setLabel(compactReference, "Review the Comic", "回看漫画");
+  document.querySelector('[data-p1-question="writing"] .p1-recipient').append(compactReference);
+}
+
 for (const link of document.querySelectorAll("[data-comic-panel]")) {
   link.addEventListener("click",() => { comicPanel = Number(link.dataset.comicPanel); });
 }

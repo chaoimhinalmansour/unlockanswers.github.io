@@ -12,10 +12,14 @@
   min-inline-size: 0;
   box-sizing: border-box;
   background: var(--unlock-shell, #f3f5f7);
-  border: 1px solid var(--unlock-line, #747b80);
+  border: 2px solid var(--unlock-blue, #0569b9);
   border-radius: 12px;
 }
-.pcv-letter-field:focus-within { outline: 2px solid var(--unlock-blue); outline-offset: 3px; }
+.pcv-letter-field:focus-within {
+  outline: 2px solid var(--unlock-blue, #0569b9);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--unlock-selected, #e6f0f8);
+}
 .pcv-letter-field .vocab-spelling-input,
 .pcv-letter-mirror {
   box-sizing: border-box;

@@ -123,6 +123,17 @@
 
   let personalLogin;
 
+  function showLogin() {
+    login.hidden = false;
+    const source = login.querySelector(".portrait-art source[data-srcset]");
+    if (!source) return;
+    const image = source.parentElement.querySelector("img");
+    image.addEventListener("error", () => source.removeAttribute("srcset"), {once:true});
+    source.srcset = source.dataset.srcset;
+    image.src = image.dataset.src;
+    delete source.dataset.srcset;
+  }
+
   function render() {
     if (personalLogin) return;
     const active = session.current();
@@ -174,7 +185,7 @@
       workspace.hidden = true;
       header.hidden = true;
       account.hidden = true;
-      login.hidden = false;
+      showLogin();
       form.reset();
       if (renewingTeacher) {
         showMessage("Sign in again with the teacher password to open Writing Review.",
@@ -267,7 +278,7 @@
     workspace.hidden = true;
     header.hidden = true;
     account.hidden = true;
-    login.hidden = false;
+    showLogin();
     submit.disabled = true;
     showMessage("Signing in with your personal link.", "正在登录 UNLOCK。");
     let failed;

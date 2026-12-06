@@ -16,6 +16,29 @@ let activeScript = null;
 let lastPanel = null;
 let frame = null;
 let engaged = false;
+let lastProgressUpdate = -1;
+let lastClock = "";
+let bufferTimer = 0;
+let needsRetry = false;
+let restoreTime = null;
+let lastPlayedTime = 0;
+
+function clearBufferTimer() {
+  clearTimeout(bufferTimer);
+  bufferTimer = 0;
+}
+
+function showRetry() {
+  clearBufferTimer();
+  needsRetry = true;
+  setButton("Try Again", "重试播放");
+}
+
+function waitForNarration() {
+  if (!engaged || bufferTimer || voiceTrack.ended || (voiceTrack.paused && !voiceTrack.seeking)) return;
+  bufferTimer = setTimeout(showRetry,8000);
+}
+
 
 function formatTime(seconds) {
   const total = Math.floor(Number.isFinite(seconds) ? seconds : 0);
@@ -23,9 +46,18 @@ function formatTime(seconds) {
 }
 
 function updateControls() {
-  progress.max = Number.isFinite(voiceTrack.duration) ? voiceTrack.duration : 1;
-  progress.value = voiceTrack.currentTime;
-  clock.textContent = formatTime(voiceTrack.currentTime) + " / " + formatTime(voiceTrack.duration);
+  const duration = String(Number.isFinite(voiceTrack.duration) ? voiceTrack.duration : 1);
+  const time = voiceTrack.currentTime;
+  if (progress.max !== duration) progress.max = duration;
+  if (Math.abs(time - lastProgressUpdate) >= .08 || voiceTrack.paused) {
+    progress.value = time;
+    lastProgressUpdate = time;
+  }
+  const nextClock = formatTime(time) + " / " + formatTime(voiceTrack.duration);
+  if (lastClock !== nextClock) {
+    clock.textContent = nextClock;
+    lastClock = nextClock;
+  }
 }
 
 function alignScript(line) {
@@ -61,6 +93,7 @@ function renderHighlight(follow) {
     }
   }
   if (cue && follow && cue.panel !== lastPanel) {
+    window.UnlockP1ComicImages?.preparePanel(cue.panel);
     document.getElementById("panel-" + cue.panel).scrollIntoView({
       block: "center",
       behavior: reduceMotion.matches ? "instant" : "smooth"
@@ -81,11 +114,15 @@ function setButton(english, chinese) {
 }
 
 listen.addEventListener("click", async () => {
-  if (!voiceTrack.paused) {
+  if (!needsRetry && !voiceTrack.paused) {
     voiceTrack.pause();
     return;
   }
-  if (voiceTrack.ended) {
+  if (needsRetry || voiceTrack.error) {
+    restoreTime = voiceTrack.seeking && !voiceTrack.error ? voiceTrack.currentTime : lastPlayedTime;
+    needsRetry = false;
+    voiceTrack.load();
+  } else if (voiceTrack.ended) {
     voiceTrack.currentTime = 0;
     lastPanel = null;
   }
@@ -93,7 +130,7 @@ listen.addEventListener("click", async () => {
   try {
     await voiceTrack.play();
   } catch {
-    setButton("Try Again", "重试播放");
+    showRetry();
     listen.focus();
   }
 });
@@ -105,9 +142,28 @@ progress.addEventListener("input", () => {
   renderHighlight(false);
 });
 
-voiceTrack.addEventListener("loadedmetadata", updateControls);
-voiceTrack.addEventListener("timeupdate", () => renderHighlight(!voiceTrack.paused));
-voiceTrack.addEventListener("seeked", () => renderHighlight(!voiceTrack.paused));
+voiceTrack.addEventListener("loadedmetadata", () => {
+  if (restoreTime !== null) {
+    if (restoreTime > 0) voiceTrack.currentTime = Math.min(voiceTrack.duration,restoreTime);
+    restoreTime = null;
+  }
+  updateControls();
+});
+for (const type of ["waiting", "stalled", "seeking"]) voiceTrack.addEventListener(type,waitForNarration);
+voiceTrack.addEventListener("error", showRetry);
+voiceTrack.addEventListener("playing", () => {
+  clearBufferTimer();
+  needsRetry = false;
+  setButton("Pause","暂停");
+});
+voiceTrack.addEventListener("timeupdate", () => {
+  if (!voiceTrack.seeking && restoreTime === null && !voiceTrack.error) lastPlayedTime = voiceTrack.currentTime;
+  renderHighlight(!voiceTrack.paused);
+});
+voiceTrack.addEventListener("seeked", () => {
+  if (voiceTrack.readyState >= 2) clearBufferTimer();
+  renderHighlight(!voiceTrack.paused);
+});
 voiceTrack.addEventListener("play", () => {
   engaged = true;
   setButton("Pause", "暂停");
@@ -116,7 +172,8 @@ voiceTrack.addEventListener("play", () => {
 });
 voiceTrack.addEventListener("pause", () => {
   cancelAnimationFrame(frame);
-  setButton(voiceTrack.ended ? "Play again" : "Resume", voiceTrack.ended ? "再听一遍" : "继续听漫画");
+  if (!voiceTrack.seeking) clearBufferTimer();
+  if (!needsRetry) setButton(voiceTrack.ended ? "Play again" : "Resume", voiceTrack.ended ? "再听一遍" : "继续听漫画");
   renderHighlight(false);
 });
 voiceTrack.addEventListener("ended", () => {

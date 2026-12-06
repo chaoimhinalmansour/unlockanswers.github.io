@@ -92,7 +92,7 @@
   width: 100%;
   min-height: 44px;
   padding: 6px 12px;
-  border: 1px solid var(--unlock-line);
+  border: 2px solid var(--wd-blue, #0569b9);
   border-radius: 10px;
   background: var(--unlock-white);
   color: var(--unlock-ink);

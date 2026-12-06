@@ -3,7 +3,7 @@
 (() => {
   const learner = window.UnlockMorningLearner;
   if (!learner) return;
-  const { episodes, sounds } = window.UnlockMorningContent;
+  const { episodes, sounds, loadEpisode = async entry => entry } = window.UnlockMorningContent;
   const readAloud = window.UnlockMorningReadAloud;
   const passageVersion = "h1-read-aloud";
   const byId = id => document.getElementById(id);
@@ -31,6 +31,7 @@
   const answerSheet = window.UnlockWorkPackage.downloadControl("button");
   const viewKey = "unlock-morning-real-podcast-view-v1";
   const phases = ["first", "ready", "second", "done"];
+  let episodeRequest = null;
   let episode, state, capture, clipUrl, playbackClip, modelPart;
   let opening = { start: 0, cues: [] };
   let material, modelRange;
@@ -69,10 +70,11 @@
   const progressKey = () => "unlock-morning-real-listening-v1/" + episodeRun();
   const readingBusy = () => Boolean(capture || savingReading);
   const recorded = index => voiceClips.has(clipKey(index));
-  const lastEpisode = () => episode === episodes.at(-1);
+  const episodeIndex = (entry = episode) => episodes.findIndex(item => item.id === entry?.id);
+  const lastEpisode = () => episode?.id === episodes.at(-1).id;
   const listening = () => state?.phase === "first" || state?.phase === "second";
   const { clock } = window.UnlockPracticePlayback;
-  const playerVisible = () => stage === "podcast" || (stage === "reading" && referenceOpen);
+  const playerVisible = () => !episodeRequest && (stage === "podcast" || (stage === "reading" && referenceOpen));
   const playback = window.UnlockPracticePlayback.bind(episodeDock, programme, {
     startAt: () => opening.start,
     policy: () => ({
@@ -82,6 +84,10 @@
       replayAtEnd: state?.phase === "done"
     }),
     beforePlay: () => { stopModel(); recordedAudio.pause(); },
+    rememberRetry: () => {
+      const position = programme.currentTime;
+      if (state && Number.isFinite(position)) restorePosition = listening() ? Math.min(position,state.position) : position;
+    },
     onSpeed: rate => {
       if (state) { state.speed = rate; saveProgress(); }
     }
@@ -235,6 +241,7 @@
   }
 
   function paintPlayer() {
+    if (episodeRequest || !state) return;
     const pass = state.phase;
     byId("pass").textContent = pass === "done" ? "Listens complete" : pass === "first" ? "First listen" : "Second listen";
     byId("podcast-instruction").textContent = episode.pending ? "正在准备本集的同步字幕和练习。" :
@@ -275,7 +282,7 @@
   }
 
   function checkAtPlayhead() {
-    if (stage !== "podcast" || state.phase !== "second" || check.open || programme.seeking) return false;
+    if (episodeRequest || stage !== "podcast" || state?.phase !== "second" || check.open || programme.seeking) return false;
     const point = episode.checks[state.answered];
     if (!point || programme.currentTime < point.at) return false;
     savePlayhead();
@@ -313,7 +320,73 @@
     }
   }
 
-  function selectEpisode(next, nextRound) {
+  function paintEpisodeLoad() {
+    const message = byId("episode-load-message");
+    const panel = byId("episode-load");
+    if (!panel) return;
+    panel.hidden = !episodeRequest;
+    transcript.hidden = Boolean(episodeRequest);
+    byId("podcast-dock").hidden = stage !== "podcast" || Boolean(episodeRequest);
+    byId("assignment-status").hidden = (stage !== "podcast" && stage !== "reading") || Boolean(episodeRequest);
+    if (!episodeRequest) return;
+    const { entry, nextRound, failed } = episodeRequest;
+    byId("episode-position").textContent = "第 " + nextRound + " 轮，第 " + (episodeIndex(entry) + 1) + " 集，共 " + episodes.length + " 集";
+    byId("pass").textContent = "";
+    byId("podcast-instruction").textContent = entry.title;
+    message.textContent = failed ? "本集暂时载入失败。" : "正在载入本集……";
+    byId("episode-retry").hidden = !failed;
+    tabs.find(tab => tab.dataset.section === "reading").disabled = true;
+    byId("practice-media").hidden = true;
+    playback.render();
+  }
+
+  function cancelEpisodeRequest() {
+    if (!episodeRequest) return;
+    episodeRequest.controller.abort();
+    episodeRequest = null;
+    paintEpisodeLoad();
+  }
+
+  async function selectEpisode(entry, nextRound, onReady) {
+    if (readingBusy() || !entry) return;
+    cancelEpisodeRequest();
+    if (episode) savePlayhead();
+    programme.pause();
+    const controller = new AbortController();
+    const request = { entry, nextRound, onReady, controller, failed: false };
+    episodeRequest = request;
+    selectStage("podcast");
+    paintEpisodeLoad();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    let result;
+    try {
+      result = episode?.id === entry.id ? episode : await loadEpisode(entry, controller.signal);
+    } catch {
+      if (episodeRequest === request) {
+        request.failed = true;
+        paintEpisodeLoad();
+      }
+      return;
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (episodeRequest !== request) return;
+    episodeRequest = null;
+    paintEpisodeLoad();
+    applyEpisode(result, nextRound);
+    onReady?.();
+    prepareProgramme();
+    rememberView();
+  }
+
+  byId("episode-retry")?.addEventListener("click", () => {
+    if (!episodeRequest?.failed) return;
+    const { entry, nextRound, onReady } = episodeRequest;
+    void selectEpisode(entry, nextRound, onReady);
+  });
+
+
+  function applyEpisode(next, nextRound) {
     if (readingBusy() || !next || (next === episode && nextRound === round)) return;
     if (episode) savePlayhead();
     programme.pause();
@@ -327,14 +400,15 @@
     question = 0;
     savedSecond = Math.floor(state.position);
     playback.clearError();
-    if (episode.pending) programme.removeAttribute("src");
-    else programme.src = episode.audio;
-    programme.load();
+    if (programme.hasAttribute("src")) {
+      programme.removeAttribute("src");
+      programme.load();
+    }
     byId("episode-title").textContent = episode.title;
     byId("episode-translation").textContent = episode.titleZh;
     byId("episode-attribution").textContent = "BBC Learning English, 6 Minute English" + (episode.date ? ", " + new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(episode.date+"T12:00:00Z")) : "") + ".";
     byId("reading-episode").textContent = episode.title;
-    const index = episodes.indexOf(episode);
+    const index = episodeIndex();
     byId("episode-position").textContent = "第 " + round + " 轮，第 " + (index + 1) + " 集，共 " + episodes.length + " 集";
     paintListeningStatus();
     buildTranscript();
@@ -345,18 +419,20 @@
 
   function advanceEpisode() {
     const mostRecent = readAssignment();
-    const index = episodes.indexOf(episode);
+    const index = episodeIndex();
     const nextIndex = (index + 1) % episodes.length;
     const nextRound = nextIndex === 0 ? round + 1 : round;
     const chosen = isAfter(mostRecent, round, index) ? mostRecent : { round: nextRound, index: nextIndex };
-    selectStage("podcast");
-    selectEpisode(episodes[chosen.index], chosen.round);
-    rememberView();
-    playButton.focus({ preventScroll: true });
+    void selectEpisode(episodes[chosen.index], chosen.round, () => playButton.focus({ preventScroll: true }));
+  }
+
+  function prepareProgramme() {
+    if (!episode || episode.pending || !playerVisible() || programme.getAttribute("src") === episode.audio) return;
+    programme.src = episode.audio;
   }
 
   programme.addEventListener("loadedmetadata", () => {
-    if (!episode) return;
+    if (!episode || programme.getAttribute("src") !== episode.audio) return;
     playback.setSpeed(state.speed);
     const position = Math.max(opening.start, restorePosition ?? (listening() ? state.position : opening.start));
     restorePosition = null;
@@ -918,8 +994,8 @@
   }
 
   function rememberView() {
-    if (stage !== "podcast" && stage !== "reading") return;
-    if (!previewScope && isAfter(readAssignment(), round, episodes.indexOf(episode))) return;
+    if (episodeRequest || !episode || (stage !== "podcast" && stage !== "reading")) return;
+    if (!previewScope && isAfter(readAssignment(), round, episodeIndex())) return;
     writeSaved(assignmentKey(), { episodeId: episode.id, round, stage, question, readBriefSeen });
   }
 
@@ -927,6 +1003,7 @@
     if (next !== "reading") answerSheet.clear();
     if (readingBusy() || next === stage || (next === "reading" && state?.phase !== "done")) return;
     const previous = stage;
+    if (next !== "podcast") cancelEpisodeRequest();
     if (previous === "podcast") {
       savePlayhead();
       programme.pause();
@@ -963,7 +1040,10 @@
     byId("reading-dock").hidden = stage !== "reading";
     byId("reading-brief-dock").hidden = stage !== "reading";
     if (stage === "reading") renderQuestion();
-    if (inPodcast) paintPlayer();
+    if (inPodcast) {
+      prepareProgramme();
+      paintPlayer();
+    }
     else byId("practice-media").hidden = true;
     rememberView();
     window.dispatchEvent(new CustomEvent("morning-section", { detail: stage }));
@@ -977,22 +1057,32 @@
     byId("reading-status").textContent = "请先停止并保存录音，再返回任务选择。";
   }
 
-  function openSavedPodcast() {
+  function openSavedPodcast(student = null) {
     if (stage === "podcast" || stage === "reading") return;
     const saved = readAssignment();
-    selectEpisode(episodes[saved.index], saved.round);
-    if (!episode) return;
-    if (Number.isInteger(saved.question) && saved.question >= 0 && saved.question < episode.readings.length) {
-      question = saved.question;
-    }
-    readBriefSeen = saved.readBriefSeen ?? (saved.stage === "reading");
-    selectStage(saved.stage === "reading" && state.phase === "done" ? "reading" : "podcast");
+    void selectEpisode(episodes[saved.index], saved.round, () => {
+      if (Number.isInteger(saved.question) && saved.question >= 0 && saved.question < episode.readings.length) {
+        question = saved.question;
+      }
+      readBriefSeen = saved.readBriefSeen ?? (saved.stage === "reading");
+      if (saved.stage === "reading" && state.phase === "done") selectStage("reading");
+      if (episode.id === student?.episode?.id && round === student.round) {
+        if (programme.readyState >= 1) programme.currentTime = Math.max(opening.start, Math.min(student.position, programme.duration));
+        else restorePosition = student.position;
+        if (stage === "reading" && student.referenceOpen) {
+          referenceOpen = true;
+          prepareProgramme();
+          paintPlayer();
+        }
+      }
+    });
   }
 
-  function syncTask() {
+
+  function syncTask(student = null) {
     if (previewScope) return;
     if (location.hash === "#task-podcast") {
-      openSavedPodcast();
+      openSavedPodcast(student);
       return;
     }
     if (readingBusy()) {
@@ -1023,14 +1113,7 @@
     const student = studentPodcast;
     studentPodcast = null;
     changePreviewScope("");
-    syncTask();
-    if (!episode || episode !== student?.episode || round !== student.round) return;
-    if (programme.readyState >= 1) programme.currentTime = Math.max(opening.start, Math.min(student.position, programme.duration));
-    else restorePosition = student.position;
-    if (stage === "reading" && student.referenceOpen) {
-      referenceOpen = true;
-      paintPlayer();
-    }
+    syncTask(student);
   }
 
   function openPreviewEpisode(index, step) {
@@ -1040,28 +1123,31 @@
     const reading = /^q([1-5])$/.exec(step);
     const readingStage = Boolean(reading || step === "brief");
     const checkIndex = quickCheck ? Number(quickCheck[1]) - 1 : -1;
-    const point = target.checks[checkIndex];
     selectStage(null);
-    selectEpisode(target, 1);
-    state = {
-      phase: readingStage ? "done" : point || step === "second" ? "second" : "first",
-      position: point?.at ?? opening.start,
-      answered: readingStage ? target.checks.length : Math.max(0, checkIndex),
-      speed: 1
-    };
-    question = reading ? Number(reading[1]) - 1 : 0;
-    readBriefSeen = Boolean(reading);
-    savedSecond = Math.floor(state.position);
-    writeSaved(progressKey(), state);
-    programme.load();
-    paintListeningStatus();
-    selectStage(readingStage ? "reading" : "podcast");
-    if (readingStage) void loadEpisodeRecordings();
-    if (point) {
-      paintTranscript(Math.max(0, point.at - .025));
-      renderCheckpoint(point);
+    void selectEpisode(target, 1, () => {
+      const point = episode.checks[checkIndex];
+      state = {
+        phase: readingStage ? "done" : point || step === "second" ? "second" : "first",
+        position: point?.at ?? opening.start,
+        answered: readingStage ? episode.checks.length : Math.max(0, checkIndex),
+        speed: 1
+      };
+      question = reading ? Number(reading[1]) - 1 : 0;
+      readBriefSeen = Boolean(reading);
+      savedSecond = Math.floor(state.position);
+      writeSaved(progressKey(), state);
+      if (programme.readyState >= 1) programme.currentTime = state.position;
+      else restorePosition = state.position;
+      paintListeningStatus();
       paintPlayer();
-    }
+      selectStage(readingStage ? "reading" : "podcast");
+      if (readingStage) void loadEpisodeRecordings();
+      if (point) {
+        paintTranscript(Math.max(0, point.at - .025));
+        renderCheckpoint(point);
+        paintPlayer();
+      }
+    });
   }
 
   if (window.UnlockPracticeDeveloper.isAvailable()) {
@@ -1070,7 +1156,7 @@
       busy: () => readingBusy() || check.open,
       target: () => ({
         stage,
-        episode: episode ? episodes.indexOf(episode) : readAssignment().index,
+        episode: episodeRequest ? episodeIndex(episodeRequest.entry) : episode ? episodeIndex() : readAssignment().index,
         step: stage === "reading" ? (readBriefSeen ? "q" + (question + 1) : "brief") : state?.phase === "second" ? "second" : "first"
       }),
       enter: enterPreview,
@@ -1082,7 +1168,7 @@
 
   tabs.forEach(tab => { tab.onclick = () => selectStage(tab.dataset.section); });
   byId("start-reading").onclick = () => {
-    if (stage !== "podcast" || episode.pending) return;
+    if (episodeRequest || stage !== "podcast" || !episode || episode.pending) return;
     if (state.phase === "ready") {
       state = { phase: "second", position: opening.start, answered: 0, speed: state.speed };
       programme.load();
@@ -1101,12 +1187,14 @@
   byId("show-podcast").onclick = () => {
     if (readingBusy()) return;
     referenceOpen = !referenceOpen;
-    if (!referenceOpen) programme.pause();
+    if (referenceOpen) prepareProgramme();
+    else programme.pause();
     paintPlayer();
   };
   byId("replay-podcast-evidence").onclick = () => {
     if (readingBusy() || stage !== "reading") return;
     referenceOpen = true;
+    prepareProgramme();
     paintPlayer();
     const reference = readingMaterial().reference;
     if (programme.readyState >= 1) playback.seek(reference.start);
@@ -1136,7 +1224,7 @@
     event.preventDefault();
     showRecordingReminder();
   };
-  window.addEventListener("hashchange", syncTask);
+  window.addEventListener("hashchange", () => syncTask());
   window.addEventListener("pagehide", () => {
     if (stage === "podcast") savePlayhead();
   });

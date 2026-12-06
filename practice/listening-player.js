@@ -16,6 +16,8 @@
     const time = dock.querySelector("[data-listen-time]");
     const speed = dock.querySelector("[data-listen-speed]");
     const warning = dock.querySelector("[data-listen-warning]");
+    let bufferTimer = 0;
+    let needsReload = false;
     const policy = () => options.policy?.() ?? {};
     const initialTime = () => {
       const value = options.startAt?.() ?? 0;
@@ -36,7 +38,7 @@
       else time.textContent = clock(elapsed) + " / " + clock(duration || hint);
       playButton.disabled = Boolean(locked);
       back.disabled = Boolean(locked || rewindDisabled);
-      const [english, chinese] = !audio.paused ? ["Pause", "暂停"] :
+      const [english, chinese] = needsReload ? ["Retry Audio", "重试音频"] : !audio.paused ? ["Pause", "暂停"] :
         audio.ended && replayAtEnd ? ["Replay", "重播"] : ["Play", "播放"];
       if (ui) {
         if (playButton.querySelector(".ui-en")?.textContent !== english) ui.setLabel(playButton, english, chinese);
@@ -52,6 +54,9 @@
     }
 
     function clearError() {
+      clearTimeout(bufferTimer);
+      bufferTimer = 0;
+      needsReload = false;
       warning.hidden = true;
     }
 
@@ -67,8 +72,10 @@
       const { locked, replayAtEnd } = policy();
       if (locked) return;
       const source = audio.getAttribute("src");
+      const reload = Boolean(audio.error) || needsReload;
       clearError();
-      if (audio.error) {
+      if (reload) {
+        options.rememberRetry?.();
         audio.load();
         setSpeed();
       }
@@ -90,7 +97,7 @@
     }
 
     playButton.addEventListener("click", () => {
-      if (audio.paused) play();
+      if (audio.paused || needsReload) play();
       else audio.pause();
     });
     range.addEventListener("input", () => seek(initialTime() + Number(range.value)));
@@ -101,6 +108,30 @@
     });
     for (const type of ["loadedmetadata", "timeupdate", "seeked", "play", "pause", "ended"]) {
       audio.addEventListener(type, render);
+    }
+    if (options.rememberRetry) {
+      function watchBuffer() {
+        if (policy().locked || bufferTimer || audio.ended || (audio.paused && !audio.seeking)) return;
+        bufferTimer = setTimeout(() => {
+          bufferTimer = 0;
+          if (policy().locked) return;
+          needsReload = true;
+          reportError("Audio is taking longer to load. Retry from this position.");
+          render();
+        },8000);
+      }
+      for (const type of ["waiting", "stalled", "seeking"]) audio.addEventListener(type,watchBuffer);
+      for (const type of ["playing", "emptied", "ended"]) audio.addEventListener(type,() => {
+        clearError();
+        render();
+      });
+      audio.addEventListener("seeked", () => {
+        if (audio.readyState >= 2) clearError();
+        render();
+      });
+      audio.addEventListener("pause", () => {
+        if (!audio.seeking && !needsReload) clearError();
+      });
     }
     audio.addEventListener("error", () => {
       if (!audio.error || !audio.hasAttribute("src")) return;

@@ -11,6 +11,16 @@
     let previewCaptions;
     let rewindTo = null;
     let resumeAfterRewind = false;
+    const source = video.querySelector("source");
+    let prepared = Boolean(source?.hasAttribute("src"));
+    let restoring = nonnegative(saved?.position);
+    let lastPosition = restoring;
+    let bufferTimer = 0;
+    let issue = false;
+    const retry = Object.assign(document.createElement("button"), {
+      type:"button", className:"ui-action p1-media-retry", textContent:"重试视频", lang:"zh-CN", hidden:true
+    });
+    status.after(retry);
     const hasEnglishInVideo = video.hasAttribute("data-embedded-english");
 
     function continuousCoverage() {
@@ -23,10 +33,12 @@
     }
 
     function remember(force) {
+      if (restoring !== null || video.seeking) return;
       const viewed = continuousCoverage();
       const edge = complete || preview ? video.duration : viewed;
       const position = Math.min(video.currentTime, edge);
       if (!Number.isFinite(position)) return;
+      lastPosition = position;
       const second = Math.floor(position);
       if (force || second !== lastSavedSecond) {
         lastSavedSecond = second;
@@ -62,14 +74,74 @@
       if (track.mode !== "showing") track.mode = "showing";
     });
 
-    function restorePosition() {
-      const duration = video.duration;
-      through = Math.min(through, duration);
-      const position = Math.min(nonnegative(saved?.position), complete || preview ? duration : through);
-      if (position > 0) video.currentTime = position;
+    function prepare() {
+      if (prepared) return;
+      const address = source?.dataset.src;
+      if (!address) return;
+      prepared = true;
+      if (video.dataset.poster) video.poster = video.dataset.poster;
+      video.preload = "metadata";
+      source.src = address;
+      video.load();
     }
-    if (video.readyState >= 1) restorePosition();
-    else video.addEventListener("loadedmetadata", restorePosition, {once:true});
+
+    function clearStall() {
+      clearTimeout(bufferTimer);
+      bufferTimer = 0;
+    }
+
+    function clearRecovery() {
+      clearStall();
+      retry.hidden = true;
+      if (issue) status.textContent = "";
+      issue = false;
+    }
+
+    function showRecovery(message) {
+      clearStall();
+      issue = true;
+      status.textContent = message;
+      retry.hidden = false;
+    }
+
+    function waitForVideo() {
+      if (!prepared || bufferTimer || video.ended || (video.paused && !video.seeking)) return;
+      bufferTimer = setTimeout(() => {
+        bufferTimer = 0;
+        showRecovery("视频缓冲时间较长，可以从当前位置重试。");
+      }, 8000);
+    }
+
+    function restorePosition() {
+      if (restoring === null || !Number.isFinite(video.duration)) return;
+      through = Math.min(through, video.duration);
+      const position = Math.min(restoring, complete || preview ? video.duration : through);
+      restoring = null;
+      lastPosition = position;
+      if (position > 0.02) video.currentTime = position;
+    }
+    video.addEventListener("loadedmetadata", restorePosition);
+
+    retry.addEventListener("click", () => {
+      if (retry.hidden || !video.getClientRects().length) return;
+      const wanted = rewindTo ?? (video.seeking && !video.error ? video.currentTime : lastPosition);
+      restoring = nonnegative(wanted);
+      rewindTo = null;
+      resumeAfterRewind = false;
+      clearRecovery();
+      video.load();
+      void video.play().catch(error => {
+        if (error.name !== "AbortError") showRecovery("视频未能继续播放，请重试。");
+      });
+      waitForVideo();
+    });
+
+    source?.addEventListener("error", () => showRecovery("视频暂时无法播放，请重试。"));
+    video.addEventListener("waiting", waitForVideo);
+    video.addEventListener("stalled", waitForVideo);
+    video.addEventListener("playing", clearRecovery);
+    video.addEventListener("emptied", clearStall);
+
 
     video.addEventListener("seeking", () => {
       if (!preview && !complete && video.currentTime > continuousCoverage() + gap) {
@@ -77,9 +149,12 @@
         resumeAfterRewind ||= !video.paused;
         video.pause();
         status.textContent = "请从当前进度继续看完第一遍。";
+        video.currentTime = rewindTo;
       }
+      waitForVideo();
     });
     video.addEventListener("seeked", () => {
+      if (video.readyState >= 2) clearRecovery();
       if (rewindTo === null) return;
       if (video.currentTime > rewindTo + gap) {
         video.currentTime = rewindTo;
@@ -92,9 +167,12 @@
     });
     video.addEventListener("timeupdate", () => {
       remember(false);
-      if (!video.paused && !video.seeking) status.textContent = "";
+      if (!issue && !video.paused && !video.seeking) status.textContent = "";
     });
-    video.addEventListener("pause", () => remember(true));
+    video.addEventListener("pause", () => {
+      if (!video.seeking) clearStall();
+      remember(true);
+    });
     video.addEventListener("play", () => {
       if (rewindTo !== null) {
         resumeAfterRewind = true;
@@ -125,11 +203,10 @@
       remember(true);
       unlock();
     });
-    video.addEventListener("error", () => {
-      status.textContent = "视频暂时无法播放，请重新打开后重试。";
-    });
+    video.addEventListener("error", () => showRecovery("视频暂时无法播放，请重试。"));
     window.addEventListener("pagehide", () => remember(true));
     return {
+      prepare,
       selectPreviewCaptions(value) {
         if (!preview || !["english", "bilingual"].includes(value)) return;
         previewCaptions = value;

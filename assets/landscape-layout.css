@@ -1,0 +1,312 @@
+/* Landscape controls keep their own size while the available workspace changes. */
+.rail-jump { display: none; }
+.expand-reading {
+  min-block-size: 44px;
+  padding: 3px 6px;
+  color: var(--accent, var(--unlock-blue));
+  text-align: end;
+  text-wrap: balance;
+}
+:where(#reading-material, #p1-reading-pane) :is(.rail-head, .p1-source-head) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+
+@media (min-width: 900px) {
+  #practice-surface.in-worksheet .workspace.reading-workspace[data-passage-expanded] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "rail" "material";
+  }
+  #practice-surface.in-worksheet .workspace.reading-workspace[data-passage-expanded] > .workspace-question {
+    display: none;
+  }
+  [data-passage-expanded] :is(.reading-text > .screen-content, .p1-reading-text > .passage, .p1-reading-text > .passage-title) {
+    max-inline-size: 94ch;
+    margin-inline: auto;
+  }
+}
+
+#practice-surface .question-response-controls,
+#reading-card .question-response-controls {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  border-block-start: 1px solid var(--unlock-line);
+  padding-block-start: 8px;
+  margin-block-start: 3px;
+}
+.question-response-controls .actions { margin-inline-start: auto; }
+.question-response-controls .actions .ui-action { min-block-size: 44px; }
+#reading[data-panel="briefing"] .question-response-controls { display: none; }
+#reading-dock .step-actions { margin-inline-end: auto; }
+
+@media (min-width: 900px) {
+  html:has(#practice-surface.review-surface .review-workspace) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  #practice-surface.in-worksheet.review-surface:has(.review-workspace) {
+    block-size: var(--screen-height, 100dvh);
+    min-block-size: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow: hidden;
+  }
+  #practice-surface.review-surface .review-workspace {
+    min-block-size: 0;
+    overflow: hidden;
+  }
+  #practice-surface.review-surface .review-workspace :is(.workspace-source, .review-answer, .review-form-pane) {
+    min-block-size: 0;
+    max-block-size: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  #practice-surface.review-surface .review-workspace .workspace-source { display: block; }
+  #practice-surface.review-surface .review-workspace .review-card { overflow: hidden; }
+  #practice-surface.review-surface .review-workspace .review-columns {
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+  }
+}
+
+#practice-surface.teaching-layout.in-worksheet {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.teaching-layout #teaching-media { min-inline-size: 0; }
+.teaching-layout #teaching-media:has(> #listening-dock[hidden]) { display: none; }
+.teaching-layout #teaching-media #listening-dock {
+  width: min(calc(100% - 84px), 1236px);
+  margin: 7px auto 0;
+  padding: 6px 10px;
+  border: 1px solid var(--unlock-line);
+  border-radius: 9px;
+}
+.teaching-layout #practice-operations [data-action="toggle-solution"] { margin-inline-start: auto; }
+.teaching-layout #practice-operations .button { min-block-size: 44px; }
+#practice-surface.teaching-layout.in-worksheet:not(:has(#teaching-media > #listening-dock:not([hidden]))) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+@media (min-width: 900px) and (orientation: landscape) and (any-pointer: coarse) {
+  #practice-surface.in-worksheet .masthead-inner,
+  .morning-speaking .masthead-inner {
+    min-block-size: 47px;
+  }
+  .student-practice #practice-surface.in-worksheet > #app { padding-block: 6px 8px; }
+  #practice-surface.in-worksheet .workspace .compact-question-rail .question-chip,
+  #practice-surface.in-worksheet .steps-rail .question-chip,
+  .morning-speaking #questions .question-chip {
+    inline-size: 44px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    block-size: 44px;
+  }
+  #practice-surface.in-worksheet .workspace .compact-question-rail .dictation-chip {
+    inline-size: auto;
+  }
+  #practice-surface.in-worksheet .workspace .question-rail:has(.rail-jump) {
+    flex-wrap: nowrap;
+    gap: 7px;
+  }
+  #practice-surface.in-worksheet .workspace .question-rail:has(.rail-jump) .question-chips {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    min-inline-size: 0;
+    overflow: auto hidden;
+    scrollbar-width: thin;
+  }
+  #practice-surface.in-worksheet .workspace .question-rail:has(.rail-jump) .question-chip { flex: 0 0 auto; }
+  .rail-jump {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 5px;
+    white-space: nowrap;
+    font-size: .8125rem;
+    font-weight: 600;
+  }
+  .rail-jump select {
+    min-block-size: 44px;
+    max-inline-size: 7.5rem;
+    padding: 4px 6px;
+    font: inherit;
+  }
+  #practice-surface.teaching-layout .question-rail { padding: 3px 0; }
+  #practice-surface.teaching-layout .question-rail .rail-head { display: none; }
+  #practice-surface.teaching-layout .question-rail .question-chip {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+  #practice-surface.p1-practice [data-comic-panel] { min-block-size: 44px; }
+  .p1-practice .workspace.with-material.reading-workspace {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+  :is(#practice-surface.in-worksheet.p1-practice, #practice-surface.in-worksheet .review-workspace) .question-card .q-prompt {
+    text-wrap: pretty;
+  }
+  #p1-draft, #grade-form :is(input, textarea), .speaking-practice #keywords { font-size: 1rem; }
+  .feedback-actions button, .feedback-review-footer button { min-block-size: 44px; }
+}
+
+/* A software keyboard reduces the visual viewport on iPad Safari. */
+html[data-unlock-editing] { overflow: hidden; overscroll-behavior: none; }
+html[data-unlock-editing] :is(#practice-surface, body:has(> .site-main > #spelling)) {
+  position: fixed;
+  inset: var(--unlock-viewport-top, 0px) 0 auto;
+  inline-size: 100%;
+  block-size: var(--unlock-viewport-height);
+  overflow: hidden;
+}
+html[data-unlock-editing] #practice-surface.in-worksheet {
+  --screen-height: var(--unlock-viewport-height);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+html[data-unlock-editing] :is(.masthead, body.student-classroom > .top) { display: none; }
+html[data-unlock-editing] #practice-surface.in-worksheet > #app { padding-block: 4px 5px; }
+html[data-unlock-editing] #practice-surface .workspace { row-gap: 4px; }
+html[data-unlock-editing] .assignment-header :is(.assignment-title .page-context, .assignment-status .state-label, .assignment-status [data-action="reset-exercise"]) {
+  display: none;
+}
+html[data-unlock-editing] :is(.pcv-letter-field) {
+  --pcv-field-height: clamp(62px, calc(var(--unlock-viewport-height) * .235), 108px);
+}
+html[data-unlock-editing] .vocab-spelling { gap: 4px; }
+html[data-unlock-editing] .pcv-body.pcv-spelling-mode {
+  min-block-size: 0;
+  grid-template-rows: auto auto;
+  align-content: start;
+  row-gap: 6px;
+}
+html[data-unlock-editing] .pcv-spelling-mode .pcv-work { grid-template-rows: auto auto; }
+html[data-unlock-editing] .pcv-spelling-mode .pcv-feedback { min-block-size: 22px; }
+html[data-unlock-editing] .pcv-spelling-mode .pcv-directions { margin-block: 0 3px; }
+html[data-unlock-editing] :is(.pcv-spelling-mode #pcv-heading, .hw-vocab-heading h2) { font-size: 1.2rem; }
+html[data-unlock-editing] .hw-vocab-heading { min-block-size: 0; margin-bottom: 4px; }
+html[data-unlock-editing] .hw-vocab-instruction { margin-block: 2px 5px; }
+
+html[data-unlock-editing="classroom-spelling"] .student-classroom {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+html[data-unlock-editing="classroom-spelling"] .student-classroom > main {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  width: 100%;
+  padding-block: 4px 6px;
+  margin-block: 0;
+}
+html[data-unlock-editing="classroom-spelling"] .student-classroom :is(#classwork, #practice, #preclass-panel) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  margin-block: 0;
+}
+html[data-unlock-editing="classroom-spelling"] .student-classroom #practice {
+  max-height: 100%;
+  overflow: hidden;
+}
+html[data-unlock-editing="classroom-spelling"] .classroom-worksheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 12px;
+  margin-block-end: 4px;
+}
+html[data-unlock-editing="classroom-spelling"] .classroom-worksheet-head .classroom-worksheet-title h2 {
+  font-size: 1rem;
+}
+html[data-unlock-editing="classroom-spelling"] .classroom-worksheet-head .classroom-worksheet-location { gap: 8px; }
+html[data-unlock-editing="classroom-spelling"] #preclass-panel .pcv-spelling-mode {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 4px;
+  margin-block: 0;
+}
+html[data-unlock-editing="classroom-spelling"] #preclass-panel .pcv-footer {
+  flex: none;
+  margin-block: 4px 0;
+  padding-block: 4px;
+}
+html[data-unlock-editing="classroom-spelling"] .student-classroom :is(.intro, #set-lesson, #directions:empty, #save-status:empty) {
+  display: none;
+}
+
+html[data-unlock-editing^="preview-"] #practice-surface.p1-practice .question-card { padding: 8px 10px; }
+html[data-unlock-editing="preview-writing"] #practice-surface.in-worksheet.p1-practice #p1-workspace.with-material:has(#p1-writing-pane:not([hidden])) {
+  grid-template: "question" minmax(0, 1fr) / minmax(0, 1fr);
+}
+html[data-unlock-editing="preview-writing"] #practice-surface #p1-writing-pane { display: none; }
+html[data-unlock-editing="preview-writing"] [data-p1-question="writing"] .q-prompt { font-size: 1.2rem; }
+html[data-unlock-editing="preview-writing"] [data-p1-question="writing"] .question-meta { display: none; }
+html[data-unlock-editing="preview-writing"] [data-p1-question="writing"] :is(.p1-recipient, .question-instruction, .p1-explanation) {
+  margin-block: 2px 5px;
+  line-height: 1.33;
+}
+html[data-unlock-editing="preview-writing"] #p1-draft {
+  block-size: clamp(64px, calc(var(--unlock-viewport-height) * .27), 148px);
+  min-block-size: 0;
+}
+.p1-writing-reference { display: none; }
+html[data-unlock-editing="preview-writing"] .p1-writing-reference {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding: 4px 6px;
+}
+
+html[data-unlock-editing="morning-spelling"] body:has(#spelling:not([hidden])) .site-main {
+  min-block-size: 0;
+  padding-block: 4px 5px;
+}
+html[data-unlock-editing="morning-spelling"] body:has(#spelling:not([hidden])) .assignment-header { min-block-size: 36px; }
+html[data-unlock-editing="morning-spelling"] body:has(#spelling:not([hidden])) #spelling .hw-vocab-shell { padding: 8px 10px; }
+html[data-unlock-editing="morning-spelling"] body:has(#spelling:not([hidden])) #spelling .hw-vocab-footer { padding-block: 4px; }
+
+html[data-unlock-editing="speaking-notes"] #practice-surface.in-worksheet #work-area {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "question";
+  grid-template-rows: minmax(0, 1fr);
+}
+html[data-unlock-editing="speaking-notes"] :is(#context-side, #steps) { display: none; }
+html[data-unlock-editing="speaking-notes"] #keywords { min-block-size: 76px; }
+
+html[data-unlock-editing="review-writing"] #practice-surface.in-worksheet.review-surface .review-workspace {
+  grid-template: "question" minmax(0, 1fr) / minmax(0, 1fr);
+}
+html[data-unlock-editing="review-writing"] #practice-surface.review-surface .review-workspace > :is(.workspace-source, .question-rail) { display: none; }
+html[data-unlock-editing="review-writing"] .review-workspace .review-card { padding: 7px 9px; }
+
+html[data-unlock-editing="preview-writing"] [data-p1-question="writing"] .p1-recipient {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#speaking-final-action { margin-inline-start: auto; }
+@media (min-width: 900px) and (orientation: landscape) and (any-pointer: coarse) {
+  body.apple-ui .apple-playerbar :is(button, select) { min-height: 44px; }
+}
+
+html[data-unlock-editing="morning-spelling"] body:has(#spelling:not([hidden])) #spelling {
+  flex: 1 1 0;
+  grid-template-rows: minmax(0, 1fr);
+  min-block-size: 0;
+}
+html[data-unlock-editing="morning-spelling"] body:has(#spelling:not([hidden])) #spelling .hw-vocab-shell {
+  block-size: 100%;
+  min-block-size: 0;
+}
+html[data-unlock-editing="review-writing"] #practice-surface.in-worksheet.review-surface:has(.review-workspace) {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+@media (min-width: 900px) and (orientation: landscape) and (any-pointer: coarse) {
+  #practice-surface.in-worksheet .question-chips [data-other-question-group] { display: none; }
+}

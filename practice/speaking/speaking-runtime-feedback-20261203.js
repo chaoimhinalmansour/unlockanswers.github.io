@@ -477,7 +477,11 @@ function renderEpisodeLayout() {
       chrome.step(ui.label("Previous", "上一题"), ' data-go="' + (number - 1) + '"', number > 1 && !busy),
       chrome.step(ui.label("Next", "下一题"), ' data-go="' + (number + 1) + '"', number < 15 && !busy)
     ) : "";
-    if (composer && !inVocabulary) operations.append(composer);
+    if (composer && !inVocabulary) {
+      if (number === 0 || briefing) operations.append(composer);
+      else composer.classList.add("question-response-controls");
+    }
+    if (number === 15) operations.insertAdjacentHTML("beforeend", '<div id="speaking-final-action" hidden></div>');
   }
   document.getElementById("practice-docks").hidden = inVocabulary && !vocabularyView;
 
@@ -959,6 +963,8 @@ function paintComposer() {
   const area = document.getElementById("composer");
   if (!area) return;
   let copy = "", buttons = "";
+  const finalAction = document.getElementById("speaking-final-action");
+  if (finalAction) finalAction.hidden = true;
   if (recorder) {
     copy = recorder.phase === "request" ? "Waiting for microphone access." :
       recorder.phase === "saving" ? "Saving the voice draft." : "Recording";
@@ -975,8 +981,11 @@ function paintComposer() {
   } else if (recordings.has(number)) {
     if (number === 15) {
       copy = submitting ? "Checking your saved work…" : "Your speech is saved.";
-      buttons = voiceBar("saved15") + action("Record again", "record", "", submitting) +
-        action("Submit", "submit-speaking", "primary", submitting);
+      buttons = voiceBar("saved15") + action("Record again", "record", "", submitting);
+      if (finalAction) {
+        finalAction.innerHTML = action("Submit", "submit-speaking", "primary", submitting);
+        finalAction.hidden = false;
+      }
     } else {
       copy = "Your reading is saved.";
       buttons = download(recordings.get(number), number) + action("Record again", "record");
@@ -1249,7 +1258,7 @@ function save(question = number) {
     sayStatus("Your Q" + question + " reply was updated.");
     panel.querySelector('[data-sent="' + question + '"] [data-act=record]')?.focus({ preventScroll: true });
   } else {
-    document.querySelector(".composer [data-go], .composer [data-act=submit-speaking]")?.focus({ preventScroll: true });
+    document.querySelector(".composer [data-go], #speaking-final-action [data-act=submit-speaking]")?.focus({ preventScroll: true });
   }
 }
 

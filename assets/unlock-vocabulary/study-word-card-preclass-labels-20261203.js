@@ -71,7 +71,7 @@
     return esc(lead) + "<strong>" + esc(word) + "</strong>" + esc(end);
   }
 
-  function mount(root, { card, media, read, save, readonly = false, autoPlay = false }) {
+  function mount(root, { card, media, nextAudio = [], read, save, readonly = false, autoPlay = false }) {
     const listeners = new AbortController();
     const { signal } = listeners;
     const [roleZh, roleEn] = partsOfSpeech.get(card.pos) ?? ["", card.pos || ""];
@@ -149,7 +149,8 @@
       function start(index) {
         if (signal.aborted || playback !== current) return;
         const part = parts[index];
-        audio.src = media(part === "word" ? card.wordAudio : card.exampleAudio);
+        const address = media(part === "word" ? card.wordAudio : card.exampleAudio);
+        audio.src = feedback.audioSource?.(address) ?? address;
         audio.onerror = failed;
         audio.onended = () => {
           if (signal.aborted || playback !== current || !audio.ended) return;
@@ -191,6 +192,7 @@
 
     paint();
     if (autoPlay) play(find('[data-study-play="both"]'), true);
+    if (!readonly) feedback.warmCard?.([media(card.exampleAudio), ...nextAudio], signal);
     return { paint, dispose() { listeners.abort(); stop(); feedback.stopFeedback(); } };
   }
 

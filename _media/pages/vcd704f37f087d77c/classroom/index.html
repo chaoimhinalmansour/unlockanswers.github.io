@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="stylesheet" href="../assets/theme.css?v=20261120-black-white">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classroom | UNLOCK</title>
+  <link rel="stylesheet" href="classroom.css?v=20261120-black-white">
+  <link rel="stylesheet" href="unit-dictation.css?v=20261123-homework-dictation">
+  <link rel="stylesheet" href="../assets/word-dictation.css?v=20261127-answer-feedback">
+  <link rel="stylesheet" href="../assets/student-ui.css?v=20261120-black-white">
+  <script defer src="../assets/student-ui.js?v=20261120-student-ui"></script>
+  <script defer src="../practice/students.js?v=darren-20261203"></script>
+  <script defer src="../assets/session.js?v=e211f3deae4b33a7"></script>
+  <link rel="stylesheet" href="../practice/practice-developer.css?v=preview-f7be62cfa3bb">
+  <script defer src="../assets/developer-preview.js?v=preview-f7be62cfa3bb"></script>
+  <script defer src="../practice/rules.js?v=20261117-5"></script>
+  <script defer src="../assets/word-dictation-en-gb.js?v=20261123"></script>
+  <script defer src="../assets/soft-motion.js?v=20261119-tcd-1"></script>
+  <script defer src="../assets/word-dictation.js?v=20261127-answer-feedback"></script>
+  <script defer src="../practice/recordings.js?v=20261120-work-package"></script>
+  <script defer src="../practice/report-vocabulary-patch-20261126.js?v=20261206-review1"></script>
+  <script defer src="../assets/vendor/fflate-0.8.2.min.js"></script>
+  <script defer src="../assets/work-package.js?v=20261206-review1"></script>
+  <script defer src="../practice/screen-pages.js?v=20261120-student-ui"></script>
+  <script defer src="unit-dictation-data.js?v=20261119"></script>
+  <script defer src="lesson-dictation-data.js?v=20261123-lesson-dictation"></script>
+  <script defer src="../practice/dictation-playback.js?v=20261123-en-gb"></script>
+  <script defer src="lesson-meanings.js?v=20261123-1"></script>
+  <script defer src="meaning-choice.js?v=20261123-cumulative-dictation"></script>
+  <link rel="stylesheet" href="preclass-vocabulary-patch-20261126.css?v=20261130-study-word-cards">
+  <link rel="stylesheet" href="../assets/vocabulary-spelling-retry-20261203.css">
+  <link rel="stylesheet" href="classroom-bookshelf-20261203.css?edition=c9e0e90e05b5e988">
+  <link rel="stylesheet" href="../assets/unlock-vocabulary/study-word-card-preclass-labels-20261203.css">
+  <link rel="stylesheet" href="../assets/unlock-vocabulary/word-match-20261130.css?v=20261130-word-match">
+  <script defer src="../assets/unlock-vocabulary/catalog.js"></script>
+  <script defer src="../assets/unlock-vocabulary/bank-patch-20261126.js"></script>
+  <script defer src="../assets/vocabulary-patch-20261126.js"></script>
+  <script defer src="../assets/vocabulary-spelling-retry-20261203.js"></script>
+  <script defer src="../assets/unlock-vocabulary/study-word-card-preclass-labels-20261203.js"></script>
+  <script defer src="../assets/unlock-vocabulary/word-match-20261130.js?v=20261130-word-match"></script>
+  <script defer src="preclass-vocabulary-preview-20261203.js"></script>
+  <link rel="stylesheet" href="classroom-task-picker-20261206.css?v=one-screen-20261206">
+  <script defer src="unit-dictation-task-picker-20261206.js?v=one-screen-20261206"></script>
+  <script defer src="p1-launch.js"></script>
+</head>
+<body id="practice-surface" class="student-ui student-classroom">
+  <header class="top">
+    <div class="top-inner">
+      <span class="brand ui-brand">UNLOCK</span>
+      <span class="classroom-module ui-label"><span class="ui-en" lang="en">Classroom</span><small class="ui-zh" lang="zh-CN">单元课堂</small></span>
+      <nav id="account" class="account ui-site-nav" aria-label="Platform navigation 平台导航" hidden>
+        <span id="student-name"></span>
+        <a class="ui-nav" href="../index.html"><span class="ui-label"><span class="ui-en" lang="en">Workspace</span><small class="ui-zh" lang="zh-CN">返回工作区</small></span></a>
+        <button id="classroom-sign-out" class="ui-nav" type="button"><span class="ui-label"><span class="ui-en" lang="en">Sign Out</span><small class="ui-zh" lang="zh-CN">退出登录</small></span></button>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <h1 class="ui-page-title"><span class="ui-label"><span class="ui-en" lang="en">Classroom</span><small class="ui-zh" lang="zh-CN">单元课堂</small></span></h1>
+    </section>
+    <div id="classwork" hidden>
+      <section id="picker" class="card picker" aria-label="Choose a unit activity 选择单元任务">
+        <form id="unit-form">
+          <div class="classroom-book-filter">
+            <label class="dictation-select" for="book-select">
+              <span class="ui-label"><span class="ui-en" lang="en">Book</span><small class="ui-zh" lang="zh-CN">册次</small></span>
+              <select id="book-select">
+                <option value="1">Book 1</option><option value="2">Book 2</option>
+                <option value="3">Book 3</option><option value="4">Book 4</option><option value="5">Book 5</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="classroom-unit-list">
+            <div class="classroom-shelf-heading">
+              <h2 id="classroom-shelf-label"><span class="ui-label"><span class="ui-en" lang="en">Units</span><small class="ui-zh" lang="zh-CN">单元</small></span></h2>
+              <hr aria-hidden="true">
+            </div>
+            <fieldset class="unit-select-field" aria-labelledby="classroom-shelf-label">
+              <div id="unit-options" class="unit-options"></div>
+            </fieldset>
+          </div>
+
+          <section id="classroom-task-picker" aria-labelledby="classroom-task-heading" hidden>
+            <div class="classroom-task-heading">
+              <div>
+                <p id="classroom-task-location" class="eyebrow" lang="en"></p>
+                <h2 id="classroom-task-heading" tabindex="-1"></h2>
+              </div>
+              <button id="classroom-change-unit" type="button" class="ui-nav">
+                <span class="ui-label"><span class="ui-en" lang="en">Change Unit</span><small class="ui-zh" lang="zh-CN">重选单元</small></span>
+              </button>
+            </div>
+            <div class="classroom-task-options" role="group" aria-label="Unit activities 单元任务">
+              <button id="choose-preclass-vocabulary" type="button" class="classroom-task-choice" aria-expanded="false" aria-controls="classroom-vocabulary-options">
+                <span class="ui-label"><span class="ui-en" lang="en">Pre-Class Vocabulary</span><small class="ui-zh" lang="zh-CN">课前词汇学练</small></span>
+                <span class="classroom-task-note" lang="zh-CN">按课次练单词</span>
+              </button>
+              <div id="p1-classroom-entry" hidden>
+                <a class="classroom-task-choice" href="../practice/preview-p1.html?from=classroom">
+                  <span class="ui-label"><span class="ui-en" lang="en">Unit Preview P1</span><small class="ui-zh" lang="zh-CN">单元预习</small></span>
+                  <span class="classroom-task-note" lang="zh-CN">预习整个单元</span>
+                </a>
+              </div>
+            </div>
+            <div id="classroom-vocabulary-options" aria-labelledby="choose-preclass-vocabulary" hidden>
+              <div class="classroom-vocabulary-filters">
+                <label class="dictation-select" for="track-select">
+                  <span class="ui-label"><span class="ui-en" lang="en">Track</span><small class="ui-zh" lang="zh-CN">分册</small></span>
+                  <select id="track-select">
+                    <option value="LS">LS 听说</option><option value="RW">RW 读写</option>
+                  </select>
+                </label>
+                <label class="dictation-select" for="lesson-select">
+                  <span class="ui-label"><span class="ui-en" lang="en">Lesson</span><small class="ui-zh" lang="zh-CN">课次</small></span>
+                  <select id="lesson-select"></select>
+                </label>
+              </div>
+              <div class="classroom-vocabulary-actions">
+                <button class="primary ui-action ui-primary" type="submit"><span class="ui-label"><span class="ui-en" lang="en">Start Practice</span><small class="ui-zh" lang="zh-CN">开始学练</small></span></button>
+                <button id="preclass-reset" type="button" class="ui-action unit-reset" disabled><span class="ui-label"><span class="ui-en" lang="en">Reset Practice</span><small class="ui-zh" lang="zh-CN">重置学练</small></span></button>
+                <label class="preclass-autoplay">
+                  <input id="preclass-autoplay" type="checkbox">
+                  <span class="ui-label"><span class="ui-en" lang="en">Autoplay Audio</span><small class="ui-zh" lang="zh-CN">自动播放音频</small></span>
+                </label>
+              </div>
+              <p id="preclass-reset-status" class="vocab-a11y" role="status"></p>
+            </div>
+          </section>
+        </form>
+        <p id="availability" class="notice" role="status"></p>
+      </section>
+      <section id="practice" class="card worksheet" hidden aria-labelledby="phase-title">
+        <header class="classroom-worksheet-head">
+          <div class="classroom-worksheet-location">
+            <button id="back-units" type="button" class="ui-nav ui-back back-units" aria-label="Back to the Classroom unit list 返回单元课堂目录"><span class="ui-label"><span class="ui-en" lang="en">Back</span><small class="ui-zh" lang="zh-CN">返回上一级</small></span></button>
+            <p id="set-title" class="eyebrow"></p>
+            <p id="set-lesson" class="eyebrow"></p>
+          </div>
+          <div class="classroom-worksheet-title">
+            <h2 id="phase-title" tabindex="-1"></h2>
+            <p id="classroom-word-position" role="status" hidden></p>
+          </div>
+        </header>
+        <p id="directions" class="muted directions"></p>
+        <div id="classroom-report" hidden></div>
+        <div id="preclass-panel" hidden></div>
+        <div id="classroom-word-panel" class="word-dictation" hidden></div>
+        <div id="legacy-unit-attempt" hidden>
+          <div class="attempt-toolbar">
+            <section id="dictation-dock" aria-label="整组听写录音" hidden>
+              <audio preload="metadata" hidden></audio>
+              <button type="button" class="primary ui-action" data-dictation-start><span class="ui-label"><span class="ui-en" lang="en">Play Dictation</span><small class="ui-zh" lang="zh-CN">播放听写</small></span></button>
+              <p data-dictation-status class="muted" role="status"></p>
+              <progress max="1" value="0" aria-label="听写播放进度" hidden></progress>
+            </section>
+            <div class="attempt-actions">
+              <p id="progress" class="muted"></p>
+              <button id="toggle-correct" type="button" class="text-button" hidden><span class="ui-label"><span class="ui-en" lang="en">Show All</span><small class="ui-zh" lang="zh-CN">查看全部题目</small></span></button>
+              <button id="submit" type="button" class="primary ui-action ui-primary"><span class="ui-label"><span class="ui-en" lang="en">Submit</span><small class="ui-zh" lang="zh-CN">首次提交</small></span></button>
+            </div>
+          </div>
+          <ol id="answer-list" class="answer-list" aria-label="听写题目"></ol>
+        </div>
+        <p id="save-status" class="notice" role="status"></p>
+      </section>
+    </div>
+    <noscript><p class="card"><span class="ui-label"><span class="ui-en" lang="en">Enable JavaScript to start vocabulary practice.</span><small class="ui-zh" lang="zh-CN">请启用浏览器脚本后再开始课前词汇学练。</small></span></p></noscript>
+  </main>
+  <dialog id="dictation-countdown" class="unit-dialog countdown" aria-label="听写倒计时"
+      aria-describedby="dictation-countdown-message">
+    <p class="countdown-number" role="timer" aria-label="剩余秒数" data-countdown-number>5</p>
+    <p id="dictation-countdown-message"><span class="ui-label"><span class="ui-en" lang="en">The recording will start after the countdown.</span><small class="ui-zh" lang="zh-CN">倒计时结束后开始播放整组听写。</small></span></p>
+  </dialog>
+  <dialog id="preclass-reset-dialog" class="unit-dialog" aria-labelledby="preclass-reset-title" aria-describedby="preclass-reset-scope preclass-reset-description">
+    <h2 id="preclass-reset-title"><span class="ui-label"><span class="ui-en" lang="en">Reset Practice</span><small class="ui-zh" lang="zh-CN">重置学练</small></span></h2>
+    <p id="preclass-reset-scope"></p>
+    <p id="preclass-reset-description"><span class="ui-label"><span class="ui-en" lang="en">The next attempt starts from the first question.</span><small class="ui-zh" lang="zh-CN">下次学练将从第一题开始。</small></span></p>
+    <p id="preclass-reset-error" role="alert" hidden></p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="secondary ui-action" autofocus><span class="ui-label"><span class="ui-en" lang="en">Cancel</span><small class="ui-zh" lang="zh-CN">取消</small></span></button>
+      <button type="submit" value="reset" class="primary ui-action ui-primary"><span class="ui-label"><span class="ui-en" lang="en">Reset Practice</span><small class="ui-zh" lang="zh-CN">重置学练</small></span></button>
+    </form>
+  </dialog>
+  <dialog id="submit-confirm" class="unit-dialog" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"><span class="ui-label"><span class="ui-en" lang="en">Submit First Attempt?</span><small class="ui-zh" lang="zh-CN">确认首次提交</small></span></h2>
+    <p id="submit-message"></p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" class="secondary ui-action" autofocus><span class="ui-label"><span class="ui-en" lang="en">Keep Working</span><small class="ui-zh" lang="zh-CN">返回作答</small></span></button>
+      <button id="confirm-first" type="button" class="primary ui-action ui-primary"><span class="ui-label"><span class="ui-en" lang="en">Submit</span><small class="ui-zh" lang="zh-CN">提交当前作答</small></span></button>
+    </form>
+  </dialog>
+</body>
+</html>
