@@ -12,6 +12,7 @@
     ["classroom/index.html", ["student"]],
     ["morning-read/index.html", ["student"]],
     ["practice/teaching.html", ["teacher"]],
+    ["practice/review.html", ["teacher"]],
     ["feedback/index.html", ["teacher"]],
     ["courseware/index.html", ["teacher"]],
     ["writing-review.html", roles]

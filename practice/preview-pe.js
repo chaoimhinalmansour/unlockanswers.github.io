@@ -97,6 +97,11 @@ const writingButton = byId("p1-save-writing");
 const finishWriting = byId("p1-finish-writing");
 const writingStatus = byId("p1-writing-status");
 finishWriting.href = classroom;
+const downloadHost = document.createElement("div");
+downloadHost.hidden = true;
+finishWriting.before(downloadHost);
+const submissionModule = new URL("p1-submission.js?v=20261206-review1", document.currentScript.src);
+let submissionDownload, submission, loadingDownload;
 const recording = byId("p1-recording");
 const recordStatus = byId("p1-record-status");
 const timer = byId("p1-timer");
@@ -150,12 +155,47 @@ function canSubmit(id) {
   return Object.hasOwn(correctOptions,id) && Number.isInteger(state.draftOptions[id]);
 }
 
+function renderDownload(ready) {
+  if (!ready) {
+    submissionDownload?.clear();
+    downloadHost.hidden = true;
+    return;
+  }
+  if (submissionDownload) {
+    const learner = account.student(student) || { name: previewMode ? "Developer Preview" : student?.student || "" };
+    const snapshot = { ...state };
+    const key = JSON.stringify([snapshot.clip.id, snapshot.writing, snapshot.completedAt]);
+    submissionDownload.show(downloadHost, key, signal => submission.prepare({
+      learner, lesson: lesson, state: snapshot, correctOptions, pairFields, pairKeys,
+      vocabulary: { id: vocabEntry.id, key: vocabKey }
+    }, signal));
+    return;
+  }
+  if (loadingDownload) return;
+  loadingDownload = true;
+  void import(submissionModule.href).then(async module => {
+    await module.loadDownload();
+    submission = module;
+    submissionDownload = window.UnlockWorkPackage.downloadControl("button");
+    renderWriting();
+  }).catch(() => {
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "button ui-action";
+    setLabel(retry, "Retry Download", "重试载入下载按钮");
+    retry.onclick = () => renderWriting();
+    downloadHost.replaceChildren(retry);
+    downloadHost.hidden = route !== "writing" || !settled("writing");
+  }).finally(() => { loadingDownload = false; });
+}
+
 function renderWriting() {
   const writing = route === "writing";
   const saved = settled("writing");
   writingButton.hidden = !writing || saved;
   writingButton.disabled = !state.draft.trim();
   finishWriting.hidden = !writing || !saved;
+  renderDownload(writing && saved && Boolean(state.clip) && !recordingBusy() && Boolean(student || previewMode));
   if (!writing) return;
 
   let message = "";
@@ -604,8 +644,9 @@ form.addEventListener("submit", event => {
   }
   const answer = draft.value;
   state.draft = answer;
-  writingSaveError = !save({...state, writing:answer});
-  if (!writingSaveError) state.writing = answer;
+  const completedAt = state.clip ? new Date().toISOString() : null;
+  writingSaveError = !save({...state, writing:answer, completedAt});
+  if (!writingSaveError) Object.assign(state, { writing:answer, completedAt });
   renderWriting();
   renderProgress();
   if (!finishWriting.hidden) finishWriting.focus({preventScroll:true});
@@ -677,6 +718,7 @@ recordButton.addEventListener("click", async () => {
     if (version !== recordingRequest) return;
     if (clip) {
       state.clip = clip;
+      if (settled("writing")) state.completedAt = new Date().toISOString();
       const saved = save();
       await loadClip(clip);
       if (!saved) recordStatus.textContent = "已录音。此浏览器未保存录音入口，可先回听。";

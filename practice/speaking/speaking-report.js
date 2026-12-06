@@ -12,9 +12,9 @@ window.UnlockSpeakingReport = (() => {
     return value;
   }
 
-  function prepare({ student, assignment, lesson, bank, attempt }) {
+  function prepare({ student, assignment, lesson, bank, attempt, evidence }) {
     const files = [];
-    const materials = [];
+    const materials = evidence ? [evidence] : [];
     function includeClip(clip, label) {
       if (!clip) return null;
       const path = "录音/" + label + "." + extension(clip);
@@ -26,7 +26,8 @@ window.UnlockSpeakingReport = (() => {
       const clip = attempt.clips[number];
       return {
         id: assignment.id + "/Q" + number,
-        number, kind, prompt, type: "open", singleSubmission: true, materialIds: [],
+        number, kind, prompt, type: "open", singleSubmission: true,
+        materialIds: evidence && (number === 15 || number >= 6 && number <= 10) ? [evidence.id] : [],
         textRole: number >= 11 && number <= 14 ? "speakingNotes" : "answer",
         first: null, answerKey: null, selfCheck: null,
         final: { value: text || null, text, result: "ungraded", recording: includeClip(clip, "第 " + number + " 题提交录音") },

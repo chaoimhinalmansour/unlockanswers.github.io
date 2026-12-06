@@ -6,6 +6,7 @@
   const { clipTime, isSpeaking, requiresRecording = isSpeaking } = window.UnlockRecordings;
 
   const styles = [
+    ":root{--unlock-white:#fff;--unlock-blue:#0569b9;--unlock-shell:#fff;--unlock-line:#000;--unlock-ink:#000;--unlock-secondary:#000;--unlock-float-shadow:0 6px 22px rgb(17 17 17 / 10%)}",
     "html{color-scheme:light;background:var(--unlock-shell)}",
     "*{box-sizing:border-box}",
     "body{margin:0;color:var(--unlock-ink);font:10.5pt/1.5 Arial,'PingFang SC','Microsoft YaHei',sans-serif}",
@@ -18,7 +19,7 @@
     ".meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 14px;margin:0 0 8px 0}",
     ".meta div{min-width:0;border-bottom:1px solid var(--unlock-line);padding-bottom:5px}",
     "dt{font-size:9pt;color:var(--unlock-secondary)}dd{margin:0;font-weight:bold;overflow-wrap:anywhere}",
-    ".summary{margin:0 0 12px;padding:7px 9px;background:var(--unlock-shell);color:var(--unlock-secondary)}",
+    ".summary{margin:0 0 12px;padding:7px 9px;background:var(--unlock-shell);color:var(--unlock-secondary)}.summary:empty{display:none}",
     ".paper-section{margin-top:16px}.paper-section h2{border-bottom:1px solid var(--unlock-line);padding-bottom:4px;margin-bottom:7px}",
     ".record{border:1px solid var(--unlock-line);border-radius:4px;margin-bottom:6px;padding:7px 9px}",
     ".record.objective,.record.short-open{break-inside:avoid}.record.open{border-left:2px solid var(--unlock-blue)}",
@@ -52,16 +53,6 @@
     "@media print{html,body{background:var(--unlock-white)}.tools,audio,.clip a,.material-file{display:none}.paper{width:auto;max-width:none;min-height:0;padding:0;margin:0;box-shadow:none}.report-head,.meta,.summary{break-inside:avoid}.paper-section h2{break-after:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}"
   ].join("\n");
 
-  function reportStyles() {
-    const theme = getComputedStyle(document.documentElement);
-    const names = ["white", "blue", "shell", "line", "ink", "secondary", "float-shadow"];
-    const declarations = names.map(name => {
-      const property = "--unlock-" + name;
-      return property + ":" + theme.getPropertyValue(property).trim();
-    }).join(";");
-    return ":root{" + declarations + "}\n" + styles;
-  }
-
   const dateFormat = new Intl.DateTimeFormat("zh-CN", {
     timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit",
     day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
@@ -94,7 +85,7 @@
 
   function makeDocument({
     student, title, worksheet = {}, sections, attempt, dictationItems = [],
-    tracks = {}, groupAudio, homeworkVocabulary, bundled = false
+    tracks = {}, groupAudio, homeworkVocabulary, bundled = false, showTotals = true
   }) {
     const { first, second, wordDictation, selfCheckedAt, completedAt } = attempt;
     const words = window.UnlockWordDictation;
@@ -135,7 +126,7 @@
           const extension = recordingExtensions[clip.mime?.split(";")[0].toLowerCase()];
           if (!extension) throw new Error(label + "的文件格式无法识别。");
           entry.path = "录音/" + label + "." + extension;
-          files.push({ path: entry.path, label, size: entry.size, recordingId: clip.id });
+          files.push({ path: entry.path, label, size: entry.size, recordingId: clip.id, blob: clip.blob });
         }
         recordings.set(clip.id, entry);
       }
@@ -181,6 +172,7 @@
 
     const groups = sections.map(section => ({
       name: section.name,
+      ...(section.note ? { note: section.note } : {}),
       questions: section.questions.map(question => {
         const { id, number } = question;
         const item = wordsById.get(id);
@@ -204,8 +196,9 @@
           const label = question.wordCard ? "词卡 " + question.prompt : "第 " + number + " 题";
           throw new Error(label + "缺少" + stage + "录音。请在原作答浏览器中重试。");
         }
-        const firstResponse = response(question, first, studentRecording(original, question, "首次"));
-        const finalResponse = response(question, second, studentRecording(revised, question, selfCheckedAt ? "主动重录" : "二次"));
+        const firstResponse = question.singleSubmission ? null : response(question, first, studentRecording(original, question, "首次"));
+        const finalStage = question.singleSubmission ? "提交" : selfCheckedAt ? "主动重录" : "二次";
+        const finalResponse = response(question, second, studentRecording(revised, question, finalStage));
         const fields = ["instruction", "notes", "options", "pick", "bank", "summary",
           "responsePrefix", "fixedStart", "orderedSentences", "matchCase", "vocabulary"];
         const context = Object.fromEntries(fields.filter(field => question[field] !== undefined)
@@ -224,6 +217,7 @@
         const reference = correctedKeys ? { ...question, keys: correctedKeys } : question;
         return {
           id, number, type: question.type, kind: question.kind, prompt: question.prompt, ...context, materialIds,
+          ...(question.singleSubmission ? { singleSubmission: true } : {}),
           textRole: question.wordCard ? "wordCardReading" : speaking && open ? "speakingNotes" : "answer",
           ...(examples.length ? { referenceExamples: examples } : {}),
           answerKey: open ? null : { accepted: reference.keys, text: displayKeys(reference) },
@@ -250,7 +244,7 @@
       student: { name: student.name, level: student.level, adminClass: student.adminClass },
       submission: { firstAt: first?.time ?? null, finalAt: second?.time ?? null,
         completedAt: completedAt ?? second?.time ?? null, selfCheckedAt: selfCheckedAt ?? null },
-      totals: first && second ? summary(sections.flatMap(section => section.questions), attempt) : null,
+      totals: showTotals && first && second ? summary(sections.flatMap(section => section.questions), attempt) : null,
       dictationSummary: wordItems.length ? words.summary(wordItems, wordDictation) : "",
       ...(vocabulary ? { homeworkVocabulary: vocabulary } : {}),
       sections: groups,
@@ -323,11 +317,13 @@
     const reused = Boolean(firstClip && firstClip.id === secondClip?.id);
     const notes = question.textRole === "speakingNotes";
     if (question.singleSubmission) {
-      return '<article class="record open short-open" data-question="' + esc(question.id) +
+      const style = open ? (after.length < 650 && after.split("\n").length < 9 ? "open short-open" : "open") : "objective";
+      const correct = open ? "" : answerCell("正确答案", question.answerKey?.text);
+      return '<article class="record ' + style + '" data-question="' + esc(question.id) +
         '"><header><h3>第 ' + question.number + " 题 " + esc(question.kind) +
         '</h3><p class="prompt">' + esc(question.prompt) + '</p></header>' + questionDetails(question) + links +
-        '<div class="answers">' + answerCell("提交的作答", after, "", false,
-          recordingPlayer(secondClip, question, "提交"), notes) + "</div></article>";
+        '<div class="answers">' + answerCell("提交的作答", after, open ? "" : labelFor(secondResult), false,
+          recordingPlayer(secondClip, question, "提交"), notes) + correct + "</div></article>";
     }
 
     const firstCell = answerCell("首次作答", before, open ? "" : labelFor(firstResult),
@@ -365,7 +361,7 @@
     if (item.kind === "passage") {
       content = item.passages.map(passage => '<p lang="' + (passage.bold ? "en-GB" : "en") +
         '"><strong>' + esc(passage.label) + '</strong> ' +
-        window.UnlockReadingBeta.renderText(passage) + '</p>').join("");
+        (window.UnlockReadingBeta?.renderText(passage) ?? esc(passage.text)) + '</p>').join("");
     } else if (item.kind === "image") {
       content = '<img src="' + path + '" alt="' + esc(item.label) + '">';
     } else {
@@ -426,6 +422,7 @@
     const lookup = new Map(materials.map(item => [item.id, item]));
     const groups = sections.map(section =>
       '<section class="paper-section"><h2>' + esc(section.name) + "</h2>" +
+      (section.note ? "<p>" + esc(section.note) + "</p>" : "") +
       section.questions.map(q => record(q, lookup)).join("") + "</section>").join("");
     const sources = materials.length ? '<section class="paper-section"><h2>题目资料</h2>' +
       materials.map(renderMaterial).join("") + "</section>" : "";
@@ -435,7 +432,7 @@
 
     return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-      "<title>" + esc(title + " 作答单 " + student.name) + "</title><style>" + reportStyles() +
+      "<title>" + esc(title + " 作答单 " + student.name) + "</title><style>" + styles +
       '</style></head><body><div class="tools"><div>' +
       (hasAudio ? "在本页可回听录音。请将本页与录音文件一同保留。"
         : "在打印窗口可选择「另存为 PDF」。") + '</div>' +
@@ -454,5 +451,5 @@
     return makeDocument({ ...options, bundled: true });
   }
 
-  window.UnlockReport = { html, summary, prepare, render };
+  window.UnlockReport = { html, summary, prepare, render, stylesheet: styles };
 })();

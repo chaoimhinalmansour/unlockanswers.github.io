@@ -129,7 +129,7 @@
     };
   }
 
-  function report(student, unit, selection, bank, saved, mediaRoot) {
+  function answerRecords(bank, saved, mediaRoot = null) {
     const first = { time: saved.startedAt, answers: {}, results: {} };
     const second = { time: saved.completedAt, answers: {}, results: {} };
     const tracks = {};
@@ -138,7 +138,7 @@
       questions: bank.cards.map((card, index) => {
         const key = id + ":" + card.id;
         const attempts = attemptsFor(saved, id, card);
-        const item = { id: key, number: index + 1, kind: zh, prompt: card.spoken, audio: [card.id] };
+        const item = { id: key, number: index + 1, kind: zh, prompt: card.spoken };
         if (id === "cards" || id === "meaning") {
           item.type = "choice";
           const options = id === "cards" ? card.study.meaningOptions : card.meaning.options;
@@ -157,8 +157,12 @@
         } else {
           Object.assign(item, spelling.question(card));
         }
-        if (id !== "spelling") item.picture = mediaRoot + card.picture;
-        tracks[card.id] = { file: mediaRoot + card.wordAudio, label: card.spoken + " 单词音频" };
+        if (mediaRoot !== null) {
+          item.audio = [card.id];
+          if (id !== "spelling") item.picture = mediaRoot + card.picture;
+          tracks[card.id] = { file: mediaRoot + card.wordAudio, label: card.spoken + " 单词音频" };
+        }
+        if (id === "cards") item.notes = [card.study.definitionEn, card.example].filter(Boolean);
         const format = value => id === "meaning" || id === "cards" ? item.options[value][0]
           : id === "syllables" ? value.map(n => item.options[n][0]) : value;
         const record = (capture, answer) => {
@@ -172,6 +176,23 @@
         return item;
       })
     }));
+    return { sections, tracks, first, second };
+  }
+
+  async function completedAnswers(selection, signal) {
+    const saved = read(selection.key);
+    if (saved?.view !== "complete" || !library.entry(selection.id, saved.revision)) return null;
+    const bank = await library.load(selection.id, signal, saved.revision);
+    const answers = answerRecords(bank, saved);
+    if (resultRounds(saved).some(stage => stage.id === wordMatch.title.id)) {
+      answers.sections.splice(1, 0, { name: wordMatch.title.zh, questions: [],
+        note: "已配对 " + wordMatch.count(bank.cards, saved.pairing) + " / " + bank.cards.length + " 个单词。" });
+    }
+    return answers;
+  }
+
+  function report(student, unit, selection, bank, saved, mediaRoot) {
+    const { sections, tracks, first, second } = answerRecords(bank, saved, mediaRoot);
     const course = lessonLabel(unit.track, selection.week, unit.lesson);
     const title = "Book " + unit.book + " Unit " + String(unit.number).padStart(2, "0") +
       " " + unit.track + " " + course.english + " 课前词汇学练";
@@ -630,6 +651,6 @@
     };
   }
 
-  window.UnlockPreclassVocabulary = { assignment, lessonLabel, read, reset, isProgressKey, mount };
+  window.UnlockPreclassVocabulary = { assignment, lessonLabel, read, reset, isProgressKey, mount, completedAnswers };
 })();
 

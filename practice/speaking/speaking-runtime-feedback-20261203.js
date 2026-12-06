@@ -601,8 +601,11 @@ function renderDownloads() {
   }
   const snapshot = attempt;
   const identity = developerState ? { ...student, name: "Developer Preview" } : student;
-  packageDownload.show(root, snapshot.completedAt, () =>
-    window.UnlockSpeakingReport.prepare({ student: identity, assignment, lesson, bank: vocabularyBank, attempt: snapshot }));
+  packageDownload.show(root, snapshot.completedAt, () => {
+    const evidence = window.UnlockSpeakingEvidence.transcript(data, episodeCues, replayStart);
+    return window.UnlockSpeakingReport.prepare({ student: identity, assignment, lesson,
+      bank: vocabularyBank, attempt: snapshot, evidence });
+  });
 }
 
 function syncAttempt(podcastChanged = false) {

@@ -1,0 +1,187 @@
+
+html:has(#practice-surface.in-worksheet) { overflow: auto; overscroll-behavior: auto; }
+#practice-surface.in-worksheet.review-surface {
+  height: auto; min-height: 100dvh; overflow: visible; grid-template-rows: auto minmax(min-content, 1fr) auto;
+}
+.review-surface #practice-docks { position: static; }
+.review-surface .dock-contents { padding-block: 6px; }
+.review-surface .identity-info span:empty { display: none; }
+.review-surface .masthead .preview-label .ui-en { font-weight: 650; }
+.review-surface .assignment-header .assignment-status .review-identity { margin-inline-end: 8px; }
+.review-surface .review-identity .ui-en { font-weight: 650; }
+.review-surface .review-identity .ui-zh { font-size: .72rem; }
+.review-surface .rail-tools .objective-count { font-variant-numeric: tabular-nums; }
+.review-surface .question-rail.compact-question-rail { box-shadow: none; }
+.review-surface .question-chips button:not([aria-current="step"]) { border-color: transparent; }
+.review-surface .question-chips button:not([aria-current="step"]):hover { border-color: var(--accent); }
+.review-surface .workspace.with-material.review-p1 {
+  grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr);
+}
+.review-workspace .workspace-source { padding: 0 4px 0 0; }
+.review-workspace .material-header {
+  display: flex; align-items: start; justify-content: space-between; gap: 10px; margin-bottom: 8px;
+}
+.review-workspace .material-header .ui-nav { min-height: 0; }
+.review-workspace .material-title { font-size: .9rem; font-weight: 650; }
+.review-workspace .material-body {
+  min-width: 0; font-size: .875rem; line-height: 1.56; overflow-wrap: anywhere;
+}
+.review-workspace .material-body p + p { margin-top: .65rem; }
+.review-workspace .material-image { margin: 0 0 7px; }
+.review-workspace .material-image img {
+  display: block; max-width: 100%; width: 100%; height: auto; max-height: 350px; object-fit: contain;
+  object-position: top left; border-radius: 8px;
+}
+.review-workspace .material-image figcaption { font-size: .8125rem; margin-top: 8px; }
+.review-workspace .review-card { overflow: visible; padding: 12px 15px 14px; }
+.review-workspace .review-card .question-meta { margin-bottom: 8px; }
+.review-workspace .question-meta .question-status { text-align: end; font-weight: 650; font-size: .8125rem; }
+.review-workspace .review-columns {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(235px, 24%); gap: 16px; align-items: start; flex: 1 1 auto;
+}
+.review-workspace.with-material .review-columns { grid-template-columns: minmax(0, 1fr) minmax(210px, 34%); gap: 14px; }
+.review-workspace .review-answer { min-width: 0; padding-inline: 2px; }
+.review-workspace .review-form-pane { align-self: stretch; min-width: 0; border-inline-start: 1px solid var(--line); padding-inline-start: 14px; }
+.review-workspace .review-form-pane h3 { font-size: .985rem; font-weight: 650; margin: 0 0 .6rem; }
+.review-workspace .review-form-pane h3 .ui-zh { font-size: .75rem; }
+.review-workspace .review-question-title { margin: 0; }
+.review-workspace .q-prompt.long-prompt { font-size: 1.05rem !important; white-space: pre-line; }
+.review-workspace .q-prompt.reading-prompt { font-size: 1.15rem !important; line-height: 1.43 !important; }
+.review-workspace .review-answer .question-instruction { margin-top: 4px; }
+.review-workspace .extra-note { margin-top: 5px; font-size: .875rem; }
+.review-workspace .recipient { font-size: .98rem; font-weight: 600; margin-bottom: 3px; }
+.review-workspace .student-response { margin-top: 10px; min-width: 0; }
+.review-workspace .student-response .response-label { margin-bottom: 4px; font-size: .875rem; font-weight: 650; }
+.review-workspace .response-versions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 5px; }
+.review-workspace .response-versions .ui-nav {
+  min-block-size: 29px; font-size: .81rem; padding: 2px 0;
+}
+.review-workspace .response-versions button[aria-pressed=true] {
+  color: var(--accent); box-shadow: inset 0 -2px var(--accent);
+}
+.review-workspace .response-text {
+  min-block-size: 122px; border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px;
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: .98rem; line-height: 1.5;
+}
+.review-workspace .response-text mark {
+  background: var(--tint); color: var(--ink); border-bottom: 2px solid var(--accent);
+}
+.review-workspace .review-word { margin-block: 0 4px; font-size: clamp(1.75rem, 3.4vw, 2.45rem); line-height: 1.2; }
+.review-workspace .review-example { font-size: 1rem; }
+.review-workspace .recordings {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 13px;
+}
+.review-workspace .student-clip {
+  border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; min-width: 0;
+}
+.review-workspace .student-clip .clip-label { font-size: .835rem; font-weight: 650; margin-bottom: 5px; }
+.review-workspace .audio-controls { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.review-workspace .audio-controls .ui-action { --student-action-width: 4.65rem; min-block-size: 37px; }
+.review-workspace .audio-controls input { min-width: 25px; flex: 1 1 100%; }
+.review-workspace .clip-time { white-space: nowrap; font-size: .75rem; font-variant-numeric: tabular-nums; }
+.review-workspace .student-clip .time-action { margin-top: 4px; min-height: 0; color: var(--accent); }
+.review-workspace .field-label { font-size: .82rem; margin-bottom: 7px; }
+.review-workspace .field-label .ui-zh { font-size: .72rem; }
+.review-workspace .field-label .text-input { margin-top: 3px; min-height: 36px; padding: 5px 7px; font-weight: 400; }
+.review-workspace .field-label textarea { margin-top: 3px; min-height: 88px; height: 94px; padding: 7px 8px; font-weight: 400; }
+.review-workspace .review-notes { font-size: .8125rem; margin: 8px 0 0; overflow-wrap: anywhere; }
+.review-workspace .review-notes > h3 { margin: 0 0 3px; font-size: .83rem; }
+.review-workspace .review-notes q { display: block; margin-bottom: 2px; }
+.review-workspace .review-notes ul { margin: 0; padding-inline-start: 17px; }
+.review-workspace .inline-annotation { border-left: 2px solid var(--accent); padding-inline-start: 8px; }
+.review-workspace .outline-box { margin-top: 8px; font-size: .83rem; }
+.review-workspace .outline-list {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px 12px; padding: 0; margin: 4px 0;
+  list-style: none;
+}
+.review-workspace .outline-list li { display: flex; align-items: start; gap: 7px; padding: 3px 0; }
+.review-workspace .outline-list b { white-space: nowrap; }
+.review-workspace .outline-hint { font-size: .82rem; margin: 0 0 8px; }
+.review-workspace .review-note-link { color: var(--accent); }
+.review-footer .footer-status { font-size: .795rem; margin-inline-start: auto; min-width: 0; }
+.review-footer #practice-operations > .step-actions .ui-action { margin: 0; }
+#practice-surface.in-worksheet .review-footer #practice-operations .save-review { --student-action-width: 10.75rem; }
+#practice-surface .teacher-directory { margin-block-start: 8px; gap: 12px; }
+.teacher-directory .import-toolbar {
+  display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; margin-block: 3px 6px;
+}
+.teacher-directory .import-count { font-size: .83rem; }
+.teacher-directory .submission-list { display: grid; gap: 6px; }
+.teacher-directory .assignment-button {
+  border-color: var(--line); border-radius: 8px; padding: 8px 13px; display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, auto) auto; gap: 12px; align-items: center;
+}
+.teacher-directory .assignment-button .submission-context { display: grid; }
+.teacher-directory .assignment-button .submission-context small { font-size: .78rem; }
+.teacher-directory .assignment-button .open-link { color: var(--accent); font-size: .82rem; }
+.review-source-dialog { max-width: calc(100vw - 30px); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.review-source-dialog img { display: block; max-width: min(1000px, 82vw); max-height: 78vh; object-fit: contain; margin: 8px 0 0; }
+@media (max-width: 900px) {
+  .review-workspace.with-material .review-columns { grid-template-columns: minmax(0, 1fr); }
+  .review-workspace.with-material .review-form-pane { border-inline-start: 0; border-block-start: 1px solid var(--line); padding: 10px 0 0; }
+}
+@media (max-width: 670px) {
+  .review-surface .review-workspace.with-material, .review-surface .review-workspace.with-material.review-p1 {
+    grid-template: "rail" auto "material" auto "question" minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .review-workspace .review-columns, .review-workspace .outline-list, .review-workspace .recordings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-workspace .review-form-pane { border-inline-start: 0; border-block-start: 1px solid var(--line); padding: 10px 0 0; }
+  .review-surface .assignment-header .assignment-status .review-identity { margin-inline-end: 0; }
+  .review-surface .review-footer #practice-operations { flex-wrap: wrap !important; }
+  .review-surface .review-footer .step-actions, .review-surface .review-footer .footer-status { margin-inline: 0; }
+  .review-surface .review-footer #practice-operations > .ui-primary { margin-inline-start: 0; }
+  .review-surface .review-footer #practice-operations .step-actions .ui-action { --student-action-width: 6rem; }
+  .review-workspace .material-image img { max-height: 230px; }
+  .teacher-directory .assignment-button { grid-template-columns: minmax(0, 1fr) auto; }
+  .teacher-directory .assignment-button .open-link { display: none; }
+}
+
+
+.review-surface #practice-docks[hidden] { display: none; }
+.review-surface .question-chips { min-width: 0; }
+.review-surface .question-rail { min-width: 0; }
+.review-workspace .source-section + .source-section { margin-top: 14px; }
+.review-workspace .source-title { font-weight: 650; overflow-wrap: anywhere; }
+.review-workspace .source-full { margin-top: .7rem; }
+.review-workspace .source-full summary { color: var(--accent); cursor: pointer; }
+.review-workspace .full-passage { max-height: 44vh; overflow-y: auto; padding: 6px 8px 4px 0; }
+.review-workspace .text-note-action { margin-top: 4px; }
+.review-workspace .text-selection-help { margin: 4px 0 0; font-size: .8rem; }
+.review-workspace .inline-annotation { list-style: none; padding: 4px 7px; margin: 5px 0; }
+.review-workspace .review-notes ul { padding: 0; }
+.review-workspace .inline-annotation button { min-height: 24px; }
+.review-workspace .assignment-identity, .review-surface .assignment-title { min-width: 0; }
+.review-workspace .review-question-title, .review-workspace .question-instruction, .note-anchor { overflow-wrap: anywhere; }
+.review-workspace .extra-note, .review-workspace .outline-list span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-surface .import-error { color: #9f2525; }
+.teacher-directory .import-receipts { margin: 0 0 8px; padding: 0; list-style: none; font-size: .85rem; }
+.teacher-directory .import-receipts li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-block: 3px; }
+.teacher-directory .import-receipts strong, .teacher-directory .submission-context strong { overflow-wrap: anywhere; }
+.review-summary { max-width: min(780px, 100%); margin-inline: auto; padding-inline: 12px; }
+.review-summary .field-label, #note-editor .field-label { display: grid; gap: 6px; }
+.review-summary textarea, #note-editor textarea {
+  min-height: 7rem; width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: 8px;
+  font: inherit; padding: 8px;
+}
+.review-summary .summary-actions, #note-editor .note-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.review-summary .missing-attachments { margin-bottom: 8px; }
+.review-sheet { min-height: 70vh; }
+.review-sheet iframe { width: 100%; min-height: 68vh; border: 1px solid var(--line); border-radius: 8px; }
+#note-editor { width: min(460px, calc(100vw - 30px)); }
+#note-editor .note-anchor { white-space: pre-wrap; padding-block: 6px 10px; }
+#note-editor .note-status { color: #9f2525; }
+@media (max-width: 670px) {
+  .review-surface .assignment-header .assignment-title h1 { overflow-wrap: anywhere; }
+  .review-surface .review-footer .footer-status { flex-basis: 100%; }
+  .review-surface .question-chips { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; }
+  .review-surface .question-chips .question-chip { flex-shrink: 0; }
+}
+
+@media (max-width: 510px) {
+  #practice-surface.review-surface .masthead-inner { flex-wrap: wrap; gap: 4px 8px; padding: 6px 16px; }
+  #practice-surface.review-surface .header-actions { margin-inline-start: auto; justify-content: flex-end; gap: 5px 10px; }
+  #practice-surface.review-surface .masthead .brandline { white-space: normal; }
+}
+

@@ -13,6 +13,7 @@
   const counter = byId("spelling-count");
   const previous = byId("previous-word");
   const next = byId("next-word");
+  const answerSheet = window.UnlockWorkPackage.downloadControl("button");
   const listen = byId("word-play");
   const navigation = byId("spelling-navigation");
   const host = byId("spelling-answer");
@@ -114,6 +115,7 @@
   }
 
   function clearWord() {
+    answerSheet.clear();
     unmount?.();
     unmount = undefined;
     host.replaceChildren();
@@ -125,6 +127,32 @@
     schedule.textContent = "";
     counter.textContent = "";
     listen.disabled = previous.disabled = next.disabled = true;
+  }
+
+  function updateAnswerSheet(point) {
+    const items = Array.from({ length: point.length }, (_, index) => recordAt(progress, point.start + index).attempts);
+    if (!items.every(graded)) { answerSheet.clear(); return; }
+    const worksheet = { id: active.code, revision: banks[active.code].revision, code: "MORNING_SPELLING",
+      round: point.round, group: point.group };
+    const title = "早读拼写 " + active.name + " 第 " + point.round + " 轮 第 " + point.group + " 组";
+    const student = previewScope() ? { ...learner.student, name: "Developer Preview" } : learner.student;
+    const words = items.map((_, index) => wordAt(point.start + index).word);
+    answerSheet.show(byId("spelling-answer-sheet"), active.key + "/" + point.start, () => {
+      const first = { answers: {}, results: {} };
+      const completedAt = items.at(-1).at(-1).time;
+      const second = { time: completedAt, answers: {}, results: {} };
+      const questions = items.map((attempts, index) => {
+        const number = index + 1;
+        const id = active.code + "/" + (point.start + index + 1);
+        for (const [round, answer] of [[first, attempts[0]], [second, attempts.at(-1)]]) {
+          round.answers[id] = answer.value;
+          round.results[id] = answer.correct ? "correct" : "incorrect";
+        }
+        return { id, number, kind: "听音拼写", type: "text", prompt: words[index], keys: [words[index]] };
+      });
+      return window.UnlockReport.prepare({ student, title, worksheet, sections: [{ name: "单词拼写", questions }],
+        attempt: { first, second, completedAt } });
+    });
   }
 
   function render(focus = false) {
@@ -149,6 +177,7 @@
     let message = done && !response ? "该词已练习。" : "";
     if (done && lastWord) message = lastGroup ? "本轮练习已完成。" : "本组 " + point.length + " 个词已练完。";
     status.textContent = message;
+    updateAnswerSheet(point);
     status.classList.toggle("vocab-a11y", done && !lastWord);
     next.innerHTML = !done || !lastWord ? label("Next Word", "下一词") :
       lastGroup ? label("Start Next Round", "开始下一轮") : label("Next Task", "下一组");
@@ -184,7 +213,7 @@
     const correct = component.correct(card, value);
     const retry = !record.attempts.length && !correct;
     const accepted = saveRecord({
-      attempts: [...record.attempts, { value, correct }], draft: "",
+      attempts: [...record.attempts, { value, correct, time: new Date().toISOString() }], draft: "",
       hintUntil: retry ? component.hintDeadline() : 0
     });
     if (!accepted) return;

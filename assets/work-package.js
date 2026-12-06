@@ -2,13 +2,15 @@
 
 (function () {
   const { Zip, ZipDeflate, ZipPassThrough, strToU8 } = window.fflate;
-  const root = new URL("../", location.href);
+  const root = new URL("../", document.currentScript.src);
   const chunkSize = 256 * 1024;
 
   async function loadFile(file, signal) {
     try {
       let blob;
-      if (file.recordingId) {
+      if (file.blob instanceof Blob) {
+        blob = file.blob;
+      } else if (file.recordingId) {
         blob = await window.UnlockRecordings.read(file.recordingId);
       } else {
         const url = new URL(file.source, root);
@@ -27,7 +29,7 @@
     }
   }
 
-  async function archive({ data, files }, onProgress, signal) {
+  async function zipFiles(documents, files, onProgress = () => {}, signal = new AbortController().signal) {
     const chunks = [];
     let zipError = null;
     const zip = new Zip((error, chunk) => {
@@ -35,10 +37,7 @@
       else if (chunk.length) chunks.push(chunk);
     });
 
-    for (const [filename, text] of [
-      ["作答单.html", window.UnlockReport.render(data)],
-      ["作答数据.json", JSON.stringify(data, null, 2)]
-    ]) {
+    for (const [filename, text] of documents) {
       const entry = new ZipDeflate(filename, { level: 6 });
       zip.add(entry);
       entry.push(strToU8(text), true);
@@ -65,6 +64,23 @@
     return new Blob(chunks, { type: "application/zip" });
   }
 
+  async function archive(plan, onProgress, signal) {
+    const session = window.UnlockSession;
+    const active = session?.current();
+    const learner = session?.student(active);
+    const student = learner?.name === plan.data.student.name
+      ? { ...plan.data.student, id: active.student } : plan.data.student;
+    const data = { ...plan.data, student };
+    const bytes = new TextEncoder().encode(JSON.stringify(data));
+    const checksum = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const packageId = Array.from(checksum, byte => byte.toString(16).padStart(2, "0")).join("");
+    data.submission = { ...data.submission, packageId };
+    return zipFiles([
+      ["作答单.html", window.UnlockReport.render(data)],
+      ["作答数据.json", JSON.stringify(data, null, 2)]
+    ], plan.files, onProgress, signal);
+  }
+
   function filename(data) {
     const label = (data.worksheet.title + " " + data.student.name + " 作答单")
       .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").trim();
@@ -89,7 +105,7 @@
       const action = document.createElement(ready ? "a" : "button");
       action.className = className;
       action.dataset.packageDownload = "";
-      const chinese = current.error ? "重试下载 ZIP" : "下载作业 ZIP";
+      const chinese = current.error ? "重试下载 ZIP" : "下载作答单 ZIP";
       if (ui) {
         action.classList.add("ui-action", "ui-primary");
         ui.setLabel(action, current.error ? "Retry Download" : "Download ZIP", chinese);
@@ -123,7 +139,7 @@
       job.english = "Preparing your work";
       render();
       try {
-        const plan = job.prepare();
+        const plan = await job.prepare(job.controller.signal);
         const blob = await archive(plan, (count, total) => {
           if (current !== job) return;
           job.message = "正在打包附件 " + count + " / " + total;
@@ -135,8 +151,8 @@
         if (current !== job) return;
         job.filename = filename(plan.data);
         job.url = URL.createObjectURL(blob);
-        job.message = "请完整解压后打开作答单";
-        job.english = "Extract the ZIP before opening the answer sheet.";
+        job.message = "请将下载的 ZIP 发给老师。";
+        job.english = "Send the downloaded ZIP to your teacher.";
         render().click();
       } catch (error) {
         if (current !== job) return;
@@ -160,5 +176,5 @@
     return { show, clear };
   }
 
-  window.UnlockWorkPackage = { downloadControl };
+  window.UnlockWorkPackage = { downloadControl, zipFiles };
 })();

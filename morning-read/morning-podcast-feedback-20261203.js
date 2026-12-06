@@ -28,6 +28,7 @@
   const feedbackTone = new Audio();
   const wordPattern = /[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?(?:[a-zA-Z]+|%)?|[A-Za-z]+(?:[-’'][A-Za-z]+)*(?:\.[A-Za-z]+)*/g;
   const voiceClips = new Map();
+  const answerSheet = window.UnlockWorkPackage.downloadControl("button");
   const viewKey = "unlock-morning-real-podcast-view-v1";
   const phases = ["first", "ready", "second", "done"];
   let episode, state, capture, clipUrl, playbackClip, modelPart;
@@ -505,6 +506,33 @@
     return readingMaterial().readings[index];
   }
 
+  function updateAnswerSheet() {
+    const saved = episode.readings.map((_, index) => voiceClips.get(clipKey(index)));
+    const ready = readBriefSeen && !readingBusy() && saved.length &&
+      saved.every((clip, index) => clip?.blob?.size && !pendingDraft(index));
+    if (!ready) { answerSheet.clear(); return; }
+
+    const worksheet = { id: episode.id, code: "MORNING_READ_ALOUD", round };
+    const title = "早读朗读 " + episode.title + " 第 " + round + " 轮";
+    const student = previewScope ? { ...learner.student, name: "Developer Preview" } : learner.student;
+    const completedAt = saved.map(clip => clip.savedAt).filter(Boolean).sort().at(-1);
+    const prefix = worksheet.id + "/" + round + "/Q";
+    answerSheet.show(byId("reading-answer-sheet"), JSON.stringify([episodeRun(), saved.map(clip => clip.draftToken)]), () => {
+      const recordings = {};
+      const questions = saved.map((clip, index) => {
+        const number = index + 1;
+        const id = prefix + number;
+        const passage = readingPassage(index);
+        recordings[id] = { id: clip.id, mime: clip.blob.type, durationMs: Math.round(clip.seconds * 1000),
+          size: clip.blob.size, blob: clip.blob };
+        return { id, number, type: "open", kind: "朗读", prompt: passage.text,
+          instruction: passage.title, singleSubmission: true };
+      });
+      return window.UnlockReport.prepare({ student, title, worksheet, sections: [{ name: "朗读", questions }],
+        attempt: { completedAt, second: { time: completedAt, answers: {}, results: {}, recordings } } });
+    });
+  }
+
   function paintReadingNavigation() {
     const isBrief = !readBriefSeen;
     byId("reading").dataset.panel = isBrief ? "briefing" : "questions";
@@ -515,6 +543,7 @@
     byId("reading-brief-dock").hidden = !isBrief;
     byId("reading-dock").hidden = isBrief;
     const done = episode.readings.filter((_, index) => recorded(index)).length;
+    updateAnswerSheet();
     setAssignment("Answered", "已作答", done, episode.readings.length);
     byId("questions").replaceChildren(...episode.readings.map((_, index) => {
       const item = button(String(index + 1));
@@ -869,7 +898,7 @@
     stopModel();
     recordedAudio.pause();
     updateRecordingControls();
-    const persisted = await keepRecording({ ...draft, id: clipKey() });
+    const persisted = await keepRecording({ ...draft, id: clipKey(), savedAt: new Date().toISOString() });
     savingReading = false;
     renderQuestion();
     paintPlayer();
@@ -895,6 +924,7 @@
   }
 
   function selectStage(next) {
+    if (next !== "reading") answerSheet.clear();
     if (readingBusy() || next === stage || (next === "reading" && state?.phase !== "done")) return;
     const previous = stage;
     if (previous === "podcast") {

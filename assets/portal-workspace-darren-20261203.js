@@ -29,6 +29,7 @@
       { ...writing, english: "Writing Review", description: "Read annotated drafts and feedback.", text: "查看原文批注和讲评。" }
     ],
     teacher: [
+      { title: "作业批改", text: "导入学生作答 ZIP，听录音、查看作答并返回反馈。", url: "practice/review.html" },
       { title: "教学与讲评", text: "按册、单元和科目查看答案与解析。", url: "practice/teaching.html" },
       { title: "课堂反馈", text: "按课次记录学生表现并导出 PDF。", url: "feedback/index.html" },
       writing,
