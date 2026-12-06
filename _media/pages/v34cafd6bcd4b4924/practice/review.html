@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>作业批改 | UNLOCK</title>
+  <link rel="stylesheet" href="../assets/theme.css">
+  <link rel="stylesheet" href="practice.css">
+  <link rel="stylesheet" href="workbench.css">
+  <link rel="stylesheet" href="one-screen.css">
+  <link rel="stylesheet" href="../assets/student-ui.css">
+  <link rel="stylesheet" href="assignment-header.css">
+  <link rel="stylesheet" href="practice-directory-20261127.css">
+  <link rel="stylesheet" href="practice-layout.css">
+  <link rel="stylesheet" href="review/review-v34cafd6bcd4b4924.css">
+  <script defer src="../assets/student-ui.js?v=20261120-student-ui"></script>
+  <script defer src="rules.js?v=20261117-5"></script>
+  <script defer src="practice-chrome.js?v=20261201-top-player"></script>
+  <script defer src="../assets/session-workspace-20261202.js?v=20261206-review1"></script>
+  <script defer src="../assets/vendor/fflate-0.8.2.min.js"></script>
+  <script defer src="../assets/podcast-openings-20261202.js"></script>
+  <script defer src="../assets/word-dictation-en-gb.js?v=20261123"></script>
+  <script defer src="../assets/word-dictation.js?v=20261127-answer-feedback"></script>
+  <script defer src="recordings.js?v=20261123-vocabulary-1"></script>
+  <script defer src="report-vocabulary-patch-20261126.js?v=20261206-review1"></script>
+  <script defer src="../assets/work-package.js?v=20261206-review1"></script>
+  <script defer src="speaking/review-evidence.js?v=20261206-review1"></script>
+  <script defer src="review/review-package-v34cafd6bcd4b4924.js"></script>
+  <script defer src="review/review-view-v34cafd6bcd4b4924.js"></script>
+  <script defer src="review/review-feedback.js?v=20261206-review1"></script>
+  <script defer src="review/review-v34cafd6bcd4b4924.js"></script>
+</head>
+<body class="student-ui student-practice">
+  <div id="practice-surface" class="review-surface in-directory">
+    <header class="masthead" data-practice-masthead></header>
+    <main id="app" class="site-main"><p role="status">正在打开作业批改</p></main>
+    <footer id="practice-docks" class="review-footer" aria-label="批改操作" hidden>
+      <div class="dock-contents"><div id="practice-operations"></div></div>
+    </footer>
+  </div>
+  <dialog id="review-source" class="review-source-dialog" aria-label="原题配图">
+    <button class="ui-nav close-source" type="button">关闭</button>
+    <img alt="原题大图">
+  </dialog>
+  <dialog id="note-editor" class="review-source-dialog" aria-labelledby="note-title">
+    <form>
+      <h2 id="note-title">教师批注</h2>
+      <p class="note-anchor"></p>
+      <label class="field-label">批注内容<textarea required rows="4"></textarea></label>
+      <p class="note-status" role="status"></p>
+      <div class="note-actions">
+        <button class="button ui-action cancel-note" type="button">取消</button>
+        <button class="button ui-action ui-primary" type="submit">保存批注</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="submission-removal" class="review-source-dialog" aria-labelledby="removal-title">
+    <form>
+      <h2 id="removal-title">删除作答</h2>
+      <p>所选作答将移出列表，可撤销这次删除。</p>
+      <ul class="removal-items"></ul>
+      <p class="removal-error" role="status"></p>
+      <div class="removal-actions">
+        <button class="button ui-action cancel-removal" type="button" autofocus>取消</button>
+        <button class="button ui-action removal-confirm" type="submit">删除</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
