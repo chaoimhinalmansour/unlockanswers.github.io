@@ -1185,7 +1185,8 @@ function wireCourseVideoRecovery(player,status) {
  let wantsPlayback=!player.paused;
  let restoreAt=null;
  let attempted=false;
- const clear=()=>clearTimeout(timer);
+ let reloading=false;
+ const clear=()=>{clearTimeout(timer);timer=undefined};
  const remember=()=>{
   if(restoreAt===null&&!player.error&&Number.isFinite(player.currentTime)) savedTime=player.currentTime;
  };
@@ -1193,21 +1194,30 @@ function wireCourseVideoRecovery(player,status) {
   clear();
   timer=setTimeout(failed,8500);
  }
- function reload() {
+ async function reload() {
+  if(reloading||!player.isConnected) return;
   clear();
-  const alternate=new URL(original,doc.baseURI);
-  alternate.searchParams.set("unlock-video-retry",String(Date.now()));
-  restoreAt=savedTime;
+  reloading=true;
+  const current=new URL(player.currentSrc||original,doc.baseURI);
+  const primary=new URL(original,doc.baseURI);
   status.textContent="正在重新加载视频。";
   status.hidden=false;
-  player.src=alternate.href;
+  const backup=current.origin===courseVideoFallbackRoot.origin&&
+   current.pathname.startsWith(courseVideoFallbackRoot.pathname) ?
+   null : await courseVideoBackup(primary,doc).catch(()=>null);
+  reloading=false;
+  if(!player.isConnected) return;
+  const source=backup||primary;
+  source.searchParams.set("unlock-video-retry",String(Date.now()));
+  restoreAt=savedTime;
+  player.src=source.href;
   player.load();
   if(wantsPlayback) player.play().catch(()=>{});
   wait();
  }
  function failed() {
   clear();
-  if(!player.isConnected) return;
+  if(!player.isConnected||reloading) return;
   if(!attempted) {
    attempted=true;
    timer=setTimeout(reload,250);
@@ -1216,9 +1226,12 @@ function wireCourseVideoRecovery(player,status) {
   status.replaceChildren("视频加载失败。", " ", retry);
   status.hidden=false;
  }
- retry.onclick=()=>{wantsPlayback=true;reload()};
+ retry.onclick=()=>{wantsPlayback=true;attempted=false;void reload()};
  for(const name of ["timeupdate","seeking"]) player.addEventListener(name,remember);
  for(const name of ["waiting","seeking"]) player.addEventListener(name,wait);
+ player.addEventListener("progress",()=>{
+  if(timer!==undefined&&!reloading&&(player.seeking||player.readyState<3)) wait();
+ });
  player.addEventListener("stalled",()=>{if(wantsPlayback||player.readyState<1||player.seeking) wait()});
  player.addEventListener("play",()=>{
   wantsPlayback=true;
@@ -1384,6 +1397,37 @@ const classroomVocabularyData = {
 
 // The source viewer resolves the printed page to its student-book PDF or the original scan.
 const coursePdfRoot=new URL("../pdf-runtime/",document.currentScript.src);
+const courseVideoFallbackRoot=new URL("../../units/_video-fallback/",document.currentScript.src);
+const courseVideoRouter=new URL("../../../media-router.js",document.currentScript.src);
+const courseReleaseVideoPath="/chaoimhinalmansour/unlockanswers.github.io/releases/download/unlock-courseware-media-20261122/";
+
+async function courseVideoBackup(source,doc) {
+ if(source.origin!=="https://github.com"||!source.pathname.startsWith(courseReleaseVideoPath)) return null;
+ const name=source.pathname.slice(courseReleaseVideoPath.length);
+ if(!/^[a-z0-9._-]+\.mp4$/i.test(name)) return null;
+ const frame=doc.defaultView;
+ const container=frame?.navigator.serviceWorker;
+ const controller=container?.controller;
+ if(!controller||new URL(controller.scriptURL).pathname!==courseVideoRouter.pathname) return null;
+ const health=new URL("ready",courseVideoFallbackRoot);
+ async function ready() {
+  try {
+   const response=await frame.fetch(health,{cache:"no-store",signal:AbortSignal.timeout(1500)});
+   return response.status===204;
+  } catch { return false; }
+ }
+ if(!await ready()) {
+  const registration=await navigator.serviceWorker.getRegistration();
+  if(!registration) return null;
+  await registration.update();
+  for(let attempt=0;attempt<3;attempt++) {
+   await new Promise(resolve=>setTimeout(resolve,250));
+   if(await ready()) return new URL(name,courseVideoFallbackRoot);
+  }
+  return null;
+ }
+ return new URL(name,courseVideoFallbackRoot);
+}
 const courseBookRoot=new URL("../../media/source-books/",document.currentScript.src);
 const courseScanRoot=new URL("../../media/source-pages/",document.currentScript.src);
 const courseArchivedContent="https://raw.githubusercontent.com/chaoimhinalmansour/unlockanswers.github.io/c735105a953f4d8574afdae6c989e097094dd043/content/";

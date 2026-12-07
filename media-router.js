@@ -9,6 +9,8 @@ const PAGES = new Set(SETTINGS.pages);
 const SHARDS = SETTINGS.shards;
 const ASSET = /\.(?:mp3|wav|m4a|ogg|opus|aac|flac|webm|mp4|mov|png|webp|jpe?g|svg|gif|avif|bmp|ico|tiff?|pdf)$/i;
 const manifestCache = new Map();
+const courseVideoFallbackPath = "courseware/units/_video-fallback/";
+const courseVideoReleaseAssets = new Map([["05b6368b8a3f6c4d2f181192-L5LS-U04.mp4",778954090],["07a7f6ad75803a976433ec92-L1LS-U01.mp4",778943091],["0b5ed67d57ce1a658a54ccc1-L4RW-U01.mp4",778926914],["0f0eb159ff8bc374082458a6-L5RW-U03.mp4",779007435],["144dac23dd2c0f1958a6f013-L4LS-U02.mp4",778964912],["18021dbb7106f6602d7e0177-L2RW-U07.mp4",778963553],["1c6ec8ebe079c0ef91431f25-L3LS-U06.mp4",778952796],["20bd536ee64b7cc11364e9bb-L1LS-U03.mp4",778947552],["2c0f7a1543ae9fe075e44671-L3RW-U08.mp4",779003728],["33131c0bed23eac805c8c034-L1LS-U07.mp4",778942112],["3334357a68123ef2de3e57be-L5LS-U01.mp4",778947871],["36866d5a1f52803022fdb4ad-L5LS-U02.mp4",778944170],["3727019cdfa086d52b4f8289-85df17d6f8841853f8b968bf866ffa66996d108181297b70151bcd5cfc2a9d86.mp4",778938951],["381742f0fbbd19a72c41371a-L4RW-U04.mp4",779009486],["382a813399ed8ee5e70c8cd0-L3RW-U01.mp4",778984132],["3918725b60495570c92d9d36-L1RW-U01.mp4",778943657],["3c3149e0d3810e1d7720fab3-L1LS-U05.mp4",778954368],["3ecd92f8bc6f7191449253ef-L4LS-U03.mp4",778950121],["40acaea546645ee09b7a3c87-L5LS-U03.mp4",778983905],["42f13412ccb470c62c3d3333-L5RW-U06.mp4",778999600],["442ce4955fdea6b9157c6ddc-L5RW-U01.mp4",779008849],["44330b080a0b7f3cdbfe8f67-L5RW-U08.mp4",778962156],["46bcc2c38ce90acfff63c5eb-L1RW-U05.mp4",778949464],["4b28a425fc70daef019cca5f-L3LS-U04.mp4",778957317],["4c3d64400f29cf01ff9b0b59-L4RW-U02.mp4",778955151],["575f4f49b1b7b1d7db82ec38-L2RW-U02.mp4",778945331],["58462ae3163f28db40188c12-L1LS-U02.mp4",778941508],["596b2e1e2dbd90f5dcef7400-L2RW-U04.mp4",778995819],["5df0fa8f605da9bb4360537b-L3LS-U03.mp4",778983249],["5e7490bab26a107544e58980-L5RW-U07.mp4",778955607],["5ec7d5b7291479bae8b4b43c-L5RW-U04.mp4",778999485],["5ed3b724bbd1369e687cb490-L2LS-U05.mp4",778997305],["614715eac9747eb954b116f4-L1RW-U07.mp4",779001579],["615c2792578eddc0210286f2-L3RW-U06.mp4",778978031],["618dae74ea75a7b1cc78629e-L4LS-U04.mp4",778972491],["62e5e2899f0d23bd65572f62-L3RW-U03.mp4",778952512],["65a6c0478b984032943d195e-L3LS-U08.mp4",778938947],["66c2be53bbcf1826e7d422f5-L5RW-U010.mp4",778976560],["67bbb73f72df485b91cf7acb-L5LS-U05.mp4",779006179],["68a188aa7762249777e3009c-L3LS-U01.mp4",778942565],["68eed2583d646d86831a4142-L3RW-U02.mp4",779004818],["6c5eaea6c83125a605860089-L1RW-U02.mp4",778992015],["6e1ab025dcdf0c187475db90-L1LS-U04.mp4",778959752],["6f3016685f50781abdb2098a-L4RW-U05.mp4",778958956],["6fbd74adcf45ca12b18504e6-L5RW-U09.mp4",779011561],["717bda4a3364315d30d1f529-L2LS-U08.mp4",778973466],["7261f9779b7910bf6f3bd463-L4LS-U06.mp4",778957974],["79ffadfa79a4e069999b6085-L1RW-U08.mp4",778969187],["8099ec6aa15934adc4d326f5-L4LS-U01.mp4",778987834],["80aeb8e9d4d7aead8baa4722-L5LS-U06.mp4",779000770],["83d89daa6a54103699ee9074-L2RW-U06.mp4",778993254],["83dd722a6d213351adbfff90-L2RW-U05.mp4",778971322],["85658c75225b9db37d0dac6c-L2RW-U03.mp4",778975119],["868071335386cd6ff953cfb1-L1LS-U08.mp4",778967688],["86a04a5043de87c99f0bf0a8-L5RW-U02.mp4",778940474],["8827a0fd60c6028ff3b5afcc-L5LS-U07.mp4",778964192],["8ed83f4b2f986ff5417a8855-L3RW-U07.mp4",778960017],["92530c7ced8a4c81131ec6ce-L3LS-U02.mp4",778988678],["92bf437a446f89b4d688e6dd-L4RW-U08.mp4",778951107],["936e1f54248f39d6c06ebf99-L2RW-U08.mp4",778979968],["93da1ee9a9e6ec566e9d2d7f-L5LS-U010.mp4",779010152],["97567a3f5ab91f5b884790d0-L1RW-U06.mp4",778946197],["9a627ea5e881912e927deb12-L1RW-U03.mp4",778961398],["9b3cb2382df685321ef23c39-L4RW-U07.mp4",778946765],["B02-LS-U01-classroom-clean-20261122.mp4",779470455],["B02-RW-U01-classroom-clean-20261122.mp4",779470456],["a494c3f04e4f0b6af3e8a36e-L4RW-U06.mp4",778994135],["a5fbc925eb17a6640df7f49d-1450a160a08a7f57bda147a8b098b90769b5bf3d16670053d60259f0de51b1f7.mp4",778940506],["a86eafde431b2ee080e33382-L3LS-U07.mp4",778967000],["a9a29eaf7e1f1592fce8deb3-L5LS-U09.mp4",778989620],["ae57575140658a8ca8d6a922-L2LS-U02.mp4",778968821],["b5e021e186d4f75c141fac08-L4LS-U05.mp4",778945634],["bbd311e45d81b27c5e2010db-L5LS-U08.mp4",778981482],["bc062261701d2b19f4e36372-L4LS-U07.mp4",778953397],["c39a16b0450e077883b91c88-L4LS-U08.mp4",778995842],["c39e7e908459bcc1e0f7ac61-L1RW-U04.mp4",778993135],["c3af2b924e4dd637bda25aef-L3RW-U04.mp4",778984713],["c4324bd293d1024543620ed6-L2LS-U07.mp4",778941181],["c4ff895ff03248e7139c3b8e-L4RW-U03.mp4",779004279],["c510f9cc5f7ccd801325914b-L1LS-U06.mp4",779003459],["dbff4d541c9928ef8d3809c5-L3RW-U05.mp4",778965846],["e9f7d69829cd37ca9e04f4b2-L2LS-U06.mp4",778978274],["ec573b1bb7fde0bdffe3711b-L3LS-U05.mp4",778973335],["ed12048439b9e9107480df8c-L2LS-U03.mp4",778997683],["f712f389d9956ce3e96b4379-L5RW-U05.mp4",778987463],["ff6d2759c4215beb19eb8946-L2LS-U04.mp4",778948799]]);
 const transientMediaStatuses = new Set([408, 425, 429, 500, 502, 503, 504]);
 const mediaRetryDelays = [0, 225, 650];
 let enabledUntil = 0;
@@ -140,6 +142,25 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   const path = relativePath(url);
   if (path === null || path.startsWith("_media/")) return;
+  if (request.method === "GET" && path.startsWith(courseVideoFallbackPath)) {
+    const name = path.slice(courseVideoFallbackPath.length);
+    if (name === "ready") {
+      event.respondWith(new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } }));
+      return;
+    }
+    const asset = courseVideoReleaseAssets.get(name);
+    if (asset && request.destination === "video" && request.mode === "no-cors") {
+      const download = "https://api.github.com/repos/chaoimhinalmansour/unlockanswers.github.io/releases/assets/" + asset + "?download=1";
+      event.respondWith(fetch(download, {
+        headers: { Accept: "application/octet-stream" },
+        mode: "no-cors",
+        credentials: "omit",
+        cache: "no-store",
+        signal: request.signal,
+      }));
+      return;
+    }
+  }
   const page = path.endsWith("/") || !path ? path + "index.html" : path;
   if (request.mode === "navigate" && PAGES.has(page)) {
     event.respondWith(openPage(request, page));
