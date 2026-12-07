@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Morning Reading | UNLOCK</title>
+  <link rel="stylesheet" href="shared/student-ui.css">
+  <link rel="stylesheet" href="shared/speaking-layout.css">
+  <link rel="stylesheet" href="shared/homework-vocabulary.css">
+  <link rel="stylesheet" href="../assets/vocabulary-spelling-retry-20261203.css">
+  <link rel="stylesheet" href="../practice/practice-developer.css?v=preview-f7be62cfa3bb">
+  <link rel="stylesheet" href="morning.css">
+  <link rel="stylesheet" href="morning-read-aloud.css">
+  <link rel="stylesheet" href="../assets/landscape-layout.css?v=20261206-landscape">
+  <script defer src="shared/rules.js"></script>
+  <script defer src="../assets/student-ui.js?v=20261206-landscape"></script>
+  <script defer src="shared/practice-chrome.js"></script>
+  <script defer src="../practice/students.js?v=darren-20261203"></script>
+  <script defer src="../assets/session-workspace-20261202.js?v=20261206-review1"></script>
+  <script defer src="../assets/developer-preview.js?v=preview-f7be62cfa3bb"></script>
+  <script defer src="../practice/listening-player.js?v=media-20261207"></script>
+  <script defer src="../assets/podcast-openings-20261202.js"></script>
+  <script defer src="../assets/spelling-slots-20261207.js"></script>
+  <script defer src="../assets/vocabulary-spelling-slots-20261207.js"></script>
+  <script defer src="../assets/vocabulary-patch-20261126.js?v=media-20261207"></script>
+  <script defer src="shared/podcast-portraits.js"></script>
+  <script defer src="podcast-index-20261207.js"></script>
+  <script defer src="../practice/recordings.js"></script>
+  <script defer src="../practice/report-vocabulary-patch-20261126.js?v=20261206-review1"></script>
+  <script defer src="../assets/vendor/fflate-0.8.2.min.js"></script>
+  <script defer src="../assets/work-package.js?v=20261206-review1"></script>
+  <script defer src="morning-read-aloud.js"></script>
+  <script defer src="morning-session-workspace-20261202.js?v=20261206-review1"></script>
+  <script defer src="morning-podcast-feedback-20261203.js?v=media-20261207"></script>
+  <script defer src="spelling-assets/assigned-banks-20261202.js"></script>
+  <script defer src="spelling-feedback-20261203.js?v=20261206-review1"></script>
+  <script defer src="morning-developer-workspace-20261202.js"></script>
+  <link rel="stylesheet" href="../assets/spelling-slots-20261207.css">
+</head>
+<body class="student-ui student-practice">
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brandline"><span class="ui-brand">UNLOCK</span><span class="section-label" id="student-masthead-label">Student Practice</span><span class="section-label" id="speaking-masthead-label" hidden><span class="ui-label"><span class="ui-en">Unit Practice</span><small class="ui-zh" lang="zh-CN">单元练习</small></span></span></div>
+      <div class="morning-header-context">
+        <span id="morning-preview-account" hidden>Developer Preview</span>
+        <span class="header-unit" id="header-book" hidden></span>
+        <a class="ui-nav" id="morning-workspace" href="../index.html" hidden><span class="ui-label"><span class="ui-en">Workspace</span><small class="ui-zh" lang="zh-CN">返回工作区</small></span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="site-main">
+    <section class="morning-task-menu" id="task-menu" aria-labelledby="task-menu-title" hidden>
+      <h1 class="ui-page-title" id="task-menu-title" tabindex="-1"><span class="ui-label"><span class="ui-en">Morning Reading</span><small class="ui-zh" lang="zh-CN">早读任务</small></span></h1>
+      <nav class="morning-task-links" aria-label="Morning Reading tasks">
+        <a class="morning-task-link" href="#task-podcast"><span class="ui-label"><span class="ui-en">Podcast</span><small class="ui-zh" lang="zh-CN">播客</small></span></a>
+        <a class="morning-task-link" href="#task-spelling"><span class="ui-label"><span class="ui-en">Spelling</span><small class="ui-zh" lang="zh-CN">单词拼写</small></span></a>
+      </nav>
+    </section>
+
+    <div class="assignment-header" id="assignment-header" hidden>
+      <div class="assignment-identity">
+        <a class="ui-nav ui-back" id="speaking-back" href="#tasks" hidden><span class="ui-label"><span class="ui-en">Back</span><small class="ui-zh" lang="zh-CN">返回</small></span></a>
+        <div class="assignment-title"><h1 id="assignment-title" tabindex="-1">Morning Reading</h1>
+          <p class="page-context" id="assignment-context" lang="zh-CN">早读任务</p>
+          <p class="page-context episode-position" id="episode-position" lang="zh-CN" aria-live="polite" hidden></p>
+        </div>
+      </div>
+      <nav id="stages" class="assignment-tabs" aria-label="Podcast stages 播客阶段" hidden>
+        <button type="button" class="question-chip" data-section="podcast" aria-current="step"><span class="ui-label"><span class="ui-en">Podcast</span><small class="ui-zh" lang="zh-CN">播客</small></span></button>
+        <button type="button" class="question-chip" data-section="reading" disabled><span class="ui-label"><span class="ui-en">Questions</span><small class="ui-zh" lang="zh-CN">朗读题</small></span></button>
+      </nav>
+      <div class="assignment-status" id="assignment-status" hidden>
+        <div class="state-label"><span class="ui-label"><span class="ui-en">First Attempt</span><small class="ui-zh" lang="zh-CN">首次作答</small></span></div>
+        <div class="work-progress" aria-live="polite">
+          <div class="work-progress-line"><span id="assignment-label"></span><strong id="assignment-value">0 / 2</strong></div>
+          <div class="work-meter" id="assignment-meter" role="progressbar" aria-labelledby="assignment-label" aria-valuemin="0" aria-valuenow="0" aria-valuemax="2"><span></span></div>
+        </div>
+      </div>
+      <a id="task-back" class="ui-nav ui-back" href="#tasks"><span class="ui-label"><span class="ui-en">Back to tasks</span><small class="ui-zh" lang="zh-CN">返回任务选择</small></span></a>
+    </div>
+
+    <nav class="question-chips compact-question-rail" id="questions" aria-label="Read-aloud questions" hidden></nav>
+    <div id="spelling-navigation" hidden>
+      <p class="page-context" id="spelling-schedule" lang="zh-CN" aria-live="polite"></p>
+    </div>
+
+    <div id="practice-media" hidden>
+      <section id="listening-dock" aria-label="Podcast player 播客播放器" data-practice-audio-dock data-external-audio></section>
+    </div>
+
+    <div class="board" id="podcast" data-panel="podcast" hidden>
+      <section class="exercise question-card" id="player" aria-labelledby="podcast-title">
+        <header class="panel-head">
+          <div>
+            <h2 id="podcast-title">Podcast</h2>
+            <p id="podcast-instruction">Listen for the main idea and follow the captions.</p>
+          </div>
+          <span class="panel-count" id="pass">First listen</span>
+        </header>
+        <div class="content" id="episode-load" hidden>
+          <p id="episode-load-message" lang="zh-CN" role="status"></p>
+          <button type="button" class="ui-action" id="episode-retry" lang="zh-CN" hidden>重试载入本集</button>
+        </div>
+        <div class="content episode-transcript" id="transcript" tabindex="0" aria-label="Podcast transcript">
+          <h3 id="episode-title"></h3>
+          <p class="attribution" id="episode-translation" lang="zh-CN"></p>
+          <p class="attribution" id="episode-attribution">BBC Learning English, 6 Minute English</p>
+          <div class="episode-lines" id="episode-lines"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="board speaking-workspace" id="reading" data-panel="questions" hidden>
+      <aside id="reading-side" class="side workspace-source" aria-labelledby="reading-setting-heading">
+        <h2 id="reading-setting-heading">The setting</h2><p id="reading-setting"></p>
+        <div class="side-section"><h2>What the speakers discuss</h2><p id="reading-focus"></p></div>
+        <div class="side-section">
+          <h2>Podcast</h2><p id="reading-episode"></p>
+          <button type="button" class="ui-nav ui-back" id="show-podcast" aria-controls="listening-dock" aria-expanded="false"><span class="ui-label"><span class="ui-en">Podcast Player</span><small class="ui-zh" lang="zh-CN">播客播放器</small></span></button>
+          <button type="button" class="ui-nav ui-back" id="replay-podcast-evidence"><span class="ui-label"><span class="ui-en">Replay the opening example</span><small class="ui-zh" lang="zh-CN">重听开场例子</small></span></button>
+        </div>
+      </aside>
+      <section class="exercise question-card" id="reading-card" aria-label="Read-aloud practice 朗读练习">
+        <div class="content" id="reading-brief" hidden>
+          <div class="brief-card read-aloud-brief">
+            <h2 id="reading-brief-title" tabindex="-1">Before you read aloud</h2>
+            <p class="brief-setting" id="reading-brief-setting"></p>
+            <div class="brief-details">
+              <div><h3>Follow the episode</h3><p id="reading-brief-focus"></p></div>
+              <div><h3>What you will do</h3><p>Listen to the model reading, then record each passage in English.</p></div>
+            </div>
+          </div>
+        </div>
+        <header class="question-meta panel-head" id="reading-meta">
+          <div><h2 id="reading-title" tabindex="-1">Listen and read aloud</h2><p>Play the paragraph or tap a word, then record yourself reading the paragraph.</p></div>
+          <span class="step-count" id="reading-step">Q1 of 5</span>
+        </header>
+        <div class="content" id="reading-content">
+          <article class="reading">
+            <h3 id="reading-subtitle"></h3>
+            <button type="button" id="model-play" class="button ui-action ui-primary listen" aria-pressed="false"><span class="ui-label"><span class="ui-en">Listen to the paragraph</span><small class="ui-zh" lang="zh-CN">听范读</small></span></button>
+            <p class="paragraph" id="reading-text"></p>
+            <p class="translation" id="reading-translation" lang="zh-Hans" hidden></p>
+          </article>
+          <div class="reading-rec" id="saved-reading-playback">
+            <audio id="recorded" hidden preload="metadata"></audio>
+            <div class="voice-bar" id="recorded-bar" hidden>
+              <button type="button" class="voice-play" id="recorded-play">Play</button>
+              <progress id="recorded-meter" max="1" value="0" aria-label="Recording playback progress"></progress>
+              <time id="recorded-time">0:00</time>
+            </div>
+          </div>
+          <details class="prior" id="read-aloud-prior" hidden>
+            <summary>Read the earlier passages</summary>
+            <div id="read-aloud-prior-content"></div>
+          </details>
+        </div>
+        <div class="composer question-response-controls">
+          <p id="reading-status" class="status" role="status">Read the passage aloud in English.</p>
+          <div class="actions">
+            <div id="draft-reading-playback" hidden></div>
+              <div id="reading-answer-sheet" hidden></div>
+            <a id="recorded-download" class="button secondary ui-action" hidden><span class="ui-label"><span class="ui-en">Download recording</span><small class="ui-zh" lang="zh-CN">下载录音</small></span></a>
+            <button type="button" id="record" class="button ui-action ui-primary"></button>
+            <button type="button" id="save-reading" class="button ui-action ui-primary" hidden><span class="ui-label"><span class="ui-en">Save reading</span><small class="ui-zh" lang="zh-CN">保存朗读</small></span></button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="board" id="spelling" data-panel="briefing" hidden>
+      <section class="exercise question-card hw-vocab-shell" data-hw-step="spelling" aria-labelledby="spelling-title">
+        <div class="hw-vocab-scroll" tabindex="0" role="region" aria-label="听音完整拼写">
+          <header class="hw-vocab-heading">
+            <div>
+              <h2 id="spelling-title"><span class="ui-label"><span class="ui-en">Listen and Spell</span><small class="ui-zh" lang="zh-CN">听音完整拼写</small></span></h2>
+              <p class="hw-vocab-instruction" id="spelling-instruction" lang="zh-CN">听单词音频并输入完整拼写。输完后自动检查。</p>
+            </div>
+            <div class="hw-spelling-audio" id="spelling-audio-controls">
+              <button type="button" class="ui-action" id="word-play" data-hw-action="play-word" aria-pressed="false">
+                <span class="ui-label"><span class="ui-en">Play Word</span><small class="ui-zh" lang="zh-CN">播放单词</small></span>
+              </button>
+            </div>
+            <p class="hw-vocab-counter" id="spelling-count" aria-label="本次词汇进度"></p>
+          </header>
+          <div class="hw-vocab-layout hw-vocab-one-column">
+            <div>
+              <div id="spelling-answer" data-hw-spelling-stage></div>
+              <p class="hw-vocab-verdict" id="spelling-status" role="status" lang="zh-CN"></p>
+              <div class="pcv-attempt" id="spelling-correction" hidden>
+                <span lang="zh-CN">正确拼写</span><b class="pcv-chip is-correct" id="spelling-correct-word" lang="en"></b>
+              </div>
+            </div>
+          </div>
+          <audio id="spelling-word-audio" preload="none" hidden></audio>
+          <p id="spelling-audio-status" class="hw-vocab-audio-status" role="status" lang="zh-CN"></p>
+        </div>
+        <footer class="hw-vocab-footer">
+          <button type="button" class="ui-action" id="previous-word" disabled>
+            <span class="ui-label"><span class="ui-en" lang="en">Previous Word</span><small class="ui-zh" lang="zh-CN">上一词</small></span>
+          </button>
+          <div id="spelling-answer-sheet" hidden></div>
+            <button type="button" class="ui-action ui-primary" id="next-word" disabled></button>
+        </footer>
+      </section>
+    </div>
+  </main>
+
+  <footer class="dock" id="dock" aria-label="Practice controls" hidden>
+    <div class="dock-inner">
+      <div id="podcast-dock" hidden>
+        <div class="composer">
+          <p class="status" id="player-status" role="status">Listen twice to open the reading questions.</p>
+          <div class="actions"><button type="button" class="primary" id="start-reading" disabled>Start Q1</button></div>
+        </div>
+      </div>
+      <div id="reading-brief-dock" hidden>
+        <button type="button" class="button ui-action ui-primary" id="start-reading-q1"><span class="ui-label"><span class="ui-en">Start Q1</span><small class="ui-zh" lang="zh-CN">进入第 1 题</small></span></button>
+      </div>
+      <div id="reading-dock" hidden>
+        <div class="step-actions">
+          <button type="button" class="button secondary ui-action" id="previous-reading" disabled><span class="ui-label"><span class="ui-en">Previous</span><small class="ui-zh" lang="zh-CN">上一题</small></span></button>
+          <button type="button" class="button secondary ui-action" id="next-reading"><span class="ui-label"><span class="ui-en">Next</span><small class="ui-zh" lang="zh-CN">下一题</small></span></button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="episode-checkpoint" class="episode-checkpoint" aria-labelledby="episode-checkpoint-title" aria-describedby="episode-checkpoint-help"></dialog>
+
+  <audio id="programme" preload="metadata" aria-label="Podcast" hidden></audio>
+  <audio id="model" preload="metadata" hidden></audio>
+</body>
+</html>

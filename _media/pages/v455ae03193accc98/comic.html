@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our changing planet | Book 3 Unit 2</title>
+<style>
+  :root { color-scheme: light; background: #eee9de; color: #25231f; font-family: "Segoe UI", Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .sr-only { position: absolute; clip: rect(0,0,0,0); overflow: hidden; width: 1px; height: 1px; white-space: nowrap; }
+  .audio-dock { position: sticky; top: 0; z-index: 5; background: #fff9eb; border-bottom: 1px solid #bcb3a3; }
+  .audio-bar { display: grid; grid-template-columns: auto minmax(80px,1fr) auto; align-items: center; max-width: 900px; margin: 0 auto; padding: 8px 18px; gap: 15px; }
+  #listen { cursor: pointer; color: #fffdf7; background: #234d40; border: 2px solid #234d40; border-radius: 6px; padding: 6px 13px 7px; font: inherit; font-size: .9rem; font-weight: 700; text-align: center; }
+  #listen small { display: block; font-size: .77em; font-weight: 500; }
+  #listen:focus-visible, #progress:focus-visible { outline: 3px solid #cb651c; outline-offset: 2px; }
+  #progress { width: 100%; margin: 0; accent-color: #234d40; }
+  #clock { font-size: .83rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .book { display: grid; justify-items: center; gap: 26px; padding: 20px 13px 26px; }
+  .page { width: min(100%, 900px); padding: 22px 28px 27px; background: #fff9e9; border: 1px solid #c9c3b3; }
+  .page-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+  .unit,.page-number { font-size: .92rem; margin: 0; font-weight: 700; color: #40594a; }
+  .page-number { flex-shrink: 0; }
+  h1,h2 { margin: 3px 0 0; color: #222820; font: 750 clamp(1.8rem,5vw,3.2rem)/1.08 "Georgia", serif; }
+  .art { aspect-ratio: var(--ratio); overflow: hidden; position: relative; background: #decdab; }
+  .art img { position: absolute; display: block; width: var(--w); height: var(--h); left: var(--x); top: var(--y); max-width: none; }
+  @media (max-width: 650px) {
+    .audio-bar { padding: 7px 8px; gap: 8px; }
+    #listen { font-size: .79rem; padding: 5px 7px 6px; }
+    #clock { font-size: .71rem; }
+    .book { padding: 9px 5px 14px; gap: 15px; }
+    .page { padding: 9px 6px 11px; }
+    .page-heading { flex-wrap: wrap; gap: 7px; }
+    .unit,.page-number { font-size: .735rem; }
+  }
+  .study { max-width: 1260px; margin: 0 auto; padding: 17px 13px 26px; display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(245px, 300px); grid-template-areas: "book script"; gap: 14px; align-items: start; }
+  .book { grid-area: book; min-width: 0; padding: 0; }
+  .script { grid-area: script; min-width: 0; display: flex; flex-direction: column; background: #fffcf3; border: 1px solid #b7ab96;
+    position: sticky; top: calc(var(--dock-height, 58px) + 12px); height: calc(100dvh - var(--dock-height, 58px) - 26px); z-index: 4; }
+  .script-heading { display: flex; align-items: center; gap: 9px; border-bottom: 1px solid #cfc5b1; padding: 9px 12px; font-weight: 650; }
+  .script-heading h2 { margin: 0; font: 750 1rem/1.15 "Segoe UI", Arial, sans-serif; color: #234d40; }
+  .script-heading small { color: #3e594b; }
+  .script-lines { min-height: 0; flex: 1; margin: 0; padding: 3px 0 7px; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .script-line { padding: 8px 11px 8px 9px; border-left: 3px solid transparent; font-size: .91rem; line-height: 1.35; overflow-wrap: break-word; }
+  .script-line + .script-line { border-top: 1px solid #efe9db; }
+  .speaker { margin-right: .45em; font-weight: 750; color: #265743; }
+  .script-line.active { background: #fff0b2; border-left-color: #a05218; }
+  .script-lines:focus-visible { outline: 2px solid #a05218; outline-offset: -2px; }
+  @media (max-width: 860px) {
+    .study { display: block; margin: 0; padding: 0; }
+    .script { height: clamp(116px, 21dvh, 176px); top: var(--dock-height, 56px); border-left: none; border-right: none; }
+    .script-heading { padding: 5px 10px; }
+    .script-heading h2 { font-size: .84rem; }
+    .script-heading small { font-size: .71rem; }
+    .script-line { padding: 5px 9px 5px 7px; font-size: .79rem; }
+    .book { padding: 9px 5px 14px; }
+  }
+  .export .audio-dock, .export .script { display: none; }
+  .export .study { display: block; max-width: none; padding: 19px 13px 26px; }
+  .export .book { padding: 0; }
+
+
+  .panel-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px; }
+  .panel { min-width: 0; margin: 0; position: relative; border: 2px solid #292620; background: #fbf2dd;
+    --copy-height: 96px; }
+  .line { --bubble-paper: #fffdf7; margin: 0; min-width: 0; max-width: 100%; color: #211e1a; line-height: 1.28;
+    font-size: clamp(.80rem, 1.23vw, .93rem); overflow-wrap: break-word; }
+  .narration-box { --bubble-paper: #f9e6af; display: flex; align-items: center; width: 100%; height: var(--copy-height);
+    background: var(--bubble-paper); padding: 7px 9px; border-bottom: 2px solid #292620; }
+  .speech-deck { height: var(--copy-height); padding: 5px 8px 9px; display: flex; align-items: flex-end; }
+  .speech-deck.two-speakers { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+  .bubble { position: relative; width: fit-content;
+    border: 2px solid transparent; border-radius: 16px; padding: 6px 9px 7px; font-weight: 550; z-index: 2; }
+  .speech-deck:not(.two-speakers) .leo { margin-left: auto; }
+  .speech-deck.two-speakers .leo { justify-self: end; }
+  .bubble.speaking, .narration-box.speaking { --bubble-paper: #ffd86e; }
+  .narration-box.speaking { box-shadow: inset 0 0 0 2px #aa5a21; }
+  .bubble-outlines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  @media (max-width: 1120px) {
+    .panel-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    .panel { --copy-height: 88px; }
+  }
+  @media (max-width: 650px) {
+    .panel { border-width: 1px; --copy-height: 78px; }
+    .line { font-size: .80rem; }
+    .narration-box { padding: 5px 6px; border-bottom-width: 1px; }
+    .panel-grid { gap: 6px; }
+    .speech-deck { padding: 4px 4px 8px; }
+    .bubble { border-width: 1.5px; border-radius: 12px; padding: 4px 5px 5px; }
+  }
+  @media (min-width: 651px) and (max-width: 860px) {
+    .panel { --copy-height: 74px; }
+  }
+  @media (max-width: 460px) {
+    .panel { --copy-height: 94px; }
+  }
+  @media (max-width: 380px) {
+    .panel { --copy-height: 103px; }
+  }
+  @media (max-width: 310px) {
+    .panel { --copy-height: 113px; }
+  }
+  .target-word { color: #67258a; font-weight: 750; }
+</style>
+<script defer src="narration-player.js?v=media-20261207"></script>
+<link rel="stylesheet" href="assets/theme.css">
+<link rel="stylesheet" href="assets/student-ui.css">
+<link rel="stylesheet" href="practice/p1-comic.css?v=media-20261207">
+<script defer src="practice/p1-comic.js?v=media-20261207"></script>
+</head>
+<body class="p1-comic-page student-ui">
+  <div class="audio-dock" aria-label="English narration">
+    <div class="audio-bar">
+      <button type="button" class="ui-action ui-primary" id="listen"><span class="ui-label"><span id="play-label" class="ui-en" lang="en">Play comic</span><small lang="zh-CN" id="play-label-zh" class="ui-zh">听漫画</small></span></button>
+      <input id="progress" type="range" min="0" max="1" value="0" step="0.01" aria-label="Narration position">
+      <output id="clock">0:00</output>
+    </div>
+  </div>
+  <audio id="voice-track" preload="metadata" src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--narration.mp3"></audio>
+  <script type="application/json" id="voice-cues">{
+  "engine": "Microsoft Edge TTS",
+  "edgeTtsVersion": "7.4.2",
+  "voices": {
+    "narrator": {
+      "voice": "en-GB-RyanNeural",
+      "rate": "-8%",
+      "pitch": "+0Hz"
+    },
+    "Mia": {
+      "voice": "en-GB-LibbyNeural",
+      "rate": "-7%",
+      "pitch": "+0Hz"
+    },
+    "Leo": {
+      "voice": "en-GB-ThomasNeural",
+      "rate": "-7%",
+      "pitch": "+0Hz"
+    }
+  },
+  "sampleRate": 24000,
+  "duration": 120.132,
+  "cues": [
+    {
+      "id": "line-1-1",
+      "panel": 1,
+      "speaker": "narrator",
+      "text": "Mia and Leo have one class to make a poster about global warming.",
+      "start": 0,
+      "end": 5.04
+    },
+    {
+      "id": "line-2-1",
+      "panel": 2,
+      "speaker": "narrator",
+      "text": "Their teacher asks them to show the environmental effects of a warmer world.",
+      "start": 5.28,
+      "end": 10.416
+    },
+    {
+      "id": "line-3-1",
+      "panel": 3,
+      "speaker": "narrator",
+      "text": "An atlas is their first resource. They open it beside a photo of a ship.",
+      "start": 10.656,
+      "end": 17.04
+    },
+    {
+      "id": "line-4-1",
+      "panel": 4,
+      "speaker": "Leo",
+      "text": "This is the Northwest Passage, off the northern coast of Canada.",
+      "start": 17.28,
+      "end": 21.792
+    },
+    {
+      "id": "line-5-1",
+      "panel": 5,
+      "speaker": "narrator",
+      "text": "With less ice blocking the route, ships can travel more easily.",
+      "start": 22.032,
+      "end": 26.592
+    },
+    {
+      "id": "line-6-1",
+      "panel": 6,
+      "speaker": "Mia",
+      "text": "That's one benefit for ships. But what about the animals?",
+      "start": 26.832,
+      "end": 32.352
+    },
+    {
+      "id": "line-7-1",
+      "panel": 7,
+      "speaker": "narrator",
+      "text": "Then Mia sees a polar bear in the next photo.",
+      "start": 32.592,
+      "end": 36.336
+    },
+    {
+      "id": "line-8-1",
+      "panel": 8,
+      "speaker": "Leo",
+      "text": "With less sea ice, it has limited space to hunt.",
+      "start": 36.576,
+      "end": 40.704
+    },
+    {
+      "id": "line-9-1",
+      "panel": 9,
+      "speaker": "narrator",
+      "text": "Another photo shows homes on low coastal land.",
+      "start": 40.944,
+      "end": 44.952
+    },
+    {
+      "id": "line-10-1",
+      "panel": 10,
+      "speaker": "Mia",
+      "text": "Rising seas threaten these homes. There's a risk of flooding.",
+      "start": 45.192,
+      "end": 50.952
+    },
+    {
+      "id": "line-11-1",
+      "panel": 11,
+      "speaker": "narrator",
+      "text": "They add a ship, a bear and a house to show the consequences.",
+      "start": 51.192,
+      "end": 55.824
+    },
+    {
+      "id": "line-12-1",
+      "panel": 12,
+      "speaker": "Mia",
+      "text": "We know what changes. What's the cause?",
+      "start": 56.064,
+      "end": 60.552
+    },
+    {
+      "id": "line-13-1",
+      "panel": 13,
+      "speaker": "narrator",
+      "text": "They turn to the reading to find out.",
+      "start": 60.972,
+      "end": 64.044
+    },
+    {
+      "id": "line-14-1",
+      "panel": 14,
+      "speaker": "narrator",
+      "text": "The reading explains that greenhouse gases trap heat in the atmosphere.",
+      "start": 64.284,
+      "end": 69.252
+    },
+    {
+      "id": "line-15-1",
+      "panel": 15,
+      "speaker": "Leo",
+      "text": "Burning fossil fuels for transport and electricity releases carbon dioxide.",
+      "start": 69.492,
+      "end": 75.108
+    },
+    {
+      "id": "line-16-1",
+      "panel": 16,
+      "speaker": "Mia",
+      "text": "Trees absorb carbon dioxide. Logging leaves fewer trees to do that.",
+      "start": 75.348,
+      "end": 82.14
+    },
+    {
+      "id": "line-17-1",
+      "panel": 17,
+      "speaker": "narrator",
+      "text": "They look for an alternative way to power the school.",
+      "start": 82.38,
+      "end": 86.124
+    },
+    {
+      "id": "line-18-1",
+      "panel": 18,
+      "speaker": "narrator",
+      "text": "Sunlight, wind and moving water can provide energy.",
+      "start": 86.364,
+      "end": 90.996
+    },
+    {
+      "id": "line-19-1",
+      "panel": 19,
+      "speaker": "narrator",
+      "text": "Through the classroom window, they can see the school roof.",
+      "start": 91.236,
+      "end": 95.676
+    },
+    {
+      "id": "line-20-1",
+      "panel": 20,
+      "speaker": "Mia",
+      "text": "Could we use sunlight here?",
+      "start": 95.916,
+      "end": 98.652
+    },
+    {
+      "id": "line-20-2",
+      "panel": 20,
+      "speaker": "Leo",
+      "text": "Let's suggest solar panels.",
+      "start": 98.892,
+      "end": 101.772
+    },
+    {
+      "id": "line-21-1",
+      "panel": 21,
+      "speaker": "narrator",
+      "text": "They sketch a long-term solution with solar panels on the roof.",
+      "start": 102.012,
+      "end": 106.644
+    },
+    {
+      "id": "line-22-1",
+      "panel": 22,
+      "speaker": "Leo",
+      "text": "That could reduce the amount of electricity we get from fossil fuels.",
+      "start": 106.884,
+      "end": 111.66
+    },
+    {
+      "id": "line-23-1",
+      "panel": 23,
+      "speaker": "narrator",
+      "text": "They finish just in time and show the poster to their class.",
+      "start": 111.9,
+      "end": 116.196
+    },
+    {
+      "id": "line-24-1",
+      "panel": 24,
+      "speaker": "Mia",
+      "text": "What affordable change could our school make?",
+      "start": 116.436,
+      "end": 120.132
+    }
+  ]
+}</script>
+  <div class="study">
+    <aside class="script" aria-labelledby="script-title">
+      <div class="script-heading">
+        <h2 id="script-title">Script</h2><small lang="zh-CN">跟读文本</small>
+      </div>
+      <ol class="script-lines" id="script-lines" aria-label="Comic narration script" tabindex="0">
+          <li class="script-line" id="script-line-1-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">Mia and Leo have one class to make a poster about <strong class="target-word" data-track="RW" data-term="global warming" data-word-id="B03-RW-U02-B-016:n">global warming</strong>.</span>
+          </li>
+          <li class="script-line" id="script-line-2-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">Their teacher asks them to show the <strong class="target-word" data-track="LS" data-term="environmental" data-word-id="B03-LS-U02-B-006:adj">environmental</strong> <strong class="target-word" data-track="RW" data-term="effect" data-word-id="B03-RW-U02-B-013:n">effects</strong> of a warmer world.</span>
+          </li>
+          <li class="script-line" id="script-line-3-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">An atlas is their first <strong class="target-word" data-track="LS" data-term="resource" data-word-id="B03-LS-U02-B-012:n">resource</strong>. They open it beside a photo of a ship.</span>
+          </li>
+          <li class="script-line" id="script-line-4-1" data-speaker="Leo">
+            <span class="speaker">Leo</span><span class="script-copy">This is the Northwest Passage, off the northern coast of Canada.</span>
+          </li>
+          <li class="script-line" id="script-line-5-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">With less ice blocking the route, ships can travel more easily.</span>
+          </li>
+          <li class="script-line" id="script-line-6-1" data-speaker="Mia">
+            <span class="speaker">Mia</span><span class="script-copy">That&#39;s one <strong class="target-word" data-track="LS" data-term="benefit" data-word-id="B03-LS-U02-B-003:n">benefit</strong> for ships. But what about the animals?</span>
+          </li>
+          <li class="script-line" id="script-line-7-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">Then Mia sees a polar bear in the next photo.</span>
+          </li>
+          <li class="script-line" id="script-line-8-1" data-speaker="Leo">
+            <span class="speaker">Leo</span><span class="script-copy">With less sea ice, it has <strong class="target-word" data-track="LS" data-term="limited" data-word-id="B03-LS-U02-B-007:adj">limited</strong> space to hunt.</span>
+          </li>
+          <li class="script-line" id="script-line-9-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">Another photo shows homes on low coastal land.</span>
+          </li>
+          <li class="script-line" id="script-line-10-1" data-speaker="Mia">
+            <span class="speaker">Mia</span><span class="script-copy">Rising seas <strong class="target-word" data-track="RW" data-term="threaten" data-word-id="B03-RW-U02-B-022:v">threaten</strong> these homes. There&#39;s a <strong class="target-word" data-track="LS" data-term="risk" data-word-id="B03-LS-U02-B-013:n">risk</strong> of flooding.</span>
+          </li>
+          <li class="script-line" id="script-line-11-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">They add a ship, a bear and a house to show the <strong class="target-word" data-track="RW" data-term="consequences" data-word-id="B03-RW-U02-B-007:n-pl">consequences</strong>.</span>
+          </li>
+          <li class="script-line" id="script-line-12-1" data-speaker="Mia">
+            <span class="speaker">Mia</span><span class="script-copy">We know what changes. What&#39;s the <strong class="target-word" data-track="RW" data-term="cause" data-word-id="B03-RW-U02-B-004:n">cause</strong>?</span>
+          </li>
+          <li class="script-line" id="script-line-13-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">They turn to the reading to find out.</span>
+          </li>
+          <li class="script-line" id="script-line-14-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">The reading explains that <strong class="target-word" data-track="RW" data-term="greenhouse gas" data-word-id="B03-RW-U02-B-017:n">greenhouse gases</strong> trap heat in the <strong class="target-word" data-track="RW" data-term="atmosphere" data-word-id="B03-RW-U02-B-003:n">atmosphere</strong>.</span>
+          </li>
+          <li class="script-line" id="script-line-15-1" data-speaker="Leo">
+            <span class="speaker">Leo</span><span class="script-copy">Burning <strong class="target-word" data-track="RW" data-term="fossil fuel" data-word-id="B03-RW-U02-B-015:n">fossil fuels</strong> for transport and electricity releases carbon dioxide.</span>
+          </li>
+          <li class="script-line" id="script-line-16-1" data-speaker="Mia">
+            <span class="speaker">Mia</span><span class="script-copy">Trees <strong class="target-word" data-track="RW" data-term="absorb" data-word-id="B03-RW-U02-B-001:v">absorb</strong> carbon dioxide. <strong class="target-word" data-track="RW" data-term="logging" data-word-id="B03-RW-U02-B-019:n">Logging</strong> leaves fewer trees to do that.</span>
+          </li>
+          <li class="script-line" id="script-line-17-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">They look for an <strong class="target-word" data-track="LS" data-term="alternative" data-word-id="B03-LS-U02-B-002:adj">alternative</strong> way to power the school.</span>
+          </li>
+          <li class="script-line" id="script-line-18-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">Sunlight, wind and moving water can <strong class="target-word" data-track="LS" data-term="provide" data-word-id="B03-LS-U02-B-011:v">provide</strong> energy.</span>
+          </li>
+          <li class="script-line" id="script-line-19-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">Through the classroom window, they can see the school roof.</span>
+          </li>
+          <li class="script-line" id="script-line-20-1" data-speaker="Mia">
+            <span class="speaker">Mia</span><span class="script-copy">Could we use sunlight here?</span>
+          </li>
+          <li class="script-line" id="script-line-20-2" data-speaker="Leo">
+            <span class="speaker">Leo</span><span class="script-copy">Let&#39;s suggest solar panels.</span>
+          </li>
+          <li class="script-line" id="script-line-21-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">They sketch a <strong class="target-word" data-track="LS" data-term="long-term" data-word-id="B03-LS-U02-B-008:adj">long-term</strong> <strong class="target-word" data-track="LS" data-term="solution" data-word-id="B03-LS-U02-B-014:n">solution</strong> with solar panels on the roof.</span>
+          </li>
+          <li class="script-line" id="script-line-22-1" data-speaker="Leo">
+            <span class="speaker">Leo</span><span class="script-copy">That could reduce the amount of electricity we get from <strong class="target-word" data-track="RW" data-term="fossil fuel" data-word-id="B03-RW-U02-B-015:n">fossil fuels</strong>.</span>
+          </li>
+          <li class="script-line" id="script-line-23-1" data-speaker="narrator">
+            <span class="speaker">Narrator</span><span class="script-copy">They finish just in time and show the poster to their class.</span>
+          </li>
+          <li class="script-line" id="script-line-24-1" data-speaker="Mia">
+            <span class="speaker">Mia</span><span class="script-copy">What <strong class="target-word" data-track="LS" data-term="affordable" data-word-id="B03-LS-U02-B-001:adj">affordable</strong> change could our school make?</span>
+          </li>
+      </ol>
+    </aside>
+    <main class="book">
+
+  <section class="page" id="page-1" aria-labelledby="title-1">
+    <header class="page-heading">
+      <div>
+        <p class="unit">Book 3 Unit 2, Reading 1</p>
+        <h1 id="title-1">Our changing planet</h1>
+      </div>
+      <p class="page-number">Page 1 of 2</p>
+    </header>
+    <div class="panel-grid">
+    <figure class="panel" id="panel-1" data-panel="1" data-source-paragraph="" aria-label="Panel 1">
+      <p class="line narration-box" id="line-1-1" data-speaker="narrator"><span class="text">Mia and Leo have one class to make a poster about <strong class="target-word" data-track="RW" data-term="global warming" data-word-id="B03-RW-U02-B-016:n">global warming</strong>.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--01-art.webp" width="1024" height="1536" alt="A medium classroom establishing shot. Mia on the left and Leo on the right sit behind a school table with a blank poster and pencils lying on the table." style="--w:204.800000%;--h:409.600000%;--x:-1.600000%;--y:-4.800000%;">
+      </div>
+    </figure>
+    <figure class="panel" id="panel-2" data-panel="2" data-source-paragraph="" aria-label="Panel 2">
+      <p class="line narration-box" id="line-2-1" data-speaker="narrator"><span class="text">Their teacher asks them to show the <strong class="target-word" data-track="LS" data-term="environmental" data-word-id="B03-LS-U02-B-006:adj">environmental</strong> <strong class="target-word" data-track="RW" data-term="effect" data-word-id="B03-RW-U02-B-013:n">effects</strong> of a warmer world.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--01-art.webp" width="1024" height="1536" alt="A teacher explains the task beside the classroom board. Show a torso and head, sleeves outside the picture or hands hidden by the lectern." style="--w:205.210421%;--h:410.420842%;--x:-103.607214%;--y:-4.909819%;">
+      </div>
+    </figure>
+    <figure class="panel" id="panel-3" data-panel="3" data-source-paragraph="2" aria-label="Panel 3">
+      <p class="line narration-box" id="line-3-1" data-speaker="narrator"><span class="text">An atlas is their first <strong class="target-word" data-track="LS" data-term="resource" data-word-id="B03-LS-U02-B-012:n">resource</strong>. They open it beside a photo of a ship.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--01-art.webp" width="1024" height="1536" alt="Still life of an open illustrated map of northern Canada on a warm wood school desk. A photograph in the corner shows a small red ship surrounded by Arctic ice." style="--w:208.130081%;--h:416.260163%;--x:-2.439024%;--y:-111.924119%;">
+      </div>
+    </figure>
+    <figure class="panel spoken-frame" id="panel-4" data-panel="4" data-source-paragraph="2" aria-label="Panel 4">
+      <div class="speech-deck">
+        <p class="line bubble leo" id="line-4-1" data-speaker="Leo" data-mouth-x="0.6373983" data-mouth-y="0.5246612"><span class="sr-only">Leo says. </span><span class="text">This is the Northwest Passage, off the northern coast of Canada.</span></p>
+      </div>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--01-art.webp" width="1024" height="1536" alt="Leo is the only speaking person, on the right half of the panel, facing left and slightly towards the viewer. His mouth must be visible near the upper middle of the right half." style="--w:208.130081%;--h:416.260163%;--x:-105.792682%;--y:-111.924119%;">
+      </div>
+      <canvas class="bubble-outlines" aria-hidden="true"></canvas>
+    </figure>
+    <figure class="panel" id="panel-5" data-panel="5" data-source-paragraph="2" aria-label="Panel 5">
+      <p class="line narration-box" id="line-5-1" data-speaker="narrator"><span class="text">With less ice blocking the route, ships can travel more easily.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--01-art.webp" width="1024" height="1536" alt="A red ship in a broad navigable blue channel between Arctic sea ice. Frame this as the photograph lying on the desk, with a margin of paper visible; it is the same photograph the students saw." style="--w:221.965318%;--h:443.930636%;--x:-5.924855%;--y:-228.034682%;">
+      </div>
+    </figure>
+    <figure class="panel spoken-frame" id="panel-6" data-panel="6" data-source-paragraph="2" aria-label="Panel 6">
+      <div class="speech-deck">
+        <p class="line bubble mia" id="line-6-1" data-speaker="Mia" data-mouth-x="0.4217485" data-mouth-y="0.5598266"><span class="sr-only">Mia says. </span><span class="text">That&#39;s one <strong class="target-word" data-track="LS" data-term="benefit" data-word-id="B03-LS-U02-B-003:n">benefit</strong> for ships. But what about the animals?</span></p>
+      </div>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--01-art.webp" width="1024" height="1536" alt="Close shot of Mia alone on the left half facing slightly to the right, visibly speaking with a clear mouth and attentive expression. Show her black bob and muted orange cardigan and the familiar classroom window behind her." style="--w:221.965318%;--h:443.930636%;--x:-116.148843%;--y:-228.034682%;">
+      </div>
+      <canvas class="bubble-outlines" aria-hidden="true"></canvas>
+    </figure>
+    <figure class="panel" id="panel-7" data-panel="7" data-source-paragraph="2" aria-label="Panel 7">
+      <p class="line narration-box" id="line-7-1" data-speaker="narrator"><span class="text">Then Mia sees a polar bear in the next photo.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--01-art.webp" width="1024" height="1536" alt="On the classroom table, a photograph of a polar bear standing on a small ice shelf in open Arctic water sits next to the previous ship photo, which is only partly visible. No people or human hands." style="--w:204.800000%;--h:409.600000%;--x:-1.600000%;--y:-306.266667%;">
+      </div>
+    </figure>
+    <figure class="panel spoken-frame" id="panel-8" data-panel="8" data-source-paragraph="2" aria-label="Panel 8">
+      <div class="speech-deck">
+        <p class="line bubble leo" id="line-8-1" data-speaker="Leo" data-mouth-x="0.6973948" data-mouth-y="0.4492318"><span class="sr-only">Leo says. </span><span class="text">With less sea ice, it has <strong class="target-word" data-track="LS" data-term="limited" data-word-id="B03-LS-U02-B-007:adj">limited</strong> space to hunt.</span></p>
+      </div>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--01-art.webp" width="1024" height="1536" alt="Leo, the speaker, is on the right half. His mouth is visible in profile three-quarters towards Mia, who is on the left listening." style="--w:205.210421%;--h:410.420842%;--x:-103.607214%;--y:-306.980628%;">
+      </div>
+      <canvas class="bubble-outlines" aria-hidden="true"></canvas>
+    </figure>
+    <figure class="panel" id="panel-9" data-panel="9" data-source-paragraph="3" aria-label="Panel 9">
+      <p class="line narration-box" id="line-9-1" data-speaker="narrator"><span class="text">Another photo shows homes on low coastal land.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--02-art.webp" width="1024" height="1536" alt="A different printed photograph on the same desk shows modest homes close to water on flat coastal land under a calm sky. Keep its white paper border and a corner of the polar bear photo visible." style="--w:204.255319%;--h:408.510638%;--x:-1.063830%;--y:-1.329787%;">
+      </div>
+    </figure>
+    <figure class="panel spoken-frame" id="panel-10" data-panel="10" data-source-paragraph="3" aria-label="Panel 10">
+      <div class="speech-deck">
+        <p class="line bubble mia" id="line-10-1" data-speaker="Mia" data-mouth-x="0.3968750" data-mouth-y="0.6654255"><span class="sr-only">Mia says. </span><span class="text">Rising seas <strong class="target-word" data-track="RW" data-term="threaten" data-word-id="B03-RW-U02-B-022:v">threaten</strong> these homes. There&#39;s a <strong class="target-word" data-track="LS" data-term="risk" data-word-id="B03-LS-U02-B-013:n">risk</strong> of flooding.</span></p>
+      </div>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--02-art.webp" width="1024" height="1536" alt="Mia is the only speaker, in the left half of a medium close-up. Her mouth and thoughtful expression are clear as she looks past the edge of the coastal picture." style="--w:204.255319%;--h:408.510638%;--x:-103.191490%;--y:-1.329787%;">
+      </div>
+      <canvas class="bubble-outlines" aria-hidden="true"></canvas>
+    </figure>
+    <figure class="panel" id="panel-11" data-panel="11" data-source-paragraph="" aria-label="Panel 11">
+      <p class="line narration-box" id="line-11-1" data-speaker="narrator"><span class="text">They add a ship, a bear and a house to show the <strong class="target-word" data-track="RW" data-term="consequences" data-word-id="B03-RW-U02-B-007:n-pl">consequences</strong>.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--02-art.webp" width="1024" height="1536" alt="A close overhead view of the first draft of the white poster showing three small illustrations of a red ship, a polar bear and a seaside house. Two pencils lie idle beside it." style="--w:203.984064%;--h:407.968127%;--x:-0.996016%;--y:-104.183267%;">
+      </div>
+    </figure>
+    <figure class="panel spoken-frame" id="panel-12" data-panel="12" data-source-paragraph="1,2,3" aria-label="Panel 12">
+      <div class="speech-deck">
+        <p class="line bubble mia" id="line-12-1" data-speaker="Mia" data-mouth-x="0.3356574" data-mouth-y="0.4689243"><span class="sr-only">Mia says. </span><span class="text">We know what changes. What&#39;s the <strong class="target-word" data-track="RW" data-term="cause" data-word-id="B03-RW-U02-B-004:n">cause</strong>?</span></p>
+      </div>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--02-art.webp" width="1024" height="1536" alt="Mia, on the left half, asks a question and looks to Leo on the right. Leo listens." style="--w:203.984064%;--h:407.968127%;--x:-102.988048%;--y:-104.183267%;">
+      </div>
+      <canvas class="bubble-outlines" aria-hidden="true"></canvas>
+    </figure>
+    </div>
+  </section>
+  <section class="page" id="page-2" aria-labelledby="title-2">
+    <header class="page-heading">
+      <div>
+        <p class="unit">Book 3 Unit 2, Reading 1</p>
+        <h2 id="title-2">Our changing planet</h2>
+      </div>
+      <p class="page-number">Page 2 of 2</p>
+    </header>
+    <div class="panel-grid">
+    <figure class="panel" id="panel-13" data-panel="13" data-source-paragraph="" aria-label="Panel 13">
+      <p class="line narration-box" id="line-13-1" data-speaker="narrator"><span class="text">They turn to the reading to find out.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--02-art.webp" width="1024" height="1536" alt="The same two students lean over the classroom textbook, now open on the desk. A visible page corner is slightly curled." style="--w:208.130081%;--h:416.260163%;--x:-2.032520%;--y:-211.111111%;">
+      </div>
+    </figure>
+    <figure class="panel" id="panel-14" data-panel="14" data-source-paragraph="5" aria-label="Panel 14">
+      <p class="line narration-box" id="line-14-1" data-speaker="narrator"><span class="text">The reading explains that <strong class="target-word" data-track="RW" data-term="greenhouse gas" data-word-id="B03-RW-U02-B-017:n">greenhouse gases</strong> trap heat in the <strong class="target-word" data-track="RW" data-term="atmosphere" data-word-id="B03-RW-U02-B-003:n">atmosphere</strong>.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--02-art.webp" width="1024" height="1536" alt="A close-up of the reading page with a simple colorful picture of Earth and its thin atmosphere. No displayed chemical symbols, diagrams, numbers or typography." style="--w:208.130081%;--h:416.260163%;--x:-106.097561%;--y:-211.111111%;">
+      </div>
+    </figure>
+    <figure class="panel spoken-frame" id="panel-15" data-panel="15" data-source-paragraph="5" aria-label="Panel 15">
+      <div class="speech-deck">
+        <p class="line bubble leo" id="line-15-1" data-speaker="Leo" data-mouth-x="0.6782754" data-mouth-y="0.4689840"><span class="sr-only">Leo says. </span><span class="text">Burning <strong class="target-word" data-track="RW" data-term="fossil fuel" data-word-id="B03-RW-U02-B-015:n">fossil fuels</strong> for transport and electricity releases carbon dioxide.</span></p>
+      </div>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--02-art.webp" width="1024" height="1536" alt="Leo on the right half of the panel explains what he has found, his mouth clearly visible. The open textbook at the desk left shows two small simple pictures, a city bus and a power plant; Mia is outside this framing." style="--w:205.347594%;--h:410.695187%;--x:-1.336898%;--y:-309.625668%;">
+      </div>
+      <canvas class="bubble-outlines" aria-hidden="true"></canvas>
+    </figure>
+    <figure class="panel spoken-frame" id="panel-16" data-panel="16" data-source-paragraph="5" aria-label="Panel 16">
+      <div class="speech-deck">
+        <p class="line bubble mia" id="line-16-1" data-speaker="Mia" data-mouth-x="0.3022728" data-mouth-y="0.5810160"><span class="sr-only">Mia says. </span><span class="text">Trees <strong class="target-word" data-track="RW" data-term="absorb" data-word-id="B03-RW-U02-B-001:v">absorb</strong> carbon dioxide. <strong class="target-word" data-track="RW" data-term="logging" data-word-id="B03-RW-U02-B-019:n">Logging</strong> leaves fewer trees to do that.</span></p>
+      </div>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--02-art.webp" width="1024" height="1536" alt="Mia speaks on the left half, mouth clear and eyes turned to the picture. An open book to her right shows woodland next to a small cleared area with a stump." style="--w:205.347594%;--h:410.695187%;--x:-104.010695%;--y:-309.625668%;">
+      </div>
+      <canvas class="bubble-outlines" aria-hidden="true"></canvas>
+    </figure>
+    <figure class="panel" id="panel-17" data-panel="17" data-source-paragraph="" aria-label="Panel 17">
+      <p class="line narration-box" id="line-17-1" data-speaker="narrator"><span class="text">They look for an <strong class="target-word" data-track="LS" data-term="alternative" data-word-id="B03-LS-U02-B-002:adj">alternative</strong> way to power the school.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--03-art.webp" width="1024" height="1536" alt="Mia and Leo share a pause and think. Show them in a balanced medium shot, both faces visible behind their desk, with a poster draft now showing the ship, bear, low house and trees." style="--w:203.578529%;--h:407.157058%;--x:-0.994036%;--y:-5.666004%;">
+      </div>
+    </figure>
+    <figure class="panel" id="panel-18" data-panel="18" data-source-paragraph="6" aria-label="Panel 18">
+      <p class="line narration-box" id="line-18-1" data-speaker="narrator"><span class="text">Sunlight, wind and moving water can <strong class="target-word" data-track="LS" data-term="provide" data-word-id="B03-LS-U02-B-011:v">provide</strong> energy.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--03-art.webp" width="1024" height="1536" alt="The open textbook has a simple illustrative spread showing a glowing sun, a wind turbine and moving river water, all integrated in one neat picture. No document text, humans or hands." style="--w:203.984064%;--h:407.968127%;--x:-102.988048%;--y:-5.776892%;">
+      </div>
+    </figure>
+    <figure class="panel" id="panel-19" data-panel="19" data-source-paragraph="" aria-label="Panel 19">
+      <p class="line narration-box" id="line-19-1" data-speaker="narrator"><span class="text">Through the classroom window, they can see the school roof.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--03-art.webp" width="1024" height="1536" alt="Mia and Leo look out through the familiar blue-trimmed classroom window at the plain roof of a neighboring school wing. Both in a waist-up back three-quarter view, arms concealed behind the sill and no fingers visible." style="--w:215.730337%;--h:431.460674%;--x:-4.037922%;--y:-118.820225%;">
+      </div>
+    </figure>
+    <figure class="panel spoken-frame" id="panel-20" data-panel="20" data-source-paragraph="6" aria-label="Panel 20">
+      <div class="speech-deck two-speakers">
+        <p class="line bubble mia" id="line-20-1" data-speaker="Mia" data-mouth-x="0.3226123" data-mouth-y="0.6648876"><span class="sr-only">Mia says. </span><span class="text">Could we use sunlight here?</span></p>
+        <p class="line bubble leo" id="line-20-2" data-speaker="Leo" data-mouth-x="0.7395365" data-mouth-y="0.6410112"><span class="sr-only">Leo says. </span><span class="text">Let&#39;s suggest solar panels.</span></p>
+      </div>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--03-art.webp" width="1024" height="1536" alt="Mia clearly on the left, Leo clearly on the right, talk to each other in front of the classroom window. Both mouths are visible with space between faces." style="--w:215.730337%;--h:431.460674%;--x:-111.797753%;--y:-118.820225%;">
+      </div>
+      <canvas class="bubble-outlines" aria-hidden="true"></canvas>
+    </figure>
+    <figure class="panel" id="panel-21" data-panel="21" data-source-paragraph="6" aria-label="Panel 21">
+      <p class="line narration-box" id="line-21-1" data-speaker="narrator"><span class="text">They sketch a <strong class="target-word" data-track="LS" data-term="long-term" data-word-id="B03-LS-U02-B-008:adj">long-term</strong> <strong class="target-word" data-track="LS" data-term="solution" data-word-id="B03-LS-U02-B-014:n">solution</strong> with solar panels on the roof.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--03-art.webp" width="1024" height="1536" alt="A colored hand-drawn proposal on white paper lying flat on the classroom desk. It shows the same school wing with simple blue solar panels drawn on its roof." style="--w:211.570248%;--h:423.140496%;--x:-2.995868%;--y:-216.804408%;">
+      </div>
+    </figure>
+    <figure class="panel spoken-frame" id="panel-22" data-panel="22" data-source-paragraph="6" aria-label="Panel 22">
+      <div class="speech-deck">
+        <p class="line bubble leo" id="line-22-1" data-speaker="Leo" data-mouth-x="0.7159091" data-mouth-y="0.4352617"><span class="sr-only">Leo says. </span><span class="text">That could reduce the amount of electricity we get from <strong class="target-word" data-track="RW" data-term="fossil fuel" data-word-id="B03-RW-U02-B-015:n">fossil fuels</strong>.</span></p>
+      </div>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--03-art.webp" width="1024" height="1536" alt="Leo clearly on the right half, smiling and talking to Mia, who listens on the left. The school roof sketch lies on the desk at the bottom." style="--w:211.570248%;--h:423.140496%;--x:-108.677686%;--y:-216.804408%;">
+      </div>
+      <canvas class="bubble-outlines" aria-hidden="true"></canvas>
+    </figure>
+    <figure class="panel" id="panel-23" data-panel="23" data-source-paragraph="" aria-label="Panel 23">
+      <p class="line narration-box" id="line-23-1" data-speaker="narrator"><span class="text">They finish just in time and show the poster to their class.</span></p>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--03-art.webp" width="1024" height="1536" alt="The finished poster is pinned to the board showing their small ship, bear, house, trees and solar roof illustrations. Mia and Leo stand by it, seen from chest up, with a few classmates' heads in foreground." style="--w:206.451613%;--h:412.903226%;--x:-1.713710%;--y:-311.290323%;">
+      </div>
+    </figure>
+    <figure class="panel spoken-frame" id="panel-24" data-panel="24" data-source-paragraph="" aria-label="Panel 24">
+      <div class="speech-deck">
+        <p class="line bubble mia" id="line-24-1" data-speaker="Mia" data-mouth-x="0.2290322" data-mouth-y="0.5051075"><span class="sr-only">Mia says. </span><span class="text">What <strong class="target-word" data-track="LS" data-term="affordable" data-word-id="B03-LS-U02-B-001:adj">affordable</strong> change could our school make?</span></p>
+      </div>
+      <div class="art" style="--ratio:4/3">
+        <img decoding="async" data-src="https://github.com/chaoimhinalmansour/unlock-media-classroom/releases/download/unlock-pe-media-20261206/b03-u02--03-art.webp" width="1024" height="1536" alt="Final panel, Mia on the left speaks to their classmates, facing the viewer three-quarters, with her mouth clearly visible. Leo on the right smiles beside their finished poster." style="--w:206.451613%;--h:412.903226%;--x:-104.838710%;--y:-311.290323%;">
+      </div>
+      <canvas class="bubble-outlines" aria-hidden="true"></canvas>
+    </figure>
+    </div>
+  </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,110 @@
+.spelling-slot-field {
+  position: relative;
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+
+.spelling-slot-field:not(.pcv-letter-field) {
+  border: 2px solid var(--unlock-blue, #3565a7);
+  border-radius: 12px;
+}
+
+.spelling-slot-field:not(.pcv-letter-field):focus-within {
+  outline: 2px solid var(--unlock-blue, #3565a7);
+  outline-offset: 2px;
+}
+
+.spelling-slot-rows {
+  box-sizing: border-box;
+  min-block-size: var(--pcv-field-height, 78px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: .42em .85em;
+  padding: 9px 12px 12px;
+  font: 600 1.6rem / 1 ui-monospace, Consolas, monospace;
+  font-size: clamp(1rem, min(5.2cqi, calc(89cqi / var(--spelling-slot-width, 10))), 3.125rem);
+  color: var(--unlock-ink, #182027);
+  pointer-events: none;
+}
+
+.spelling-slot-word {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: .13em;
+}
+
+.spelling-slot-letter {
+  display: inline-grid;
+  position: relative;
+  box-sizing: border-box;
+  inline-size: .83em;
+  min-block-size: 1.28em;
+  place-content: center;
+  border-block-end: 2px solid #535b62;
+  white-space: pre;
+}
+
+.spelling-slot-separator {
+  display: inline-grid;
+  min-block-size: 1.28em;
+  place-content: center;
+}
+
+.spelling-slot-letter.is-correct { color: #176137; }
+.spelling-slot-letter.is-incorrect { color: #9b3030; }
+.spelling-slot-letter.pcv-letter-hint { color: #747b80; }
+.spelling-slot-letter.is-selected { background: #dce8f4; }
+
+.spelling-slot-letter.has-caret::before,
+.spelling-slot-letter.has-trailing-caret::after {
+  position: absolute;
+  inset-block: .12em .13em;
+  inline-size: 2px;
+  border-radius: 2px;
+  background: var(--unlock-ink, #182027);
+  content: "";
+}
+
+.spelling-slot-letter.has-caret::before { inset-inline-start: 0; }
+.spelling-slot-letter.has-trailing-caret::after { inset-inline-end: -.10em; }
+
+html .spelling-slot-field > input.spelling-slot-input,
+html .pcv-letter-field.spelling-slot-field > input.vocab-spelling-input.spelling-slot-input,
+html .wd-fields .spelling-slot-field > input[data-wd-input].spelling-slot-input {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  inset: 0;
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  -webkit-text-fill-color: transparent;
+  font: 500 16px / normal ui-monospace, Consolas, monospace;
+  opacity: 1;
+  cursor: text;
+}
+
+.spelling-slot-field > input.spelling-slot-input::selection,
+.pcv-letter-field.spelling-slot-field > input.vocab-spelling-input.spelling-slot-input::selection {
+  background: transparent;
+  color: transparent;
+}
+
+html[data-unlock-editing] .spelling-slot-rows {
+  padding-block: 6px;
+}
+
+html[data-unlock-editing] .wd-fields .spelling-slot-rows {
+  min-block-size: 54px;
+}
