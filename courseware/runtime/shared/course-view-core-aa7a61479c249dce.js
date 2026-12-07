@@ -798,7 +798,15 @@ function courseBindCaptions(player, config) {
 
 function wireCourseTools(doc,c) {
  wireCourseOriginalPages(doc);
+ wireCourseArchiveImages(doc);
  if (wireCourseCinema(doc,c)) return;
+ for(const video of doc.querySelectorAll(".course-player video")) {
+  const status=doc.createElement("p");
+  status.role="status";
+  status.hidden=true;
+  video.after(status);
+  wireCourseVideoRecovery(video,status);
+ }
  if (c.playback?.launchInline) {
   const player=doc.querySelector(".course-player video");
   if (player) courseBindCaptions(player,c.playback);
@@ -1164,6 +1172,83 @@ async function returnFromCourseCinema(doc,region,player,origin) {
  }
 }
 
+function wireCourseVideoRecovery(player,status) {
+ const original=player.getAttribute("src")||player.querySelector("source")?.src;
+ if(!original) return;
+ const doc=player.ownerDocument;
+ const retry=doc.createElement("button");
+ retry.type="button";
+ retry.dataset.courseVideoRetry="";
+ retry.textContent="重试";
+ let timer;
+ let savedTime=0;
+ let wantsPlayback=!player.paused;
+ let restoreAt=null;
+ let attempted=false;
+ const clear=()=>clearTimeout(timer);
+ const remember=()=>{
+  if(restoreAt===null&&!player.error&&Number.isFinite(player.currentTime)) savedTime=player.currentTime;
+ };
+ function wait() {
+  clear();
+  timer=setTimeout(failed,8500);
+ }
+ function reload() {
+  clear();
+  const alternate=new URL(original,doc.baseURI);
+  alternate.searchParams.set("unlock-video-retry",String(Date.now()));
+  restoreAt=savedTime;
+  status.textContent="正在重新加载视频。";
+  status.hidden=false;
+  player.src=alternate.href;
+  player.load();
+  if(wantsPlayback) player.play().catch(()=>{});
+  wait();
+ }
+ function failed() {
+  clear();
+  if(!player.isConnected) return;
+  if(!attempted) {
+   attempted=true;
+   timer=setTimeout(reload,250);
+   return;
+  }
+  status.replaceChildren("视频加载失败。", " ", retry);
+  status.hidden=false;
+ }
+ retry.onclick=()=>{wantsPlayback=true;reload()};
+ for(const name of ["timeupdate","seeking"]) player.addEventListener(name,remember);
+ for(const name of ["waiting","seeking"]) player.addEventListener(name,wait);
+ player.addEventListener("stalled",()=>{if(wantsPlayback||player.readyState<1||player.seeking) wait()});
+ player.addEventListener("play",()=>{
+  wantsPlayback=true;
+  if(player.readyState<2) wait();
+ });
+ player.addEventListener("pause",()=>{
+  if(!player.error&&restoreAt===null&&player.readyState>=2) wantsPlayback=false;
+ });
+ player.addEventListener("loadedmetadata",()=>{
+  if(restoreAt!==null) {
+   const target=restoreAt;
+   restoreAt=null;
+   if(target>0) player.currentTime=Math.min(target,Math.max(0,player.duration-.05));
+  }
+  if(player.paused&&!player.seeking) {
+   clear();
+   status.hidden=true;
+  }
+ });
+ for(const name of ["playing","canplay","seeked"]) player.addEventListener(name,()=>{
+  if(restoreAt!==null||player.seeking||player.readyState<2) return;
+  clear();
+  status.hidden=true;
+ });
+ player.addEventListener("error",failed);
+ doc.defaultView.addEventListener("pagehide",clear,{once:true});
+ if(player.error) failed();
+ else if(player.readyState<1&&player.preload!=="none") wait();
+}
+
 function wireCourseCinema(doc,c) {
  const region = doc.querySelector(".course-unit-video");
  doc.defaultView.frameElement?.classList.remove("course-cinema-window");
@@ -1239,11 +1324,7 @@ function wireCourseCinema(doc,c) {
   if (player.readyState >= 1) restore();
   else player.addEventListener("loadedmetadata",restore,{once:true});
  }
- player.addEventListener("error",() => {
-  const status = region.querySelector("[data-course-video-error]");
-  status.textContent = "视频加载失败。";
-  status.hidden = false;
- });
+ wireCourseVideoRecovery(player,region.querySelector("[data-course-video-error]"));
  for (const toggle of toggles) {
   toggle.onclick = () => {
    showChinese = !showChinese;
@@ -1303,6 +1384,11 @@ const classroomVocabularyData = {
 
 // The source viewer resolves the printed page to its student-book PDF or the original scan.
 const coursePdfRoot=new URL("../pdf-runtime/",document.currentScript.src);
+const courseBookRoot=new URL("../../media/source-books/",document.currentScript.src);
+const courseScanRoot=new URL("../../media/source-pages/",document.currentScript.src);
+const courseArchivedContent="https://raw.githubusercontent.com/chaoimhinalmansour/unlockanswers.github.io/c735105a953f4d8574afdae6c989e097094dd043/content/";
+const courseBookMirrors=new Set(["072188ffaff02b766c83c29202829697e0ef67da51d3a47809b0eacd1defb68c.pdf", "10500fadaa1e42ff16d4c54ec41745502581ecbd20a8f0e2afc77e0b193143f4.pdf", "2bca4b38a5788ec6ada449ac84df843375dac881fc02b042173e99ae3b588622.pdf", "43bc79d96c1ab4c1c65fd30680983178026a8a97dcc42e2a052e66e91158d0e8.pdf", "93eaad732f6f2694b8160988ec3706c2ca8552d83eeb041b76113aa2f611f18d.pdf", "9f1eb35b48bba4e249ab4edb2d3dd5f567ab4346c6a376fd4ea33f60b6024c39.pdf", "ce88f8101cc014447ec8cb0a7de285b0425b76aab1cad9c70db1e6530b855c27.pdf", "d02bb63323050670d44da9fb7123d8f229ce0b13070ec8034dc32cc06db6413d.pdf", "f0ab39653b4d7ed02a73d7f08b47e7008ee8457695c3d03d5b4f20dbdc071a82.pdf"]);
+const courseImageDownloads=new WeakSet();
 const coursePdfBooks=new Map();
 const courseRenderedPages=new Map();
 const coursePageRequests=new WeakMap();
@@ -1312,51 +1398,133 @@ function courseOriginalKey(c,page) {
  return (typeof c==="string"?c:c.id).match(/^B\d{2}-(?:LS|RW)/)?.[0]+"/"+page;
 }
 
+function courseArchiveName(source) {
+ if (typeof source!=="string"||!source.startsWith(courseArchivedContent)) return "";
+ const name=source.slice(courseArchivedContent.length);
+ return /^[a-f0-9]{64}\.(?:pdf|png|jpe?g|webp|gif)$/i.test(name)?name:"";
+}
+
+function courseBookURL(volume) {
+ const name=courseArchiveName(volume.src);
+ return courseBookMirrors.has(name)?new URL(name,courseBookRoot).href:new URL(volume.src,document.baseURI).href;
+}
+
+function coursePageScan(record) {
+ const name=courseArchiveName(record?.src);
+ return name ? new URL(name.replace(/\.[^.]+$/,".webp"),courseScanRoot).href : record?.src;
+}
+
 function courseOriginalPdfLink(key) {
  const record=courseOriginalPages.pages[key];
  const volume=courseOriginalPages.volumes[key.split("/")[0]];
- return record?.pdf&&volume ? new URL(volume.src,document.baseURI).href+"#page="+record.pdf : "";
+ return record?.pdf&&volume ? courseBookURL(volume)+"#page="+record.pdf : "";
+}
+
+async function loadCourseArchiveImage(source) {
+ const name=courseArchiveName(source);
+ if(!name||name.endsWith(".pdf")) throw new Error("Course image not archived");
+ const url=new URL("https://api.github.com/repos/chaoimhinalmansour/unlockanswers.github.io/contents/content/"+name);
+ url.searchParams.set("ref","c735105a953f4d8574afdae6c989e097094dd043");
+ const response=await fetch(url,{headers:{Accept:"application/vnd.github.raw+json"},signal:AbortSignal.timeout(12000)});
+ const mediaType=response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+ if(!response.ok||mediaType==="application/json") throw new Error("Course image unavailable");
+ const extension=name.split(".").at(-1);
+ return new Blob([await response.arrayBuffer()],{type:"image/"+(extension==="jpg"?"jpeg":extension)});
+}
+
+function wireCourseArchiveImages(doc) {
+ for(const image of doc.querySelectorAll("img[src]")) {
+  const original=image.src;
+  if(!courseArchiveName(original)||courseImageDownloads.has(image)) continue;
+  courseImageDownloads.add(image);
+  let active=true;
+  let blobURL;
+  doc.defaultView.addEventListener("pagehide",()=>{
+   active=false;
+   if(blobURL) URL.revokeObjectURL(blobURL);
+  },{once:true});
+  const recover=async()=>{
+   try {
+    const file=await loadCourseArchiveImage(original);
+    if(!active||!image.isConnected) return;
+    blobURL=URL.createObjectURL(file);
+    image.src=blobURL;
+   } catch {}
+  };
+  image.addEventListener("error",recover,{once:true});
+  if(image.complete&&!image.naturalWidth) {
+   image.removeEventListener("error",recover);
+   void recover();
+  }
+ }
+}
+
+async function readCoursePdfRange(volume,begin,end,signal) {
+ const primary=courseBookURL(volume);
+ const original=new URL(volume.src,document.baseURI).href;
+ const sources=[primary,primary,original];
+ let failure;
+ for(let attempt=0;attempt<sources.length;attempt++) {
+  signal?.throwIfAborted();
+  if(attempt) await new Promise(resolve=>setTimeout(resolve,attempt===1?250:650));
+  try {
+   const deadline=AbortSignal.timeout(10000);
+   const response=await fetch(sources[attempt],{headers:{Range:"bytes="+begin+"-"+(end-1)},
+    cache:attempt?"reload":"default",signal:signal?AbortSignal.any([signal,deadline]):deadline});
+   const whole=begin===0&&response.status===200;
+   const expected=whole?volume.size:end-begin;
+   if(response.status!==206&&!whole) throw new Error("Student book range unavailable");
+   const range=response.headers.get("Content-Range");
+   if(response.status===206&&range&&range!=="bytes "+begin+"-"+(end-1)+"/"+volume.size) {
+    throw new Error("Unexpected student book range");
+   }
+   const bytes=new Uint8Array(await response.arrayBuffer());
+   if(bytes.length!==expected) throw new Error("Incomplete student book range");
+   return {bytes,whole};
+  } catch(error) {
+   failure=error;
+  }
+ }
+ throw failure;
 }
 
 async function openCoursePdf(volume) {
- coursePdfModule??=import(new URL("build/pdf.min.mjs",coursePdfRoot).href);
+ coursePdfModule??=import(new URL("build/pdf.min.mjs",coursePdfRoot).href).catch(error=>{
+  coursePdfModule=undefined;
+  throw error;
+ });
  const pdf=await coursePdfModule;
  pdf.GlobalWorkerOptions.workerSrc=new URL("build/pdf.worker.min.mjs",coursePdfRoot).href;
- const url=new URL(volume.src,document.baseURI).href;
  const options={
   disableAutoFetch:true,disableStream:true,isEvalSupported:false,useSystemFonts:true,
   enableXfa:false,standardFontDataUrl:new URL("standard_fonts/",coursePdfRoot).href,
   wasmUrl:new URL("wasm/",coursePdfRoot).href,iccUrl:new URL("iccs/",coursePdfRoot).href
  };
- const fetchRange=(begin,end,signal)=>fetch(url,{headers:{Range:"bytes="+begin+"-"+(end-1)},signal});
- const initialEnd=Math.min(volume.size,262144);
- const initial=await fetchRange(0,initialEnd);
- if (!initial.ok) throw new Error("Student book did not load");
- const data=new Uint8Array(await initial.arrayBuffer());
- if (initial.status===200) {
-  if (data.length!==volume.size) throw new Error("Incomplete student book");
-  return pdf.getDocument({...options,data}).promise;
- }
- if (initial.status!==206||data.length!==initialEnd) throw new Error("Unexpected student book range");
+ const initial=await readCoursePdfRange(volume,0,Math.min(volume.size,262144));
  const stop=new AbortController();
- const range=new pdf.PDFDataRangeTransport(volume.size,data,true);
- let fail;
- const rangeFailure=new Promise((_,reject)=>{fail=reject});
- range.abort=()=>stop.abort();
- range.requestDataRange=(begin,end)=>{
-  fetchRange(begin,end,stop.signal).then(async response=>{
-   if (response.status!==206) throw new Error("Student book range unavailable");
-   const bytes=new Uint8Array(await response.arrayBuffer());
-   if (bytes.length!==end-begin) throw new Error("Incomplete student book range");
-   range.onDataRange(begin,bytes);
-  }).catch(error=>{if(!stop.signal.aborted)fail(error)});
- };
- const task=pdf.getDocument({...options,range,rangeChunkSize:262144});
+ let rangeFailure;
+ let task;
+ if(initial.whole) {
+  task=pdf.getDocument({...options,data:initial.bytes});
+ } else {
+  const range=new pdf.PDFDataRangeTransport(volume.size,initial.bytes,true);
+  let rejectRange;
+  rangeFailure=new Promise((_,reject)=>{rejectRange=reject});
+  range.abort=()=>stop.abort();
+  range.requestDataRange=(begin,end)=>{
+   readCoursePdfRange(volume,begin,end,stop.signal).then(({bytes})=>range.onDataRange(begin,bytes)).catch(error=>{
+    if(stop.signal.aborted) return;
+    rejectRange(error);
+    stop.abort();
+   });
+  };
+  task=pdf.getDocument({...options,range,rangeChunkSize:262144});
+ }
  try {
-  const book=await Promise.race([task.promise,rangeFailure]);
-  return {book,rangeFailure};
- } catch (error) {
-  await task.destroy();
+  const book=await (rangeFailure?Promise.race([task.promise,rangeFailure]):task.promise);
+  return {book,rangeFailure,close:()=>task.destroy()};
+ } catch(error) {
+  await task.destroy().catch(()=>{});
   throw error;
  }
 }
@@ -1364,30 +1532,36 @@ async function openCoursePdf(volume) {
 async function renderCourseOriginalPage(key) {
  const record=courseOriginalPages.pages[key];
  if (!record) throw new Error("Student book page not indexed");
- if (record.src) return new URL(record.src,document.baseURI).href;
+ if (record.src) return [...new Set([coursePageScan(record),new URL(record.src,document.baseURI).href])];
  const tag=key.split("/")[0];
- if (!coursePdfBooks.has(tag)) {
-  const opening=openCoursePdf(courseOriginalPages.volumes[tag]).catch(error=>{
-   coursePdfBooks.delete(tag);
-   throw error;
-  });
+ let opening=coursePdfBooks.get(tag);
+ if(!opening) {
+  opening=openCoursePdf(courseOriginalPages.volumes[tag]);
   coursePdfBooks.set(tag,opening);
  }
- const book=await coursePdfBooks.get(tag);
- const openPage=(book.book??book).getPage(record.pdf);
- const page=await (book.rangeFailure ? Promise.race([openPage,book.rangeFailure]) : openPage);
- const viewport=page.getViewport({scale:2048/page.getViewport({scale:1}).width});
- const canvas=document.createElement("canvas");
- canvas.width=Math.ceil(viewport.width);
- canvas.height=Math.ceil(viewport.height);
- const paint=page.render({canvas,viewport,annotationMode:0}).promise;
- await (book.rangeFailure ? Promise.race([paint,book.rangeFailure]) : paint);
- return canvas.toDataURL("image/png");
+ try {
+  const {book,rangeFailure}=await opening;
+  const getPage=book.getPage(record.pdf);
+  const page=await (rangeFailure?Promise.race([getPage,rangeFailure]):getPage);
+  const viewport=page.getViewport({scale:2048/page.getViewport({scale:1}).width});
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.ceil(viewport.width);
+  canvas.height=Math.ceil(viewport.height);
+  const paint=page.render({canvas,viewport,annotationMode:0}).promise;
+  await (rangeFailure?Promise.race([paint,rangeFailure]):paint);
+  return [canvas.toDataURL("image/png")];
+ } catch(error) {
+  if(coursePdfBooks.get(tag)===opening) {
+   coursePdfBooks.delete(tag);
+   void opening.then(opened=>opened.close(),()=>{}).catch(()=>{});
+  }
+  throw error;
+ }
 }
 
 function courseOriginalPageImage(key,label,linked=false) {
  const pdf=courseOriginalPdfLink(key);
- const source=courseOriginalPages.pages[key]?.src;
+ const source=coursePageScan(courseOriginalPages.pages[key]);
  const image='<img data-course-original-key="'+esc(key)+'" alt="'+esc(label)+'" hidden>';
  const link=pdf||source;
  return '<figure class="course-source-figure course-original-page">'+
@@ -1395,32 +1569,51 @@ function courseOriginalPageImage(key,label,linked=false) {
   '<p class="course-page-status" data-course-original-status role="status">正在加载教材原页。</p></figure>';
 }
 
-function displayCourseOriginalImage(image,key,status) {
+async function displayCourseOriginalImage(image,key,status) {
  const request={key};
  coursePageRequests.set(image,request);
+ const current=()=>coursePageRequests.get(image)===request&&image.isConnected;
  image.hidden=true;
  status.hidden=false;
  status.textContent="正在加载教材原页。";
  let data=courseRenderedPages.get(key);
- if (!data) {
-  data=renderCourseOriginalPage(key).catch(error=>{
-   courseRenderedPages.delete(key);
-   throw error;
-  });
+ if(!data) {
+  data=renderCourseOriginalPage(key);
   courseRenderedPages.set(key,data);
   if(courseRenderedPages.size>8)courseRenderedPages.delete(courseRenderedPages.keys().next().value);
  }
- return data.then(async url=>{
-  if (coursePageRequests.get(image)!==request||!image.isConnected) return;
+ async function decode(url) {
+  if(!current()) return false;
   image.src=url;
   await image.decode();
-  if (coursePageRequests.get(image)!==request||!image.isConnected) return;
+  if(!current()) return false;
   image.hidden=false;
   status.hidden=true;
- }).catch(()=>{
-  if (coursePageRequests.get(image)!==request||!image.isConnected) return;
-  status.textContent="教材原页加载失败。";
- });
+  return true;
+ }
+ try {
+  const urls=await data;
+  for(const url of urls) {
+   if(!current()) return;
+   try { if(await decode(url)) return; } catch {}
+  }
+  const original=courseOriginalPages.pages[key]?.src;
+  if(original&&current()) {
+   const file=await loadCourseArchiveImage(original);
+   const url=URL.createObjectURL(file);
+   try { if(await decode(url)) return; } finally { URL.revokeObjectURL(url); }
+  }
+  throw new Error("Cannot decode the source page");
+ } catch {
+  if(courseRenderedPages.get(key)===data) courseRenderedPages.delete(key);
+  if(!current()) return;
+  const retry=status.ownerDocument.createElement("button");
+  retry.type="button";
+  retry.dataset.courseOriginalRetry="";
+  retry.textContent="重试";
+  retry.onclick=()=>displayCourseOriginalImage(image,key,status);
+  status.replaceChildren("教材原页加载失败。", " ", retry);
+ }
 }
 
 function wireCourseOriginalPages(doc) {
