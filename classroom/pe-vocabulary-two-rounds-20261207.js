@@ -71,10 +71,12 @@
     const id = bankID(unit);
     const entry = library.entry(id);
     if (!entry || ![1, 2].includes(week)) return null;
-    const scope = [student.storageName ?? student.name, student.level, student.adminClass,
+    const legacyScope = [student.storageName ?? student.name, student.level, student.adminClass,
+      id, "W" + week, "L" + unit.lesson].map(encodeURIComponent).join(":");
+    const scope = [student.studentId ?? student.storageName ?? student.name,
       id, "W" + week, "L" + unit.lesson].map(encodeURIComponent).join(":");
     return { id, week, count: entry.count, revision: entry.revision,
-      key: keyPrefix + scope };
+      key: keyPrefix + scope, legacyKey: student.studentId ? keyPrefix + legacyScope : null };
   }
 
   function roundsFor(saved) {
@@ -83,11 +85,11 @@
     return saved?.flow === 2 ? priorStudyRounds : earlierRounds;
   }
 
-  function read(key, activeKey = recordKey(key)) {
+  function read(key, activeKey = recordKey(key), legacyKey) {
     try {
       const existing = localStorage.getItem(activeKey);
-      const prior = !existing && activeKey === key && key.startsWith(keyPrefix)
-        ? localStorage.getItem(legacyPrefix + key.slice(keyPrefix.length)) : null;
+      const prior = !existing && activeKey === key ? localStorage.getItem(legacyKey ||
+        (key.startsWith(keyPrefix) ? legacyPrefix + key.slice(keyPrefix.length) : "")) : null;
       const saved = JSON.parse(existing || prior || "null");
       const savedRounds = roundsFor(saved);
       if (!saved || !/^[a-f0-9]{16}$/.test(saved.revision) || !Number.isSafeInteger(saved.sequence) ||
@@ -189,7 +191,7 @@
   }
 
   async function completedAnswers(selection, signal) {
-    const saved = read(selection.key);
+    const saved = read(selection.key, recordKey(selection.key), selection.legacyKey);
     if (saved?.view !== "complete" || !library.entry(selection.id, saved.revision)) return null;
     const bank = await library.load(selection.id, signal, saved.revision);
     const answers = answerRecords(bank, saved);
@@ -237,7 +239,7 @@
         index: preview && preview.round !== 1 ? preview.index : 0, view: "question", answers: {}, draft: "" };
       if (preview) return initial;
       activeKey = recordKey(selection.key);
-      return read(selection.key, activeKey) || initial;
+      return read(selection.key, activeKey, selection.legacyKey) || initial;
     }
 
     function refreshAfterReset() {
@@ -255,7 +257,7 @@
         refreshAfterReset();
         return false;
       }
-      const latest = read(selection.key, activeKey);
+      const latest = read(selection.key, activeKey, selection.legacyKey);
       if (latest && latest.sequence > saved.sequence) {
         if (latest.revision !== saved.revision) {
           load();
@@ -660,7 +662,7 @@
         return;
       }
       if (event.key !== activeKey) return;
-      const latest = read(selection.key, activeKey);
+      const latest = read(selection.key, activeKey, selection.legacyKey);
       if (!bank || !latest || latest.sequence <= saved.sequence) return;
       if (latest.revision !== saved.revision) {
         stopSound();

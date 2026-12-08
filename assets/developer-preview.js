@@ -31,7 +31,7 @@ window.UnlockPracticeDeveloper = (() => {
   }
 
   function identity(token, student = { level: "L2", adminClass: "Review" }) {
-    return { ...student, name: "Developer Preview", storageName: "developer-preview-" + token };
+    return { ...student, name: "Developer Preview", studentId: "preview-" + token, storageName: "developer-preview-" + token };
   }
 
   function requireLearner({ allowLocal = false } = {}) {

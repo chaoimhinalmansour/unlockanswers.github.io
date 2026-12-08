@@ -32,7 +32,8 @@
   const assignedBook = { L1: 2, L2: 3 }[student.level];
   const speakingAssignments = window.UnlockSpeakingAssignments;
   const availableBooks = speakingAssignments.books();
-  const remembered = "unlock.practice.navigation.v5";
+  const legacyRemembered = "unlock.practice.navigation.v5";
+  const remembered = "unlock.practice.navigation.v6:" + encodeURIComponent(student.studentId ?? student.storageName ?? student.name);
   const cache = new Map();
   const activeAttempts = new Map();
   let voiceJob = null;
@@ -50,14 +51,17 @@
     return { sequence: 0, draft: {}, draftRecordings: {}, first: null, second: null };
   }
 
-  function userKey(meta) {
-    return [state.student.storageName ?? state.student.name, state.student.level, state.student.adminClass, meta.id, meta.revision]
+  function userKey(meta, legacy = false) {
+    const identity = legacy ? [state.student.storageName ?? state.student.name, state.student.level, state.student.adminClass] :
+      [state.student.studentId ?? state.student.storageName ?? state.student.name];
+    return [...identity, meta.id, meta.revision]
       .map(encodeURIComponent).join(":");
   }
 
-  function attemptKey(meta, code) {
+  function attemptKey(meta, code, legacy = false) {
     const revision = readingBeta.revision(meta, code);
-    return "unlock.practice.subject.v1:" + userKey(revision ? { ...meta, revision } : meta) + ":" + code;
+    const current = revision ? { ...meta, revision } : meta;
+    return (legacy ? "unlock.practice.subject.v1:" : "unlock.practice.subject.v2:") + userKey(current, legacy) + ":" + code;
   }
 
   function attemptPointer(baseKey) {
@@ -68,10 +72,10 @@
     return baseKey + ":run:" + token;
   }
 
-  function activeAttemptKey(baseKey) {
+  function activeAttemptKey(baseKey, legacyBaseKey) {
     if (state.storageWorks) {
       try {
-        const token = localStorage.getItem(attemptPointer(baseKey));
+        const token = localStorage.getItem(attemptPointer(baseKey)) ?? localStorage.getItem(attemptPointer(legacyBaseKey));
         const key = token && /^[a-z0-9-]{1,80}$/.test(token) ? attemptRunKey(baseKey, token) : baseKey;
         activeAttempts.set(baseKey, key);
         return key;
@@ -90,11 +94,16 @@
     return value;
   }
 
-  function getAttempt(key) {
+  function getAttempt(key, legacyKey) {
     if (state.storageWorks) {
       try {
         const saved = storedAttempt(key);
         if (saved) return saved;
+        const legacy = legacyKey ? storedAttempt(legacyKey) : null;
+        if (legacy) {
+          localStorage.setItem(key, JSON.stringify(legacy));
+          return legacy;
+        }
       } catch {
         state.storageWorks = false;
       }
@@ -138,7 +147,7 @@
   function legacyAttempt(meta, code) {
     const listeningAndSpeaking = /^[LS]/.test(code);
     const group = (listeningAndSpeaking ? "LS-" : "RW-") + code.slice(2);
-    const suffix = userKey(meta) + ":" + group;
+    const suffix = userKey(meta, true) + ":" + group;
     if (listeningAndSpeaking) {
       const withVoice = getAttempt("unlock.practice.voice.v1:" + suffix);
       if (withVoice.sequence) return withVoice;
@@ -165,8 +174,10 @@
 
   function worksheetAttempt(meta, code) {
     const baseKey = attemptKey(meta, code);
-    const key = activeAttemptKey(baseKey);
-    const saved = getAttempt(key);
+    const legacyBaseKey = attemptKey(meta, code, true);
+    const key = activeAttemptKey(baseKey, legacyBaseKey);
+    const legacyKey = key === baseKey ? legacyBaseKey : key.replace(baseKey, legacyBaseKey);
+    const saved = getAttempt(key, legacyKey);
     const attempt = readingBeta.revision(meta, code) || key !== baseKey || saved.sequence || meta.unit === specialUnit
       ? saved : fromLegacy(meta, code);
     return { baseKey, key, attempt };
@@ -176,7 +187,7 @@
     if (developerState) return;
     try {
       sessionStorage.setItem(remembered, JSON.stringify({
-        student: state.student?.name, book: state.book, unit: state.unit, code: state.worksheet?.code,
+        studentId: state.student?.studentId, student: state.student?.name, book: state.book, unit: state.unit, code: state.worksheet?.code,
         focus: state.focus, all: state.all, homeworkView: state.homeworkView
       }));
     } catch {}
@@ -1348,8 +1359,9 @@
 
   function restore() {
     try {
-      const current = JSON.parse(sessionStorage.getItem(remembered) || "null");
-      if (!current?.student || ![student.name, student.storageName].includes(current.student)) return;
+      const current = JSON.parse(sessionStorage.getItem(remembered) || sessionStorage.getItem(legacyRemembered) || "null");
+      if (!current || (current.studentId && current.studentId !== student.studentId) ||
+        (!current.studentId && ![student.name, student.storageName].includes(current.student))) return;
       if (availableBooks.includes(current.book)) state.book = current.book;
       if (findStudentMeta(state.book, current.unit)) state.unit = current.unit;
       if (current.code) openWorksheet(current.code, current);

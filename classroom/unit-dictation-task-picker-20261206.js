@@ -18,7 +18,8 @@
   const { judge } = window.UnlockRules;
   const download = window.UnlockWorkPackage.downloadControl("primary");
   const assignedBooks = { L1: 2, L2: 3 };
-  const selectionSession = "unlock.classroom.lesson-selection.v1:" + encodeURIComponent(storageName(student));
+  const legacySelectionSession = "unlock.classroom.lesson-selection.v1:" + encodeURIComponent(storageName(student));
+  const selectionSession = "unlock.classroom.lesson-selection.v2:" + encodeURIComponent(student.studentId ?? storageName(student));
   const trackNames = { LS: "听说", RW: "读写" };
   const drafts = new Map();
   const maxAnswerLength = 160;
@@ -106,12 +107,12 @@
     return "Unit " + String(unit.number).padStart(2, "0") + " " + unit.topic;
   }
 
-  function attemptKey(unit) {
-    const name = [storageName(student), student.level, student.adminClass].map(encodeURIComponent).join(":");
-    const scope = [name, unit.book, unit.number];
+  function attemptKey(unit, legacy = false) {
+    const identity = legacy ? [storageName(student), student.level, student.adminClass].map(encodeURIComponent).join(":") : encodeURIComponent(student.studentId ?? storageName(student));
+    const scope = [identity, unit.book, unit.number];
     return (unit.track
-      ? ["unlock.classroom.lesson-dictation.v1", ...scope, unit.track, unit.lesson, unit.revision]
-      : ["unlock.classroom.whole-dictation.v2", ...scope, unit.revision]).join(":");
+      ? [legacy ? "unlock.classroom.lesson-dictation.v1" : "unlock.classroom.lesson-dictation.v2", ...scope, unit.track, unit.lesson, unit.revision]
+      : [legacy ? "unlock.classroom.whole-dictation.v2" : "unlock.classroom.whole-dictation.v3", ...scope, unit.revision]).join(":");
   }
 
   function answers(value, count) {
@@ -137,10 +138,10 @@
     }
   }
 
-  function loadAttempt(key, count) {
+  function loadAttempt(key, count, legacyKey) {
     const draft = drafts.get(key);
     try {
-      const saved = parseAttempt(localStorage.getItem(key), count);
+      const saved = parseAttempt(localStorage.getItem(key) ?? (legacyKey && localStorage.getItem(legacyKey)), count);
       if (saved && (!draft || saved.sequence >= draft.sequence)) return saved;
     } catch {}
     return draft || { sequence: 0, draft: answers(null, count), first: null, second: null };
@@ -148,7 +149,7 @@
 
   function saveAttempt(updates) {
     const { key, unit, attempt } = current;
-    const latest = loadAttempt(key, unit.items.length);
+    const latest = loadAttempt(key, unit.items.length, attemptKey(unit, true));
     if (latest.sequence !== attempt.sequence) {
       current.attempt = latest;
       render();
@@ -358,7 +359,7 @@
     const unit = previousUnits[book]?.units.find(item => item.number === number);
     if (!unit) return null;
     const candidate = { ...unit, book };
-    const attempt = loadAttempt(attemptKey(candidate), unit.items.length);
+    const attempt = loadAttempt(attemptKey(candidate), unit.items.length, attemptKey(candidate, true));
     return attempt.sequence ? candidate : null;
   }
 
@@ -403,7 +404,7 @@
     const deepLink = selectionFromUrl();
     let preference = [];
     try {
-      const remembered = JSON.parse(session(selectionSession) || "[]");
+      const remembered = JSON.parse(session(selectionSession) || session(legacySelectionSession) || "[]");
       if (Array.isArray(remembered)) preference = remembered;
     } catch {}
     const [lastBook, , lastTrack, lastLesson, lastWeek] = preference;
@@ -502,7 +503,7 @@
       file: words.audioPath(item), label: "第 " + item.number + " 题单词音频"
     }]));
     current = {
-      key, unit, showAll: false, attempt: loadAttempt(key, unit.items.length),
+      key, unit, showAll: false, attempt: loadAttempt(key, unit.items.length, attemptKey(unit, true)),
       baseWordItems: wordItems, wordItems,
       worksheet: { key, dictation: { file: unit.file, count: unit.items.length }, unit: { audio } }
     };

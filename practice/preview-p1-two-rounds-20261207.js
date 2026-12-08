@@ -8,12 +8,17 @@ const session = account.current();
 const offlinePreview = !openedFromClassroom && !session && developer.isLocal();
 const previewMode = offlinePreview || developer.isActive();
 const student = !previewMode && session?.role === "student" ? session : null;
-const studentScope = student ? ":" + encodeURIComponent(student.student) : "";
+const learner = student ? account.student(student) : null;
+const previewLearner = previewMode ? { name: "Developer Preview", studentId: "preview-" + crypto.randomUUID() } : null;
+const studentScope = learner?.studentId ? ":" + encodeURIComponent(learner.studentId) :
+  (student ? ":" + encodeURIComponent(student.student) : "");
+const legacyStudentScope = learner?.studentId && student ? ":" + encodeURIComponent(student.student) : "";
 const stateKey = "unlock.unit-preview.b03-u02.v1" + studentScope;
+const legacyStateKey = "unlock.unit-preview.b03-u02.v1" + legacyStudentScope;
 let state = { answers:{}, draftOptions:{}, index:{}, pairs:{ships:"", bears:"", checked:null},
   watch:{complete:false}, writing:"", draft:"", clip:null };
 try {
-  const saved = previewMode ? null : JSON.parse(localStorage.getItem(stateKey));
+  const saved = previewMode ? null : JSON.parse(localStorage.getItem(stateKey) ?? localStorage.getItem(legacyStateKey));
   if (saved) {
     const writing = typeof saved.writing === "string" ? saved.writing : "";
     state = {...state, ...saved, writing, draft:typeof saved.draft === "string" ? saved.draft : writing};
@@ -55,7 +60,7 @@ const classroomPath = "classroom/index.html?book=3&unit=2";
 const classroom = (openedFromClassroom ? "../" : mainSite) + classroomPath;
 
 byId("practice-surface").toggleAttribute("data-p1-preview",previewMode);
-byId("practice-account").innerHTML = chrome.identity({name:previewMode ? "Developer Preview" : student?.student || "", level:"", adminClass:""});
+byId("practice-account").innerHTML = chrome.identity({name:previewLearner?.name ?? learner?.name ?? "", level:"", adminClass:""});
 const masthead = document.querySelector("[data-practice-masthead]");
 const siteNavigation = masthead.querySelector(".ui-site-nav");
 siteNavigation.querySelector("a").href = openedFromClassroom ? "../index.html" : mainSite;
@@ -108,6 +113,7 @@ const vocabRoot = byId("preclass-panel");
 const vocabPrev = byId("p1-vocab-prev");
 const vocabNext = byId("p1-vocab-next");
 const vocabKey = "unlock.classroom.preclass-vocabulary.v2:P1:B03-U02" + studentScope;
+const legacyVocabKey = "unlock.classroom.preclass-vocabulary.v2:P1:B03-U02" + legacyStudentScope;
 
 let route = "";
 let currentRequest;
@@ -161,11 +167,10 @@ function renderDownload(ready) {
     return;
   }
   if (submissionDownload) {
-    const learner = account.student(student) || { name: previewMode ? "Developer Preview" : student?.student || "" };
     const snapshot = { ...state };
     const key = JSON.stringify([snapshot.clip.id, snapshot.writing, snapshot.completedAt]);
     submissionDownload.show(downloadHost, key, signal => submission.prepare({
-      learner, lesson: { id: "B03-P1-U02", book: 3, unit: 2, context: "Book 3 Unit 02" }, state: snapshot, correctOptions, pairFields, pairKeys,
+      learner: previewLearner ?? learner, lesson: { id: "B03-P1-U02", book: 3, unit: 2, context: "Book 3 Unit 02" }, state: snapshot, correctOptions, pairFields, pairKeys,
       vocabulary: { id: vocabEntry.id, key: vocabKey }
     }, signal));
     return;
@@ -457,8 +462,8 @@ function beginVocabulary() {
   vocabObserver.observe(vocabRoot,{childList:true, subtree:true, attributes:true, attributeFilter:["disabled"]});
   disposeVocabulary = window.UnlockPreclassVocabulary.mount({
     root:vocabRoot, position:byId("p1-position"), saveStatus:byId("p1-status"),
-    student:{name:student?.student || "Developer Preview"}, unit:{book:3, number:2, lesson:1},
-    selection:{...vocabEntry, week:1, key:vocabKey}, autoPlay:true, combined:true,
+    student:learner || {name:student?.student || "Developer Preview"}, unit:{book:3, number:2, lesson:1},
+    selection:{...vocabEntry, week:1, key:vocabKey, legacyKey:legacyVocabKey}, autoPlay:true, combined:true,
     preview:view ? {
       round:view.target.round, step:view.target.value, index:view.index, matching:previewMatching, reviewSize:trialReviewSize,
       onBoards(count) { view.index = Math.min(view.index,count-1); }

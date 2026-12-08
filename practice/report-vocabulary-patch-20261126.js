@@ -241,7 +241,7 @@
     const data = {
       schemaVersion: 1,
       worksheet: { ...worksheet, title },
-      student: { name: student.name, level: student.level, adminClass: student.adminClass },
+      student: { studentId: student.studentId, name: student.name, level: student.level, adminClass: student.adminClass },
       submission: { firstAt: first?.time ?? null, finalAt: second?.time ?? null,
         completedAt: completedAt ?? second?.time ?? null, selfCheckedAt: selfCheckedAt ?? null },
       totals: showTotals && first && second ? summary(sections.flatMap(section => section.questions), attempt) : null,

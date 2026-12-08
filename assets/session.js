@@ -48,9 +48,11 @@
   }
 
   function student(session) {
-    return session?.role === "student"
-      ? (window.UNLOCK_STUDENTS || []).find(person => (person.storageName ?? person.name) === session.student)
-      : undefined;
+    if (session?.role !== "student") return undefined;
+    const roster = window.UNLOCK_STUDENTS || [];
+    if (session.studentId) return roster.find(person => person.studentId === session.studentId);
+    const matches = roster.filter(person => (person.storageName ?? person.name) === session.student);
+    return matches.length === 1 ? matches[0] : undefined;
   }
 
   function destination(target, role) {
@@ -103,9 +105,10 @@
   }
 
   function signIn(role, person, teacherWriting) {
+    if (role === "student" && !person?.studentId) return false;
     const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
     return update({
-      id, role, student: person ? person.storageName ?? person.name : undefined,
+      id, role, studentId: person?.studentId, student: person ? person.storageName ?? person.name : undefined,
       teacherWriting: role === "teacher" ? teacherWriting : undefined
     });
   }

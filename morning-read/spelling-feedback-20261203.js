@@ -19,14 +19,17 @@
   const host = byId("spelling-answer");
   const scroll = host.closest(".hw-vocab-scroll");
   const audio = byId("spelling-word-audio");
-  const learnerId = learner.student.storageName ?? learner.student.name;
-  const assigned = Object.hasOwn(accounts, learnerId) ? accounts[learnerId] : null;
+  const legacyLearnerId = learner.student.storageName ?? learner.student.name;
+  const learnerId = learner.student.studentId ?? legacyLearnerId;
+  const assigned = Object.hasOwn(accounts, learnerId) ? accounts[learnerId] :
+    (Object.hasOwn(accounts, legacyLearnerId) ? accounts[legacyLearnerId] : null);
   const fallback = Object.keys(banks)[0];
   const loaded = new Map();
   const memory = new Map();
   const previewScope = () => window.UnlockPracticeDeveloper.isActive() ?
     window.UnlockMorningPodcastPreview?.scope || "" : "";
   const scope = () => previewScope() || learner.scope;
+  const legacyScope = () => previewScope() || learner.legacyScope;
   let active, progress, shown, unmount, restorePosition, previewChoice;
   let generation = 0;
 
@@ -52,7 +55,7 @@
   function readProgress() {
     const key = active.key;
     let raw;
-    try { raw = localStorage.getItem(key); }
+    try { raw = localStorage.getItem(key) ?? (active.legacyKey && localStorage.getItem(active.legacyKey)); }
     catch { raw = memory.get(key); }
     try {
       const value = JSON.parse(raw || "null");
@@ -266,8 +269,10 @@
     try {
       const words = await loadBank(code);
       if (ticket !== generation || owner !== scope() || !bankAllowed(code)) return;
+      const legacyOwner = legacyScope();
       active = { code, words, name: entry.name, scope: owner,
-        key: owner + "/unlock-morning-spelling/" + entry.revision + "/" + code };
+        key: owner + "/unlock-morning-spelling/" + entry.revision + "/" + code,
+        legacyKey: legacyOwner && legacyOwner !== owner ? legacyOwner + "/unlock-morning-spelling/" + entry.revision + "/" + code : null };
       progress = readProgress();
       if (previewScope() && previewChoice?.code === code && Number.isInteger(previewChoice.cursor)) {
         const cursor = previewChoice.cursor;

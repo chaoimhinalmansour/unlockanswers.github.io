@@ -64,25 +64,96 @@
     return new Blob(chunks, { type: "application/zip" });
   }
 
-  async function archive(plan, onProgress, signal) {
+  const encoder = new TextEncoder();
+
+  function required(value, label) {
+    if (typeof value !== "string" || !value.trim()) throw new Error("作答单缺少" + label + "，无法导出。");
+    return value.trim();
+  }
+
+  function timestamp(value, label) {
+    if (typeof value !== "string" || !value.trim()) throw new Error("作答单缺少有效的" + label + "，无法导出。");
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) throw new Error("作答单缺少有效的" + label + "，无法导出。");
+    return date;
+  }
+
+  function shanghaiTime(value) {
+    const parts = new Intl.DateTimeFormat("zh-CN", {
+      timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+    }).formatToParts(timestamp(value, "提交时间"));
+    const part = type => parts.find(item => item.type === type)?.value;
+    return part("year") + part("month") + part("day") + "-" + part("hour") + part("minute") + part("second");
+  }
+
+  async function identifier(prefix, value) {
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(JSON.stringify(value))));
+    return prefix + "-" + Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("").slice(0, 24);
+  }
+
+  function resolvedStudent(dataStudent) {
     const session = window.UnlockSession;
     const active = session?.current();
-    const learner = session?.student(active);
-    const student = learner?.name === plan.data.student.name
-      ? { ...plan.data.student, id: active.student } : plan.data.student;
-    const data = { ...plan.data, student };
-    const bytes = new TextEncoder().encode(JSON.stringify(data));
+    const registered = session?.student(active);
+    const suppliedId = typeof dataStudent?.studentId === "string" ? dataStudent.studentId.trim()
+      : typeof dataStudent?.id === "string" ? dataStudent.id.trim() : "";
+    if (dataStudent?.name === "Developer Preview" && /^preview-[a-f0-9-]{36}$/i.test(suppliedId)) {
+      return { ...dataStudent, id: suppliedId };
+    }
+    if (active?.role === "student") {
+      const studentId = typeof registered?.studentId === "string" ? registered.studentId.trim() : "";
+      if (!studentId) throw new Error("当前学生缺少固定学员编号，无法导出作答单。");
+      if (suppliedId && suppliedId !== studentId) {
+        throw new Error("当前登录学生与作答单学生不一致，无法导出。");
+      }
+      return { ...dataStudent, id: studentId, name: registered.name,
+        level: registered.level, adminClass: registered.adminClass };
+    }
+    throw new Error("预览导出需要明确的固定学员编号，无法导出作答单。");
+  }
+
+  async function archive(plan, onProgress, signal) {
+    if (!plan?.data) throw new Error("作答单数据不完整，无法导出。");
+    const worksheet = plan.data.worksheet || {};
+    const student = resolvedStudent(plan.data.student || {});
+    const studentId = required(student.id, "固定学员编号");
+    const worksheetId = required(worksheet.id, "任务编号");
+    const worksheetCode = required(worksheet.code, "任务代码");
+    const revision = required(worksheet.revision, "任务版本");
+    const sourceSubmission = plan.data.submission || {};
+    const firstAt = sourceSubmission.firstAt || plan.data.attempt?.first?.time || null;
+    const finalAt = sourceSubmission.finalAt || plan.data.attempt?.second?.time || null;
+    const completedAt = sourceSubmission.completedAt || plan.data.attempt?.completedAt || null;
+    const stage = finalAt || completedAt ? "final" : "first";
+    const attemptAnchor = firstAt || finalAt || completedAt;
+    const submissionAnchor = stage === "final" ? finalAt || completedAt : firstAt;
+    timestamp(attemptAnchor, "作答时间");
+    timestamp(submissionAnchor, "提交时间");
+    const task = { id: worksheetId, code: worksheetCode, revision, scope: worksheet.scope || null };
+    const attemptId = await identifier("attempt", { studentId, task, anchor: attemptAnchor });
+    const submissionId = await identifier("submission", { attemptId, stage, anchor: submissionAnchor });
+    const submission = {
+      ...sourceSubmission, firstAt, finalAt, completedAt,
+      id: submissionId, attemptId, stage
+    };
+    const data = { ...plan.data, student, worksheet: { ...worksheet, revision }, submission };
+    const bytes = encoder.encode(JSON.stringify(data));
     const checksum = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
     const packageId = Array.from(checksum, byte => byte.toString(16).padStart(2, "0")).join("");
     data.submission = { ...data.submission, packageId };
-    return zipFiles([
+    const blob = await zipFiles([
       ["作答单.html", window.UnlockReport.render(data)],
       ["作答数据.json", JSON.stringify(data, null, 2)]
     ], plan.files, onProgress, signal);
+    return { blob, data };
   }
 
   function filename(data) {
-    const label = (data.worksheet.title + " " + data.student.name + " 作答单")
+    const submittedAt = data.submission.stage === "final"
+      ? data.submission.finalAt || data.submission.completedAt : data.submission.firstAt;
+    const label = (required(data.worksheet.title, "任务名称") + " "
+      + required(data.student.name, "学生姓名") + " " + shanghaiTime(submittedAt) + " 作答单")
       .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").trim();
     return label + ".zip";
   }
@@ -140,7 +211,7 @@
       render();
       try {
         const plan = await job.prepare(job.controller.signal);
-        const blob = await archive(plan, (count, total) => {
+        const archived = await archive(plan, (count, total) => {
           if (current !== job) return;
           job.message = "正在打包附件 " + count + " / " + total;
           job.english = "Packing attachments " + count + " / " + total;
@@ -149,8 +220,8 @@
           else status.textContent = job.message;
         }, job.controller.signal);
         if (current !== job) return;
-        job.filename = filename(plan.data);
-        job.url = URL.createObjectURL(blob);
+        job.filename = filename(archived.data);
+        job.url = URL.createObjectURL(archived.blob);
         job.message = "请将下载的 ZIP 发给老师。";
         job.english = "Send the downloaded ZIP to your teacher.";
         render().click();
@@ -176,5 +247,5 @@
     return { show, clear };
   }
 
-  window.UnlockWorkPackage = { downloadControl, zipFiles };
+  window.UnlockWorkPackage = { downloadControl, zipFiles, materialRevision: content => identifier("material", content) };
 })();

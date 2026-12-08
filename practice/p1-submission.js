@@ -31,7 +31,26 @@ const text = node => node?.textContent.trim() ?? "";
 const choices = fieldset => Array.from(fieldset.querySelectorAll("label.option"), label =>
   [label.querySelector("input").value, text(label.querySelector("span"))]);
 
+function exportStudent(learner) {
+  if (learner?.name === "Developer Preview" && /^preview-[a-f0-9-]{36}$/i.test(learner.studentId)) {
+    return { ...learner, id: learner.studentId };
+  }
+  const active = window.UnlockSession?.current();
+  const registered = window.UnlockSession?.student(active);
+  if (active?.role === "student") {
+    const studentId = typeof registered?.studentId === "string" ? registered.studentId.trim() : "";
+    if (!studentId) throw new Error("当前学生缺少固定学员编号，无法导出作答单。");
+    if (learner?.studentId && learner.studentId !== studentId) {
+      throw new Error("当前登录学生与作答单学生不一致，无法导出。");
+    }
+    return { ...learner, id: studentId, studentId, name: registered.name,
+      level: registered.level, adminClass: registered.adminClass };
+  }
+  throw new Error("预览导出需要明确的固定学员编号，无法导出作答单。");
+}
+
 export async function prepare({ learner, lesson, state, correctOptions, pairFields, pairKeys, vocabulary }, signal) {
+  const student = exportStudent(learner);
   const first = { answers: {}, results: {} };
   const second = { time: state.completedAt ?? null, answers: {}, results: {}, recordings: {} };
   const vocabularyResult = await window.UnlockPreclassVocabulary.completedAnswers(vocabulary, signal);
@@ -110,9 +129,15 @@ export async function prepare({ learner, lesson, state, correctOptions, pairFiel
     section("写作", "comic", [writing]),
     ...(vocabularyResult?.sections ?? [])
   ];
+  const revision = await window.UnlockWorkPackage.materialRevision({
+    lessonId: lesson.id, sections: sections.slice(0, 4), vocabularyId: vocabulary?.id ?? null
+  });
   return window.UnlockReport.prepare({
-    student: learner, title: lesson.context + " Unit Preview P1",
-    worksheet: { id: lesson.id, book: lesson.book, unit: lesson.unit, code: "CLASSROOM_P1" },
+    student, title: lesson.context + " Unit Preview P1",
+    worksheet: {
+      id: lesson.id, book: lesson.book, unit: lesson.unit, code: "CLASSROOM_P1", revision,
+      scope: { surface: "unit-preview", activity: "P1", lessonId: lesson.id }
+    },
     sections, attempt: { first, second, completedAt: state.completedAt ?? null }, showTotals: false
   });
 }

@@ -63,11 +63,17 @@
     const scope = previewScope || learner.scope;
     return scope ? scope + "/" : "";
   };
+  const legacyScopePrefix = () => {
+    const scope = previewScope || learner.legacyScope;
+    return scope ? scope + "/" : "";
+  };
   const assignmentKey = () => scopePrefix() + viewKey;
   const episodeRun = () => scopePrefix() + "round-" + round + "/" + episode.id;
+  const legacyEpisodeRun = () => legacyScopePrefix() + "round-" + round + "/" + episode.id;
   const clipKey = (index = question) => "morning-podcast/" + episodeRun() + "/q" + (index + 1);
   const draftKey = index => clipKey(index) + "/draft";
   const progressKey = () => "unlock-morning-real-listening-v1/" + episodeRun();
+  const legacyProgressKey = () => "unlock-morning-real-listening-v1/" + legacyEpisodeRun();
   const readingBusy = () => Boolean(capture || savingReading);
   const recorded = index => voiceClips.has(clipKey(index));
   const episodeIndex = (entry = episode) => episodes.findIndex(item => item.id === entry?.id);
@@ -93,10 +99,10 @@
     }
   });
 
-  function readSaved(key) {
+  function readSaved(key, legacyKey) {
     for (const storage of ["localStorage", "sessionStorage"]) {
       try {
-        const value = JSON.parse(window[storage].getItem(key));
+        const value = JSON.parse(window[storage].getItem(key) ?? (legacyKey && window[storage].getItem(legacyKey)));
         if (value && typeof value === "object" && !Array.isArray(value)) return value;
       } catch {}
     }
@@ -111,7 +117,7 @@
 
   function readProgress() {
     const start = { phase: "first", position: opening.start, answered: 0, speed: 1 };
-    const value = readSaved(progressKey());
+    const value = readSaved(progressKey(), legacyProgressKey());
     if (!value || !phases.includes(value.phase)) return start;
     if (!Number.isFinite(value.position) || value.position < 0 || value.position > episode.seconds + 1) return start;
     if (!Number.isInteger(value.answered) || value.answered < 0 || value.answered > episode.checks.length) return start;
@@ -528,18 +534,23 @@
   async function loadEpisodeRecordings() {
     const scope = episodeRun();
     const prefix = "morning-podcast/" + scope + "/q";
+    const legacyScope = legacyEpisodeRun();
+    const legacyPrefix = "morning-podcast/" + legacyScope + "/q";
     const db = await database;
     if (!db || !episode || episodeRun() !== scope) return;
     try {
       const store = db.transaction("clips", "readonly").objectStore("clips");
-      const request = store.getAll(IDBKeyRange.bound(prefix, prefix + "\uffff"));
-      request.onsuccess = () => {
-        if (!episode || episodeRun() !== scope) return;
-        for (const item of request.result) {
-          if (!voiceClips.has(item.id)) voiceClips.set(item.id, item);
-        }
-        if (!readingBusy()) renderQuestion();
-      };
+      for (const source of new Set([prefix, legacyPrefix])) {
+        const request = store.getAll(IDBKeyRange.bound(source, source + "\uffff"));
+        request.onsuccess = () => {
+          if (!episode || episodeRun() !== scope) return;
+          for (const item of request.result) {
+            const id = source === legacyPrefix && legacyPrefix !== prefix ? item.id.replace(legacyPrefix, prefix) : item.id;
+            if (!voiceClips.has(id)) voiceClips.set(id, { ...item, id });
+          }
+          if (!readingBusy()) renderQuestion();
+        };
+      }
     } catch {}
   }
 
@@ -588,12 +599,12 @@
       saved.every((clip, index) => clip?.blob?.size && !pendingDraft(index));
     if (!ready) { answerSheet.clear(); return; }
 
-    const worksheet = { id: episode.id, code: "MORNING_READ_ALOUD", round };
+    const worksheet = { id: episode.id, code: "MORNING_READ_ALOUD", round, scope: { round } };
     const title = "早读朗读 " + episode.title + " 第 " + round + " 轮";
     const student = previewScope ? { ...learner.student, name: "Developer Preview" } : learner.student;
     const completedAt = saved.map(clip => clip.savedAt).filter(Boolean).sort().at(-1);
     const prefix = worksheet.id + "/" + round + "/Q";
-    answerSheet.show(byId("reading-answer-sheet"), JSON.stringify([episodeRun(), saved.map(clip => clip.draftToken)]), () => {
+    answerSheet.show(byId("reading-answer-sheet"), JSON.stringify([episodeRun(), saved.map(clip => clip.draftToken)]), async () => {
       const recordings = {};
       const questions = saved.map((clip, index) => {
         const number = index + 1;
@@ -604,7 +615,8 @@
         return { id, number, type: "open", kind: "朗读", prompt: passage.text,
           instruction: passage.title, singleSubmission: true };
       });
-      return window.UnlockReport.prepare({ student, title, worksheet, sections: [{ name: "朗读", questions }],
+      const revision = await window.UnlockWorkPackage.materialRevision(questions.map(({ prompt, instruction }) => [prompt, instruction]));
+      return window.UnlockReport.prepare({ student, title, worksheet: { ...worksheet, revision }, sections: [{ name: "朗读", questions }],
         attempt: { completedAt, second: { time: completedAt, answers: {}, results: {}, recordings } } });
     });
   }
@@ -983,7 +995,7 @@
   };
 
   function readAssignment() {
-    const saved = readSaved(assignmentKey());
+    const saved = readSaved(assignmentKey(), legacyScopePrefix() + viewKey);
     const index = episodes.findIndex(item => item.id === saved?.episodeId);
     if (index < 0 || !Number.isSafeInteger(saved.round) || saved.round < 1) return { round: 1, index: 0 };
     return { round: saved.round, index, stage: saved.stage, question: saved.question, readBriefSeen: saved.readBriefSeen };

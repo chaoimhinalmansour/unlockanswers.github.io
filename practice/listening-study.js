@@ -53,15 +53,16 @@
 
   function readPasses() {
     const prefix = active?.prefix;
+    const legacyPrefix = active?.legacyPrefix;
     if (!prefix) return 0;
     const passes = new Set();
     for (const key of unsaved) {
-      if (key.startsWith(prefix)) passes.add(key);
+      if (key.startsWith(prefix) || legacyPrefix && key.startsWith(legacyPrefix)) passes.add(key);
     }
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key?.startsWith(prefix)) passes.add(key);
+        if (key?.startsWith(prefix) || legacyPrefix && key?.startsWith(legacyPrefix)) passes.add(key);
       }
     } catch { /* Listening still works while this page is open. */ }
     return Math.min(passes.size, required);
@@ -245,13 +246,15 @@
 
   function update(student, unit, file) {
     const nextFile = file && (directAccess || student) ? file : null;
-    const prefix = nextFile && !directAccess ? "unlock.practice.listening-pass.v1:" +
+    const prefix = nextFile && !directAccess ? "unlock.practice.listening-pass.v2:" +
+      [student.studentId ?? student.storageName ?? student.name, file].map(encodeURIComponent).join(":") + ":" : "";
+    const legacyPrefix = nextFile && !directAccess && student.studentId ? "unlock.practice.listening-pass.v1:" +
       [student.name, student.level, student.adminClass, file].map(encodeURIComponent).join(":") + ":" : "";
     if (nextFile !== (active?.file || null) || prefix !== (active?.prefix || "")) {
       const reopen = panelOpen && evidence.some(recording => recording.file === nextFile);
       const forEvidence = openedForEvidence;
       hidePanel();
-      active = nextFile ? { prefix, unit, file, url: new URL("../" + file, document.baseURI).href } : null;
+      active = nextFile ? { prefix, legacyPrefix, unit, file, url: new URL("../" + file, document.baseURI).href } : null;
       passEnded = false;
       refreshAccess();
       if (reopen) openPanel({ forEvidence, focusClose: false });
@@ -280,7 +283,7 @@
     player.addEventListener(type, () => sync());
   }
   window.addEventListener("storage", event => {
-    if (active?.prefix && (event.key === null || event.key.startsWith(active.prefix))) refreshAccess();
+    if (active?.prefix && (event.key === null || event.key.startsWith(active.prefix) || active.legacyPrefix && event.key.startsWith(active.legacyPrefix))) refreshAccess();
   });
 
   if (typeof ResizeObserver === "function") new ResizeObserver(followCurrentLine).observe(lines);

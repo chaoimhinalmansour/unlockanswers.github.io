@@ -2,13 +2,16 @@
 
 window.UnlockSpeakingAttempt = (() => {
   function create(student, lessonId) {
-    const identity = [student.storageName ?? student.name, student.level, student.adminClass, lessonId];
-    const entry = "unlock.practice.speaking.v1:" + JSON.stringify(identity);
+    const legacyIdentity = [student.storageName ?? student.name, student.level, student.adminClass, lessonId];
+    const identity = [student.studentId ?? student.storageName ?? student.name, lessonId];
+    const entry = "unlock.practice.speaking.v2:" + JSON.stringify(identity);
+    const legacyEntry = "unlock.practice.speaking.v1:" + JSON.stringify(legacyIdentity);
     const submitted = entry + ":submitted";
     const podcast = entry + ":podcast";
 
     function read() {
-      const saved = JSON.parse(localStorage.getItem(submitted) ?? localStorage.getItem(entry) ?? "null");
+      const saved = JSON.parse(localStorage.getItem(submitted) ?? localStorage.getItem(entry) ??
+        localStorage.getItem(legacyEntry + ":submitted") ?? localStorage.getItem(legacyEntry) ?? "null");
       return saved ?? {
         revision: 0, vocabulary: null, drafts: {}, clips: {}, notes: ["", "", "", ""],
         plays: {}, readBriefSeen: false, chatOpened: false, completedAt: null
@@ -70,14 +73,20 @@ window.UnlockSpeakingAttempt = (() => {
   function completedHomeworkVocabulary(student, { book, unit, bankId, code }) {
     const meta = window.UNLOCK_CATALOG.find(item => item.book === book && item.unit === unit);
     if (!meta) return null;
-    const prefix = "unlock.practice.subject.v1:" +
+    const prefix = "unlock.practice.subject.v2:" +
+      [student.studentId ?? student.storageName ?? student.name, meta.id, meta.revision]
+        .map(encodeURIComponent).join(":") + ":";
+    const legacyPrefix = "unlock.practice.subject.v1:" +
       [student.storageName ?? student.name, student.level, student.adminClass, meta.id, meta.revision]
         .map(encodeURIComponent).join(":") + ":";
     const base = prefix + code;
-    const token = localStorage.getItem("unlock.practice.current-attempt.v1:" + base);
+    const legacyBase = legacyPrefix + code;
+    const token = localStorage.getItem("unlock.practice.current-attempt.v1:" + base) ??
+      localStorage.getItem("unlock.practice.current-attempt.v1:" + legacyBase);
     const active = token && /^[a-z0-9-]{1,80}$/.test(token) ? base + ":run:" + token : base;
+    const legacyActive = token && /^[a-z0-9-]{1,80}$/.test(token) ? legacyBase + ":run:" + token : legacyBase;
     try {
-      const progress = JSON.parse(localStorage.getItem(active) || "null")?.homeworkVocabulary;
+      const progress = JSON.parse(localStorage.getItem(active) ?? localStorage.getItem(legacyActive) ?? "null")?.homeworkVocabulary;
       if (progress?.done === true && progress.bankId === bankId &&
           window.UnlockVocabularyBank.entry(bankId, progress.revision)) return progress;
     } catch {

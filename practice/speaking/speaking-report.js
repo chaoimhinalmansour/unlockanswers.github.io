@@ -12,7 +12,7 @@ window.UnlockSpeakingReport = (() => {
     return value;
   }
 
-  function prepare({ student, assignment, lesson, bank, attempt, evidence }) {
+  async function prepare({ student, assignment, lesson, bank, attempt, evidence }) {
     const files = [];
     const materials = evidence ? [evidence] : [];
     function includeClip(clip, label) {
@@ -60,13 +60,14 @@ window.UnlockSpeakingReport = (() => {
         (clip, card, position, part) => includeClip(clip, "词汇第 " + position + " 词" + part + "录音"))
       : null;
 
+    const revision = await window.UnlockWorkPackage.materialRevision({ lesson, vocabulary: bank?.revision ?? null });
     return {
       files,
       data: {
         schemaVersion: 1,
         worksheet: { id: assignment.id, book: assignment.book, unit: assignment.unit, code: assignment.code,
-          title: assignment.context + " Speaking H" + assignment.round },
-        student: { name: student.name, level: student.level, adminClass: student.adminClass },
+          title: assignment.context + " Speaking H" + assignment.round, revision },
+        student: { studentId: student.studentId, name: student.name, level: student.level, adminClass: student.adminClass },
         submission: { firstAt: null, finalAt: attempt.completedAt, completedAt: attempt.completedAt, selfCheckedAt: null },
         sections, materials, homeworkVocabulary, totals: null, dictationSummary: null
       }

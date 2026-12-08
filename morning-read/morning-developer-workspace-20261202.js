@@ -84,7 +84,7 @@
     prepareTarget,
     enter(previewStudent) {
       studentSpelling = spelling.target();
-      podcast.enter(previewStudent.storageName);
+      podcast.enter(previewStudent.studentId ?? previewStudent.storageName);
       account.hidden = false;
     },
     open(target) {

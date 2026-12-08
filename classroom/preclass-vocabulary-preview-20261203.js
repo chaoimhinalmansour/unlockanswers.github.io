@@ -69,10 +69,12 @@
     const id = bankID(unit);
     const entry = library.entry(id);
     if (!entry || ![1, 2].includes(week)) return null;
-    const scope = [student.storageName ?? student.name, student.level, student.adminClass,
+    const scope = [student.studentId ?? student.storageName ?? student.name,
+      id, "W" + week, "L" + unit.lesson, entry.revision].map(encodeURIComponent).join(":");
+    const legacyScope = [student.storageName ?? student.name, student.level, student.adminClass,
       id, "W" + week, "L" + unit.lesson].map(encodeURIComponent).join(":");
     return { id, week, count: entry.count, revision: entry.revision,
-      key: keyPrefix + scope };
+      key: keyPrefix + scope, legacyKey: student.studentId ? keyPrefix + legacyScope : undefined };
   }
 
   function roundsFor(saved) {
@@ -80,11 +82,11 @@
     return saved?.flow === 2 ? priorStudyRounds : earlierRounds;
   }
 
-  function read(key, activeKey = recordKey(key)) {
+  function read(key, activeKey = recordKey(key), legacyKey) {
     try {
       const existing = localStorage.getItem(activeKey);
       const prior = !existing && activeKey === key && key.startsWith(keyPrefix)
-        ? localStorage.getItem(legacyPrefix + key.slice(keyPrefix.length)) : null;
+        ? localStorage.getItem(legacyKey || legacyPrefix + key.slice(keyPrefix.length)) : null;
       const saved = JSON.parse(existing || prior || "null");
       const savedRounds = roundsFor(saved);
       if (!saved || !/^[a-f0-9]{16}$/.test(saved.revision) || !Number.isSafeInteger(saved.sequence) ||
@@ -204,7 +206,7 @@
 
     function restore() {
       activeKey = preview ? selection.key : recordKey(selection.key);
-      return (!preview && read(selection.key, activeKey)) || {
+      return (!preview && read(selection.key, activeKey, selection.legacyKey)) || {
         flow: 3, sequence: 0, revision: selection.revision, round: preview ? previewRound : 0,
         index: 0, view: "question", answers: {}, draft: "" };
     }
@@ -221,7 +223,7 @@
           refreshAfterReset();
           return false;
         }
-        const latest = read(selection.key, activeKey);
+        const latest = read(selection.key, activeKey, selection.legacyKey);
         if (latest && latest.sequence > saved.sequence) {
           if (latest.revision !== saved.revision) {
             load();
@@ -598,7 +600,7 @@
         return;
       }
       if (event.key !== activeKey) return;
-      const latest = read(selection.key, activeKey);
+      const latest = read(selection.key, activeKey, selection.legacyKey);
       if (!bank || !latest || latest.sequence <= saved.sequence) return;
       if (latest.revision !== saved.revision) {
         stopSound();
