@@ -1,0 +1,172 @@
+/* Application labels are English. Teaching material keeps its existing language and timing. */
+.student-english .ui-zh:not(#workspace[data-role="teacher"] .ui-zh),
+.student-english .p1-explanation[lang^="zh"],
+.student-english #p1-questions .question-instruction[lang^="zh"],
+.student-english .p1-media-header .small > [lang^="zh"],
+.student-english #p1-media-pane .small > [lang^="zh"],
+.student-english #p1-writing-form .field-label > [lang^="zh"],
+.student-english .classroom-task-note[lang^="zh"],
+.student-english #episode-checkpoint-help > [lang^="zh"],
+.student-english .checkpoint-count > [lang^="zh"],
+.student-english #transcript:not(.bilingual) #episode-translation,
+.student-english [data-english-hide] {
+  display: none !important;
+}
+
+.student-english .student-question-line {
+  display: inline-grid;
+  grid-template-columns: minmax(0, auto) 44px;
+  align-items: start;
+  column-gap: .18em;
+  max-inline-size: 100%;
+  vertical-align: top;
+}
+
+.student-question-text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.student-question-control {
+  position: relative;
+  inline-size: 44px;
+  block-size: 1lh;
+}
+
+.student-english .student-task-prompt {
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.student-english [data-student-inserted-prompt] {
+  margin-block: .4rem .3rem;
+}
+
+/* Hide repeated text while retaining the card's audio status row. */
+.student-english [data-student-guide-redundant] {
+  display: none !important;
+}
+
+.student-english .wd-fields > .wd-spelling-field.spelling-slot-field {
+  inline-size: 100%;
+}
+
+.student-english .student-guide-trigger {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #215a9d;
+  font: 700 15px/1 system-ui, sans-serif;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.student-guide-trigger > span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #95b4da;
+  border-radius: 50%;
+  background: #f0f6fc;
+  color: inherit;
+}
+
+.student-guide-trigger > span::before {
+  content: "?";
+}
+
+.student-guide-trigger:hover > span,
+.student-guide-trigger:focus-visible > span {
+  background: #dfedfc;
+  border-color: #215a9d;
+}
+
+.student-guide-trigger:focus-visible,
+#student-guide-close:focus-visible {
+  outline: 2px solid #215a9d;
+  outline-offset: 2px;
+}
+
+.student-english #student-guide-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(540px, calc(100% - 32px));
+  max-height: min(82vh, 620px);
+  margin: auto;
+  padding: clamp(18px, 4vw, 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #26384e;
+  border-radius: 14px;
+  background: #fff;
+  color: #152438;
+  box-shadow: 0 16px 56px #14284126;
+  text-align: start;
+  font: 400 15px/1.65 system-ui, "Microsoft YaHei", sans-serif;
+}
+
+#student-guide-dialog:not([open]) { display: none; }
+#student-guide-dialog::backdrop { background: #17243c70; }
+
+#student-guide-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#student-guide-title {
+  margin: 4px 0 0;
+  color: #122a49;
+  font: 700 22px/1.35 system-ui, "Microsoft YaHei", sans-serif;
+}
+
+#student-guide-close {
+  flex-shrink: 0;
+  min-width: 62px;
+  min-height: 44px;
+  padding: 4px 9px;
+  border: 1px solid #9aabbd;
+  border-radius: 7px;
+  background: #fff;
+  color: #122a49;
+  font: 600 14px/1.2 system-ui, "Microsoft YaHei", sans-serif;
+  cursor: pointer;
+}
+
+#student-guide-close:hover { background: #edf4fc; }
+
+#student-guide-steps {
+  display: block;
+  margin: 15px 0 2px;
+  padding-inline-start: 1.55em;
+  list-style: decimal;
+}
+
+#student-guide-steps > li {
+  display: list-item;
+  margin-block: 9px;
+  padding-inline-start: .24em;
+}
+
+.student-english .rail-jump {
+  gap: 8px;
+}
+
+.student-english .rail-jump > .ui-label {
+  flex: 0 0 auto;
+}

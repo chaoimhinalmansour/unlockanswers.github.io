@@ -20,6 +20,13 @@
       .replace(/\s*[.?!]$/, "");
   }
 
+  // Word choices use the same keys as saved typed answers.
+  function choiceKey(question, value) {
+    if (question.type !== "choice" || question.matchCase !== false || typeof value !== "string") return value;
+    const word = normalized(value);
+    return question.options.find(([key]) => normalized(key) === word)?.[0] ?? value;
+  }
+
   function isAnswered(question, value) {
     if (question.type === "multi" || question.type === "order") {
       const available = question.options.map(option => option[0]);
@@ -28,7 +35,7 @@
         new Set(value).size === count && value.every(item => available.includes(item));
     }
     if (question.type === "choice" || question.type === "select") {
-      return question.options.some(option => option[0] === value);
+      return question.options.some(option => option[0] === choiceKey(question, value));
     }
     return typeof value === "string" && value.trim() !== "";
   }
@@ -48,7 +55,7 @@
       });
       return matches ? "correct" : "incorrect";
     }
-    return question.keys.includes(value) ? "correct" : "incorrect";
+    return question.keys.includes(choiceKey(question, value)) ? "correct" : "incorrect";
   }
 
   function optionText(question, key) {
@@ -72,7 +79,7 @@
         !normalized(value).startsWith(normalized(question.responsePrefix))) {
       return question.responsePrefix + " " + value.trimStart();
     }
-    return question.options ? optionText(question, value) : value;
+    return question.options ? optionText(question, choiceKey(question, value)) : value;
   }
 
   function displayKeys(question) {
@@ -89,7 +96,7 @@
     })[char]);
   }
 
-  const rules = { normalized, sequenceText, judge, isAnswered, displayAnswer, displayKeys, escapeHTML };
+  const rules = { normalized, sequenceText, choiceKey, judge, isAnswered, displayAnswer, displayKeys, escapeHTML };
   if (typeof window === "object") window.UnlockRules = rules;
   if (typeof module === "object") module.exports = rules;
 })();
