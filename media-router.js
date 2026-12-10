@@ -6,6 +6,10 @@ const RELEASE = SETTINGS.release;
 const MEDIA = SETTINGS.mediaRelease;
 const UPDATED = new Set(SETTINGS.updatedPages);
 const PAGES = new Set(SETTINGS.pages);
+const READING_PAGE_FILES = new Map([
+  ["practice/index.html", "practice/reading-20261210-7aa980d39643-index.html"],
+  ["practice/teaching.html", "practice/reading-20261210-7aa980d39643-teaching.html"],
+]);
 const SHARDS = SETTINGS.shards;
 const ASSET = /\.(?:mp3|wav|m4a|ogg|opus|aac|flac|webm|mp4|mov|png|webp|jpe?g|svg|gif|avif|bmp|ico|tiff?|pdf)$/i;
 const manifestCache = new Map();
@@ -88,7 +92,8 @@ async function openPage(request, page) {
   if (!(await releaseIsActive())) return fetch(request);
   try {
     const version = UPDATED.has(page) ? RELEASE : MEDIA;
-    const url = new URL("_media/pages/" + version + "/" + assetPath(page), ROOT);
+    const file = READING_PAGE_FILES.get(page) ?? page;
+    const url = new URL("_media/pages/" + version + "/" + assetPath(file), ROOT);
     const cache = page.startsWith("courseware/units/") ? "no-cache" : "force-cache";
     const response = await fetch(url, { cache, redirect: "error", credentials: "omit" });
     if (response.ok) {
