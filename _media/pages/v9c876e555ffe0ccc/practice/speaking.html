@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speaking Practice | UNLOCK</title>
+  <link rel="stylesheet" href="../assets/theme.css?v=20261120-black-white">
+  <link rel="stylesheet" href="practice.css?v=20261120-black-white">
+  <link rel="stylesheet" href="workbench.css?v=20261120-black-white">
+  <link rel="stylesheet" href="one-screen.css?v=20261130-reading-stem">
+  <link rel="stylesheet" href="../assets/student-ui.css?v=20261120-black-white">
+  <link rel="stylesheet" href="assignment-header.css?v=20261130-homework-direct-reset">
+  <link rel="stylesheet" href="homework-vocabulary-c0c31c712e2dc9c2.css">
+  <link rel="stylesheet" href="../assets/vocabulary-spelling-retry-20261203.css">
+  <link rel="stylesheet" href="../assets/unlock-vocabulary/study-word-card-homework-bd610d612af4b148.css">
+  <link rel="stylesheet" href="../assets/unlock-vocabulary/word-match-20261130.css?v=20261130-word-match">
+  <link rel="stylesheet" href="speaking/speaking-content.css?v=20261201-top-player">
+  <link rel="stylesheet" href="practice-developer.css?v=preview-f7be62cfa3bb">
+  <link rel="stylesheet" href="practice-layout.css?v=20261201-top-player">
+  <script defer src="../assets/student-ui.js?v=20261120-student-ui"></script>
+  <script defer src="rules.js?v=20261117-5"></script>
+  <script defer src="practice-chrome.js?v=20261201-top-player"></script>
+  <script defer src="../assets/developer-preview.js?v=preview-f7be62cfa3bb"></script>
+  <script defer src="../practice/listening-player.js?v=audio-eeba7b2aac0e"></script>
+  <script defer src="../assets/podcast-openings-20261202.js"></script>
+  <script defer src="screen-pages.js?v=20261123-tablet-audit"></script>
+  <script defer src="students.js?v=darren-20261203"></script>
+  <script defer src="../assets/session-workspace-20261202.js?v=20261206-review1"></script>
+  <script defer src="data/catalog.js?v=20261116"></script>
+  <script defer src="recordings.js?v=20261123-vocabulary-1"></script>
+  <script defer src="../assets/vendor/fflate-0.8.2.min.js"></script>
+  <script defer src="report-vocabulary-patch-20261126.js?v=20261206-review1"></script>
+  <script defer src="../assets/work-package.js?v=20261206-review1"></script>
+  <script defer src="data/homework-vocabulary/catalog.js?v=20261126-hw1126"></script>
+  <script defer src="../assets/unlock-vocabulary/catalog.js"></script>
+  <script defer src="../assets/unlock-vocabulary/bank-patch-20261126.js"></script>
+  <script defer src="../assets/vocabulary-patch-20261126.js"></script>
+  <script defer src="../assets/spelling-slots-20261207.js"></script>
+  <script defer src="../assets/vocabulary-spelling-slots-20261207.js"></script>
+  <script defer src="../assets/unlock-vocabulary/study-word-card-homework-3a4d81b901ae9cd5.js"></script>
+  <script defer src="../assets/unlock-vocabulary/word-match-20261130.js?v=20261130-word-match"></script>
+  <script defer src="homework-vocabulary-details-c0c31c712e2dc9c2.js"></script>
+  <script defer src="speaking/speaking-attempt.js?v=20261201-speaking-h123"></script>
+  <script defer src="speaking/review-evidence.js?v=20261206-review1"></script>
+  <script defer src="speaking/speaking-report.js?v=20261206-review1"></script>
+  <script defer src="speaking/speaking-catalog.js?v=20261201-speaking-h123"></script>
+  <script defer src="speaking/speaking-assignments.js?v=20261206-ee3e16e1"></script>
+  <script defer src="speaking/speaking-runtime-first-answers-20261210.js"></script>
+  <link rel="stylesheet" href="../assets/spelling-slots-20261207.css">
+  <link rel="stylesheet" href="../assets/student-english-rail-20261208.css">
+  <script defer src="../assets/student-interface-copy-20261208.js"></script>
+  <script defer src="../assets/student-task-guide-20261208.js"></script>
+</head>
+<body class="student-english student-ui student-practice speaking-practice">
+  <div id="practice-surface" class="in-worksheet">
+    <header class="masthead" data-practice-masthead></header>
+    <main id="app" class="site-main" tabindex="-1">
+      <div id="speaking-assignment"></div>
+      <p id="practice-notice" class="feedback" role="status" hidden></p>
+      <section id="speaking-vocabulary" class="hw-vocab-shell" aria-label="Vocabulary 词汇学练" hidden></section>
+      <div id="work-area" class="workspace speaking-workspace" hidden>
+        <section id="steps-rail" class="question-rail compact-question-rail" hidden>
+          <nav id="steps" class="question-chips" aria-label="Questions 题号"></nav>
+        </section>
+        <div id="practice-media">
+          <section id="listening-dock" aria-label="Podcast player 播客播放器" data-practice-audio-dock data-external-audio hidden></section>
+        </div>
+        <aside id="context-side" class="side workspace-source" aria-labelledby="role" hidden>
+          <h2 id="role">Your role</h2><p id="role-description"></p>
+          <div class="side-section"><h2 id="decision-heading"></h2><p id="meeting-description"></p></div>
+          <div class="side-section"><h2>Podcast</h2><p id="episode-name"></p>
+            <audio id="programme" preload="metadata" aria-label="BBC podcast" hidden></audio>
+            <button type="button" class="ui-nav ui-back" data-act="show-podcast" aria-controls="listening-dock" aria-expanded="false">
+              <span class="ui-label"><span class="ui-en" lang="en">Podcast Player</span><small class="ui-zh" lang="zh-CN">播客播放器</small></span>
+            </button>
+            <button type="button" class="ui-nav ui-back" id="replay-podcast-evidence" data-act="replay-evidence"></button>
+          </div>
+        </aside>
+        <div class="workspace-question">
+          <section id="exercise" class="question-card" aria-label="Current exercise 当前练习"></section>
+        </div>
+      </div>
+    </main>
+    <footer id="practice-docks" aria-label="Practice controls 练习操作" hidden>
+      <div class="dock-contents">
+        <div id="practice-operations"></div>
+      </div>
+    </footer>
+  </div>
+  <dialog id="episode-checkpoint" class="episode-checkpoint" aria-labelledby="episode-checkpoint-title" aria-describedby="episode-checkpoint-help"></dialog>
+</body>
+</html>
