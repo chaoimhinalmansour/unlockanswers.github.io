@@ -78,7 +78,7 @@ byId("p1-header").outerHTML = chrome.assignmentHeader({
   back:'<a class="ui-nav ui-back" href="' + classroom + '">' + label("Back","返回") + '</a>',
   stages:chrome.stageTabs(surfaces.map(([id,en,zh]) =>
     chrome.stageTab(en,zh,' data-stage="' + id + '"',false)).join("")),
-  phase:previewMode ? "" : '<span class="state-label">' + label("First Attempt","首次作答") + '</span>',
+  phase:"",
   meter:'<div id="p1-question-progress"></div><div id="p1-position" hidden></div>'
 });
 

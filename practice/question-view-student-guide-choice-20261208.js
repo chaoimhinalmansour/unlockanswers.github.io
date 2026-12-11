@@ -334,7 +334,7 @@
       const matched = Math.max(0, ...question.keys.map(key => key.filter(option => firstValue.includes(option)).length));
       if (matched) {
         partialFeedback = '<p class="question-instruction" data-multi-feedback>' +
-          label("You chose " + matched + " of the " + question.pick + " correct options on your first attempt.",
+          label("You chose " + matched + " of the " + question.pick + " correct options on your first try.",
             "首次选对 " + matched + " 项，本题需选 " + question.pick + " 项。") + '</p>';
       }
     }

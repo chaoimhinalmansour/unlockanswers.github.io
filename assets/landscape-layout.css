@@ -29,6 +29,13 @@
   }
 }
 
+.student-practice #practice-surface.in-worksheet .reading-workspace #reading-material {
+  grid-template-rows: minmax(0, 1fr);
+}
+.student-practice #practice-surface.in-worksheet .reading-workspace #reading-material > .rail-head {
+  display: none;
+}
+
 #practice-surface .question-response-controls,
 #reading-card .question-response-controls {
   flex: 0 0 auto;
@@ -309,4 +316,176 @@ html[data-unlock-editing="review-writing"] #practice-surface.in-worksheet.review
 }
 @media (min-width: 900px) and (orientation: landscape) and (any-pointer: coarse) {
   #practice-surface.in-worksheet .question-chips [data-other-question-group] { display: none; }
+}
+
+/* The shared header replaces the numeric question row. Keep review and dictation controls available. */
+.student-practice .question-rail[data-question-jump-replacement="all"],
+.student-practice .question-rail[data-question-jump-replacement] :is([data-question-jump-source], [data-question-jump-numbers-only]),
+.student-question-jump[hidden],
+.student-question-jump [hidden] { display: none !important; }
+/* Assignment title, metadata and controls share one type scale. */
+.student-practice #practice-surface.in-worksheet .quiz-header.assignment-header {
+  --assignment-title-size: 1.125rem;
+  --assignment-control-size: .8125rem;
+  --assignment-detail-size: .75rem;
+}
+.student-practice #practice-surface.in-worksheet .assignment-header > .assignment-identity {
+  min-inline-size: 10.25rem;
+}
+.student-practice #practice-surface.in-worksheet .assignment-header .assignment-title h1 {
+  font-size: var(--assignment-title-size);
+  font-weight: 650;
+  line-height: 1.22;
+}
+.student-practice #practice-surface.in-worksheet .assignment-header .assignment-title .page-context {
+  font-size: var(--assignment-detail-size);
+  line-height: 1.25;
+}
+.student-practice #practice-surface.in-worksheet .assignment-header :is(
+  .ui-back, .assignment-tabs .question-chip, .student-question-jump,
+  .work-progress-line, .state-label, [data-action="reset-exercise"]
+) {
+  font-size: var(--assignment-control-size);
+  line-height: 1.25;
+}
+.student-practice #practice-surface.in-worksheet .assignment-header :is(
+  .assignment-tabs .question-chip[aria-current="step"], .work-progress-line strong
+) {
+  font-weight: 650;
+}
+.student-practice #practice-surface.in-worksheet .assignment-header .work-progress-line {
+  align-items: baseline;
+  color: var(--ink);
+}
+.student-practice #practice-surface.in-worksheet .assignment-header .work-meter {
+  margin-block-start: 4px;
+  background: #e0e7f0;
+  box-shadow: none;
+}
+
+/* Keep the reset column even when this assignment does not offer a reset. */
+.student-practice .assignment-header .assignment-status:has(> .student-question-jump:not([hidden])) {
+  display: grid;
+  grid-template-columns: 8.375rem minmax(6.5rem, max-content) 5.875rem;
+  grid-template-areas: "jump progress reset";
+  align-items: center;
+  gap: 1px 8px;
+}
+.student-practice .assignment-header .assignment-status:has(> .student-question-jump:not([hidden])):has(> .state-label:not([hidden])) {
+  grid-template-areas: "jump phase reset" "jump progress reset";
+}
+.student-practice .assignment-header .assignment-status:has(> .student-question-jump:not([hidden])) > .state-label {
+  grid-area: phase;
+}
+.student-practice .assignment-header .assignment-status:has(> .student-question-jump:not([hidden])) > .work-progress {
+  grid-area: progress;
+}
+.student-practice .assignment-header .assignment-status:has(> .student-question-jump:not([hidden])) > [data-action="reset-exercise"] {
+  grid-area: reset;
+  justify-self: end;
+}
+
+.student-question-jump {
+  position: relative; grid-area: jump; justify-self: start;
+  display: flex; align-items: center;
+  color: var(--ink, #10141b); white-space: nowrap; font-weight: 500;
+}
+.question-jump-field {
+  position: relative; isolation: isolate;
+  display: grid; grid-template-columns: 44px 44px; block-size: 44px;
+}
+.question-jump-field::before {
+  content: ""; position: absolute; inset: 6px 8px; z-index: -1;
+  border: 1px solid var(--muted, #566474); border-radius: 7px; background: var(--unlock-white, #fff);
+}
+.question-jump-field:focus-within::before { border-color: var(--unlock-blue, #3564a8); }
+.question-jump-field > input {
+  min-inline-size: 0; min-block-size: 0; inline-size: 100%; block-size: 100%;
+  padding: 0 0 0 8px; border: 0; background: transparent;
+  color: inherit; text-align: center; font: inherit; font-weight: 650; font-variant-numeric: tabular-nums;
+}
+.question-jump-field > input:focus { font-size: 1rem; }
+.question-jump-field > input:focus-visible { outline: none; }
+
+.question-jump-toggle {
+  box-sizing: border-box; display: grid; place-items: center; position: relative; isolation: isolate;
+  inline-size: 100%; block-size: 100%; min-inline-size: 0; min-block-size: 0; padding: 0;
+  border: 0; border-radius: 7px;
+  color: #18202b; background: transparent;
+}
+.question-jump-toggle::before {
+  content: ""; position: absolute; inset: 7px 9px 7px 0; z-index: -1;
+  border-inline-start: 1px solid #d5dce5; border-radius: 0 6px 6px 0;
+}
+.question-jump-toggle::after {
+  content: ""; inline-size: 6px; block-size: 6px; margin-inline-end: 8px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1.5px) rotate(45deg);
+}
+.question-jump-toggle, .question-jump-choice { -webkit-tap-highlight-color: transparent; }
+.question-jump-toggle[aria-expanded="true"]::before { background: #e8f1fb; }
+.question-jump-toggle[aria-expanded="true"]::after { transform: translateY(1.5px) rotate(225deg); }
+.question-jump-toggle:focus-visible, .question-jump-choice:focus-visible {
+  outline: 2px solid var(--unlock-blue, #3564a8); outline-offset: -3px;
+}
+.question-jump-toggle:focus-visible { outline-offset: -7px; }
+.question-jump-picker {
+  box-sizing: border-box; position: absolute; z-index: 40;
+  inset-inline-end: 8px; inset-block-start: calc(100% + 2px);
+  inline-size: min(258px, calc(100vw - 28px)); padding: 10px;
+  border: 1px solid #cdd8e6; border-radius: 11px;
+  background: var(--unlock-white, #fff); box-shadow: 0 8px 24px #14223724;
+  color: var(--ink, #10141b); white-space: normal;
+}
+.question-jump-heading {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  margin-block-end: 10px; font: 700 14px/1.3 Arial, sans-serif;
+}
+.question-jump-range { color: #57697e; font: 400 12px/1.3 Arial, sans-serif; }
+.question-jump-grid {
+  position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px;
+  max-block-size: min(65dvh, 320px); overflow: auto; overscroll-behavior: contain;
+}
+.question-jump-choice {
+  box-sizing: border-box; display: grid; place-items: center; min-block-size: 44px; min-inline-size: 0;
+  padding: 0; border: 1px solid #cdd8e6; border-radius: 6px;
+  color: var(--ink, #10141b); background: var(--unlock-white, #fff);
+  font: 600 14px/1 Arial, sans-serif; font-variant-numeric: tabular-nums;
+}
+.question-jump-choice[data-answered] { color: #2d5d9e; background: #e8f1fb; }
+.question-jump-choice[data-needs-correction] { border-style: dashed; border-color: var(--alert, #a45d4c); }
+.question-jump-choice[aria-current="step"] {
+  border-color: var(--unlock-blue, #3564a8);
+  box-shadow: inset 0 0 0 1.5px var(--unlock-blue, #3564a8);
+}
+.question-jump-choice:not(:disabled):hover { border-color: var(--unlock-blue, #3564a8); }
+.question-jump-legend {
+  display: flex; align-items: center; gap: 13px; margin-block-start: 10px;
+  color: #57697e; font: 400 12px/1.3 Arial, sans-serif;
+}
+.question-jump-legend span { display: flex; align-items: center; gap: 6px; }
+.question-jump-legend span::before {
+  box-sizing: border-box; content: ""; inline-size: 8px; block-size: 8px;
+  border: 1px solid #cdd8e6; border-radius: 2px; background: var(--unlock-white, #fff);
+}
+.question-jump-legend [data-answered]::before { border-color: #b8cbe4; background: #e8f1fb; }
+
+@media (max-width: 900px) {
+  .student-practice #practice-surface.in-worksheet .quiz-header.assignment-header {
+    column-gap: 7px;
+  }
+  .student-practice #practice-surface.in-worksheet .assignment-header .assignment-tabs .question-chip {
+    padding-inline: 3px;
+  }
+}
+
+@media (max-width: 800px) {
+  .student-practice #practice-surface.in-worksheet .quiz-header.assignment-header:has(.student-question-jump:not([hidden])) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .student-practice #practice-surface.in-worksheet .assignment-header:has(.student-question-jump:not([hidden])) > :is(.assignment-status, .final-actions) {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
 }

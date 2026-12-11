@@ -4,7 +4,7 @@
   const labels = {
     "登录":"Sign in", "早读任务":"Morning Tasks", "课前词汇学练":"Pre-Class Vocabulary", "单元练习":"Unit Practice",
     "已练过":"Practised", "未作答":"Unanswered", "答对":"Correct", "待巩固":"Needs Practice", "已锁定":"Locked",
-    "首次":"First Attempt", "二次":"Second Attempt", "答案":"Answer", "正确答案":"Correct Answer", "例句译文":"Example Translation",
+    "首次":"First Response", "二次":"Second Response", "答案":"Answer", "正确答案":"Correct Answer", "例句译文":"Example Translation",
     "释义提示":"Definition Hint", "正确拼写":"Correct Spelling", "重试听音":"Retry Audio",
     "听完单词和例句后作答。":"Listen to the word and example.",
     "请点按继续播放音频。":"Select Retry Audio.", "音频暂时无法播放。":"Audio could not play.",
@@ -21,7 +21,7 @@
     "本集材料准备好后会在这里继续。":"This episode is being prepared.",
     "请先停止并保存录音，再返回任务选择。":"Stop and save your recording before returning to the task list.",
     "答对了。":"Correct.", "答错了。":"Incorrect.", "再试一次。":"Try again.",
-    "重试答对":"Correct on Retry", "首次答对":"Correct on First Attempt",
+    "重试答对":"Correct on Retry", "首次答对":"Correct on First Try",
     "浏览器未能保存作答，请重试。":"Could not save your response. Try again.",
     "预览作答已保留在当前页面。":"Response saved for this preview.",
     "作答已保存在此浏览器。":"Response saved in this browser.",

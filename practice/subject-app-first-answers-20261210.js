@@ -532,7 +532,7 @@
     const finished = Boolean(attempt.second);
     const correction = Boolean(attempt.first) && !finished;
     const pending = correction ? review() : null;
-    const phase = finished ? label("Completed", "已完成") : !pending ? label("First Attempt", "首次作答")
+    const phase = finished ? label("Completed", "已完成") : !pending ? ""
       : pending.check ? (pending.correction ? label("Correction and Self-Check", "订正和自检")
         : label("Self-Check", "自检")) : label("Correction", "订正");
     const context = worksheet.unit.unit === specialUnit
@@ -551,7 +551,7 @@
     });
     const reset = '<button type="button" class="text-action subtle-action" data-action="reset-exercise">' +
       label("Reset Exercise", "重置练习") + "</button>";
-    const phaseLabel = '<span class="state-label' + (correction ? " correction" : "") + '">' + phase + "</span>";
+    const phaseLabel = phase ? '<span class="state-label' + (correction ? " correction" : "") + '">' + phase + "</span>" : "";
     const reportActions = finished && !state.homeworkView ? '<div class="final-actions" data-report-actions></div>' : "";
     if (isHomework(worksheet.code)) {
       const vocabularyStage = state.homeworkView || (!attempt.first && isVocabularyQuestion(current));

@@ -458,9 +458,10 @@ function updateAssignmentStatus() {
   } else {
     stats = { english: "Answered", name: "已作答", now: recordings.size + notes.filter(note => note.trim()).length, max: 15 };
   }
-  const phase = isLocked() ? ["Completed", "已完成"] : ["First Attempt", "首次作答"];
+  const phase = isLocked() ? ui.label("Completed", "已完成") : "";
   const stateLabel = document.getElementById("assignment-label");
-  if (stateLabel.querySelector(".ui-en")?.textContent !== phase[0]) ui.setLabel(stateLabel, ...phase);
+  if (stateLabel.innerHTML !== phase) stateLabel.innerHTML = phase;
+  if (stateLabel.hidden !== !phase) stateLabel.hidden = !phase;
   const meter = document.getElementById("work-progress");
   const content = chrome.progress(stats);
   if (meter.innerHTML !== content) meter.innerHTML = content;
@@ -525,7 +526,7 @@ document.getElementById("episode-name").textContent = episodeData.title;
 document.getElementById("replay-podcast-evidence").innerHTML = ui.label(...lesson.reference.label);
 heading.innerHTML = header({
   stages: chrome.stageTabs("", "stages"),
-  phase: '<span class="state-label" id="assignment-label"></span>',
+  phase: '<span class="state-label" id="assignment-label" hidden></span>',
   meter: "",
   actions: '<div class="final-actions" id="speaking-download" hidden></div>'
 });
