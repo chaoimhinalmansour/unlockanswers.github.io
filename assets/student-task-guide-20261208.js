@@ -324,7 +324,9 @@
   }
 
   function questionAnchor(source) {
-    if (source.matches(".study-card-word")) return studyPrompt(source);
+    if (source.matches(".study-card-word")) {
+      return source.closest("[data-hw-study-card]") ? null : studyPrompt(source);
+    }
 
     const next = source.nextElementSibling;
     if (source.id === "podcast-title") return morningPodcastPrompt(source);

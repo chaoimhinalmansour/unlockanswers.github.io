@@ -336,3 +336,108 @@ body.student-ui .hw-vocab-shell button.ui-primary:disabled {
     padding-block: 8px;
   }
 }
+
+.hw-vocab-shell[data-hw-step="cards"] {
+  padding: clamp(14px, 2.1vw, 24px);
+  border-color: #aeb7c4;
+}
+
+[data-hw-step="cards"] .hw-vocab-heading {
+  min-block-size: 0;
+  margin-block-end: clamp(14px, 2.4vw, 26px);
+}
+
+[data-hw-study-card] .study-card {
+  padding: 0;
+  gap: clamp(16px, 3vw, 38px);
+}
+
+[data-hw-study-card] .study-card-head {
+  justify-content: flex-start;
+  gap: 8px 14px;
+  margin-block-end: 8px;
+}
+
+[data-hw-study-card] .study-card .study-card-word {
+  font-size: clamp(27px, 3.5vw, 43px);
+}
+
+[data-hw-study-card] .study-card-pos {
+  white-space: normal;
+  font-size: .92em;
+}
+
+[data-hw-study-card] .study-card-definition,
+[data-hw-study-card] .study-card-hint {
+  margin: 0;
+  line-height: 1.45;
+}
+
+[data-hw-study-card] .study-card-hint {
+  margin-block-start: 6px;
+  padding: 0;
+  background: transparent;
+  color: var(--unlock-muted, #535b62);
+}
+
+[data-hw-study-card] .study-card-example {
+  margin-block-start: clamp(12px, 2vw, 22px);
+  border: 0;
+  padding: 6px 10px;
+  background: #eef3fb;
+}
+
+[data-hw-study-card] .study-card-example p {
+  margin: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+body.student-ui [data-hw-study-card] .study-card .study-card-audio {
+  inline-size: 44px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  color: #000;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.student-ui [data-hw-study-card] .study-card .study-card-audio:not(:focus-visible) {
+  outline: none;
+}
+
+[data-hw-study-card] .study-card-instruction {
+  min-block-size: 0;
+  margin-block: 8px 0;
+}
+
+[data-hw-study-card] :is(.study-card-hint, .study-card-answer, [data-study-retry])[aria-hidden="true"],
+[data-hw-study-card] .study-card-instruction:has([data-study-instruction]:empty):has([data-study-retry][aria-hidden="true"]) {
+  display: none;
+}
+
+[data-hw-study-card] .study-card-choices {
+  margin-block-start: 14px;
+  gap: 8px;
+}
+
+[data-hw-study-card] .study-card-choices button {
+  min-block-size: 44px;
+}
+
+[data-hw-study-card] .study-card-choices button[data-result=""]:not(:disabled) {
+  border-color: #aeb7c4;
+}
+
+@media (min-width: 641px) {
+  [data-hw-study-card] .study-card {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+
+  [data-hw-study-card] .study-card-picture {
+    inline-size: min(100%, 380px);
+    justify-self: end;
+  }
+}

@@ -8,13 +8,13 @@
   const gap = "______";
   const title = { id: "cards", en: "Word Cards", zh: "词卡学习" };
   const partsOfSpeech = new Map([
-    ["n", ["名词", "n."]], ["v", ["动词", "v."]], ["adj", ["形容词", "adj."]],
-    ["adv", ["副词", "adv."]], ["prep", ["介词", "prep."]], ["n pl", ["复数名词", "n. pl."]],
-    ["n phr", ["名词短语", "n. phr."]], ["adj phr", ["形容词短语", "adj. phr."]],
-    ["adv phr", ["副词短语", "adv. phr."]], ["phr v", ["短语动词", "phr. v."]],
-    ["phr", ["短语", "phr."]], ["idiom", ["习语", "idm."]],
+    ["n", ["名词", "n.", "noun"]], ["v", ["动词", "v.", "verb"]], ["adj", ["形容词", "adj.", "adjective"]],
+    ["adv", ["副词", "adv.", "adverb"]], ["prep", ["介词", "prep.", "preposition"]], ["n pl", ["复数名词", "n. pl.", "plural noun"]],
+    ["n phr", ["名词短语", "n. phr.", "noun phrase"]], ["adj phr", ["形容词短语", "adj. phr.", "adjective phrase"]],
+    ["adv phr", ["副词短语", "adv. phr.", "adverb phrase"]], ["phr v", ["短语动词", "phr. v.", "phrasal verb"]],
+    ["phr", ["短语", "phr.", "phrase"]], ["idiom", ["习语", "idm.", "idiom"]],
   ]);
-  const labels = new Map(partsOfSpeech.values());
+  const labels = new Map(Array.from(partsOfSpeech.values(), ([roleZh, abbreviation]) => [roleZh, abbreviation]));
 
   function formatOption(option, defaultRole, data) {
     return option.split("\n").map(line => {
@@ -61,9 +61,13 @@
     return Boolean(record.legacyComplete || (graded(card, record) && record.word && record.example));
   }
 
-  function button(action, en, zh) {
-    return '<button type="button" class="ui-action study-card-replay' +
-      '" data-study-play="' + action + '" aria-pressed="false">' + label(en, zh) + '</button>';
+  function audioButton(action, name) {
+    return '<button type="button" class="ui-action study-card-replay study-card-audio" data-study-play="' +
+      action + '" aria-label="' + name + '" aria-pressed="false">' +
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">' +
+      '<path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor"/>' +
+      '<path d="M15 9a4.2 4.2 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+      '</svg></button>';
   }
 
   function exampleHTML(card) {
@@ -71,8 +75,9 @@
     return esc(lead) + "<strong>" + esc(word) + "</strong>" + esc(end);
   }
 
-  function partOfSpeechHTML(card) {
-    const [roleZh, roleEn] = partsOfSpeech.get(card.pos);
+  function partOfSpeechHTML(card, fullNameOnly = false) {
+    const [roleZh, roleEn, fullName] = partsOfSpeech.get(card.pos);
+    if (fullNameOnly) return '<span class="study-card-pos" lang="en-GB">' + esc(fullName) + '</span>';
     return '<span class="study-card-pos"><span lang="en-GB">' + esc(roleEn) +
       '</span> <span lang="zh-CN">' + esc(roleZh) + '</span></span>';
   }
@@ -87,12 +92,12 @@
     const { signal } = listeners;
     root.innerHTML = '<div class="study-card"><div class="study-card-content">' +
       '<div class="study-card-head"><div class="study-card-name"><h4 lang="en-GB" class="study-card-word">' +
-      esc(card.word) + '</h4>' + partOfSpeechHTML(card) + '</div>' +
-      '<div class="study-card-listen">' + button("word", "Replay Word", "重听单词") + '</div></div>' +
-      englishDefinitionHTML(card) +
-      '<p class="study-card-hint" data-study-definition aria-hidden="true"><strong>释义提示</strong> ' +
+      esc(card.word) + '</h4>' + partOfSpeechHTML(card, true) + '</div>' +
+      audioButton("word", "Replay word") + '</div>' +
+      '<p class="study-card-definition" lang="en-GB">' + esc(card.study.definitionEn) + '</p>' +
+      '<p class="study-card-hint" lang="zh-CN" data-study-definition aria-hidden="true">' +
       esc(card.study.definitionZh) + '</p><div class="study-card-example"><div class="study-card-line">' +
-      '<p lang="en-GB">' + exampleHTML(card) + '</p>' + button("example", "Replay Example", "重听例句") + '</div></div>' +
+      '<p lang="en-GB">' + exampleHTML(card) + '</p>' + audioButton("example", "Replay example") + '</div></div>' +
       '<div class="study-card-instruction"><p data-study-instruction role="status"></p>' +
       '<button class="ui-action study-card-replay" type="button" data-study-retry aria-hidden="true" disabled>重试听音</button></div>' +
       '<div class="study-card-choices" role="group" aria-label="选择中文词义">' +
@@ -127,7 +132,7 @@
       const pending = needsListening(record);
       find("[data-study-definition]").setAttribute("aria-hidden", String(!firstWrong || done));
       find("[data-study-reveal]").setAttribute("aria-hidden", String(!failed));
-      const instruction = pending ? "听完单词和例句后作答。" : "选出合适的中文词义。";
+      const instruction = pending ? "听完单词和例句后作答。" : "";
       const message = recovery?.message || instruction;
       if (status.textContent !== message) status.textContent = message;
       retryControl.disabled = !recovery;
