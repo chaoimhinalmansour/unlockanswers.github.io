@@ -97,14 +97,14 @@
       '<p class="study-card-definition" lang="en-GB">' + esc(card.study.definitionEn) + '</p>' +
       '<p class="study-card-hint" lang="zh-CN" data-study-definition aria-hidden="true">' +
       esc(card.study.definitionZh) + '</p><div class="study-card-example"><div class="study-card-line">' +
-      '<p lang="en-GB">' + exampleHTML(card) + '</p>' + audioButton("example", "Replay example") + '</div></div>' +
-      '<div class="study-card-instruction"><p data-study-instruction role="status"></p>' +
-      '<button class="ui-action study-card-replay" type="button" data-study-retry aria-hidden="true" disabled>重试听音</button></div>' +
+      '<p lang="en-GB">' + exampleHTML(card) + '</p>' + audioButton("example", "Replay example") + '</div>' +
+      '<p class="study-card-example-translation" lang="zh-CN" data-study-reveal aria-hidden="true">' +
+      esc(card.exampleTranslation) + '</p></div>' +
       '<div class="study-card-choices" role="group" aria-label="选择中文词义">' +
       card.study.meaningOptions.map((text, index) => '<button type="button" lang="zh-CN" data-study-answer="' +
         index + '">' + esc(text) + '</button>').join("") + '</div>' +
-      '<div class="study-card-answer" data-study-reveal aria-hidden="true"><p><strong>正确答案</strong> ' +
-      esc(card.translation) + '</p><p><strong>例句译文</strong> ' + esc(card.exampleTranslation) + '</p></div>' +
+      '<div class="study-card-instruction"><p data-study-instruction role="status"></p>' +
+      '<button class="ui-action study-card-replay" type="button" data-study-retry aria-hidden="true" disabled>重试听音</button></div>' +
       '</div><figure class="study-card-picture"><img src="' + esc(media(card.picture)) +
       '" alt="词汇例句配图" decoding="async"></figure><audio preload="none" hidden></audio></div>';
 
@@ -132,8 +132,7 @@
       const pending = needsListening(record);
       find("[data-study-definition]").setAttribute("aria-hidden", String(!firstWrong || done));
       find("[data-study-reveal]").setAttribute("aria-hidden", String(!failed));
-      const instruction = pending ? "听完单词和例句后作答。" : "";
-      const message = recovery?.message || instruction;
+      const message = recovery?.message || "";
       if (status.textContent !== message) status.textContent = message;
       retryControl.disabled = !recovery;
       retryControl.setAttribute("aria-hidden", String(!recovery));

@@ -14,6 +14,8 @@
   const wordMatch = window.UnlockVocabularyWordMatch;
   const spelling = window.UnlockVocabularySpelling;
   const advanceDelay = 1500;
+  const wordCardCorrectDelay = 500;
+  const wordCardRevealDelay = 3000;
   const mediaRoot = "../assets/homework-vocabulary/";
   const stages = [
     studyCards.title,
@@ -309,16 +311,21 @@
       advanceTimer = undefined;
     }
 
-    function queueAdvance() {
-      const { saved, stage, card, record } = current();
+    function queueAdvance(delay = advanceDelay) {
+      const { saved, step, position, stage, card, record } = current();
       if (readonly || saved.done || recording || !finished(stage.id, card, record)) return;
       cancelAdvance();
       advanceTimer = setTimeout(() => {
         advanceTimer = undefined;
         if (disposed || !root.isConnected || recording) return;
         const now = current();
-        if (now.saved.step === saved.step && now.saved.position === saved.position) move(1);
-      }, advanceDelay);
+        if (now.step === step && now.position === position && !now.saved.done &&
+            finished(now.stage.id, now.card, now.record)) {
+          move(1);
+        } else {
+          paint();
+        }
+      }, delay);
     }
 
     function saveRecord(context, next, outcome) {
@@ -328,7 +335,9 @@
         cues.feedback(outcome);
       }
       const { stage, card } = context;
-      if (stage.id === "spelling" ? hasSeparateTakes(next) : stage.id === "match" && graded(stage.id, card, next)) {
+      if (stage.id === "cards" && (next.answers?.length || 0) > (context.record.answers?.length || 0)) {
+        queueAdvance(next.answers.at(-1) === card.meaning.correct ? wordCardCorrectDelay : wordCardRevealDelay);
+      } else if (stage.id === "spelling" ? hasSeparateTakes(next) : stage.id === "match" && graded(stage.id, card, next)) {
         queueAdvance();
       }
       paint();
@@ -399,10 +408,16 @@
     }
 
     function paint() {
-      const { step, position, stage: { id: kind }, card, record } = current();
+      const { saved, step, position, stage: { id: kind }, card, record } = current();
       navigation.querySelector("[data-hw-action=previous]").disabled = Boolean(recording) || (step === 0 && position === 0);
-      navigation.querySelector("[data-hw-action=next]").disabled = Boolean(recording) || advanceTimer !== undefined ||
-        (!completed && !finished(kind, card, record));
+      const next = navigation.querySelector("[data-hw-action=next]");
+      if (next) {
+        const cardFinished = finished(kind, card, record);
+        const waitingToAdvance = advanceTimer !== undefined;
+        next.hidden = kind === "cards" && !readonly && !completed && !saved.done &&
+          (!cardFinished || waitingToAdvance);
+        next.disabled = Boolean(recording) || waitingToAdvance || (!completed && !cardFinished);
+      }
       if (kind === "cards") {
         cardView?.paint();
         return;
@@ -625,6 +640,7 @@
         reviewPosition = { step, position };
         render(true);
       } else if (save({ ...saved, step, position })) render(true);
+      else paint();
     }
 
     function choose(index) {

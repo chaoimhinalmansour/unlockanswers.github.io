@@ -393,6 +393,11 @@ body.student-ui .hw-vocab-shell button.ui-primary:disabled {
   overflow-wrap: anywhere;
 }
 
+[data-hw-study-card] .study-card-example .study-card-example-translation {
+  margin-block-start: 4px;
+  color: var(--unlock-muted, #535b62);
+}
+
 body.student-ui [data-hw-study-card] .study-card .study-card-audio {
   inline-size: 44px;
   min-inline-size: 44px;
@@ -402,6 +407,7 @@ body.student-ui [data-hw-study-card] .study-card .study-card-audio {
   color: #000;
   background: transparent;
   box-shadow: none;
+  transform: none;
 }
 
 body.student-ui [data-hw-study-card] .study-card .study-card-audio:not(:focus-visible) {
@@ -413,8 +419,9 @@ body.student-ui [data-hw-study-card] .study-card .study-card-audio:not(:focus-vi
   margin-block: 8px 0;
 }
 
-[data-hw-study-card] :is(.study-card-hint, .study-card-answer, [data-study-retry])[aria-hidden="true"],
-[data-hw-study-card] .study-card-instruction:has([data-study-instruction]:empty):has([data-study-retry][aria-hidden="true"]) {
+[data-hw-study-card] :is(.study-card-hint, .study-card-example-translation, [data-study-retry])[aria-hidden="true"],
+[data-hw-study-card] .study-card-instruction:has([data-study-instruction]:empty):has([data-study-retry][aria-hidden="true"]),
+#practice-operations .practice-vocabulary-actions > .ui-action[hidden] {
   display: none;
 }
 
