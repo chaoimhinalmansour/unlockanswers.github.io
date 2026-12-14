@@ -87,22 +87,44 @@
       '</dt><dd lang="en-GB">' + esc(card.study.definitionEn) + '</dd></dl>';
   }
 
-  function mount(root, { card, media, nextAudio = [], read, save, readonly = false }) {
+  function cardRows(card, measuring = false) {
+    const audio = measuring ? () => '<span class="study-card-audio-measure"></span>' : audioButton;
+    const hint = measuring ? "" : ' data-study-definition aria-hidden="true"';
+    const translation = measuring ? "" : ' data-study-reveal aria-hidden="true"';
+    return {
+      head: '<div class="study-card-head"><div class="study-card-name"><h4 lang="en-GB" class="study-card-word">' +
+        esc(card.word) + '</h4>' + partOfSpeechHTML(card, true) + '</div>' + audio("word", "Replay word") + '</div>',
+      definition: '<p class="study-card-definition" lang="en-GB">' + esc(card.study.definitionEn) + '</p>',
+      hint: '<p class="study-card-hint" lang="zh-CN"' + hint + '>' + esc(card.study.definitionZh) + '</p>',
+      example: '<div class="study-card-line"><p lang="en-GB">' + exampleHTML(card) + '</p>' +
+        audio("example", "Replay example") + '</div>',
+      translation: '<p class="study-card-example-translation" lang="zh-CN"' + translation + '>' +
+        esc(card.exampleTranslation) + '</p>'
+    };
+  }
+
+  function layoutFor(cards) {
+    const rows = cards.map(card => cardRows(card, true));
+    const measurements = html => '<div class="study-card-measurements" hidden aria-hidden="true" inert>' + html + '</div>';
+    const layout = Object.fromEntries(["head", "definition", "hint", "example", "translation"].map(name =>
+      [name, measurements([...new Set(rows.map(row => row[name]))].join(""))]));
+    const options = new Set(cards.flatMap(card => card.study.meaningOptions));
+    layout.choices = measurements(Array.from(options, text =>
+      '<button type="button" lang="zh-CN" tabindex="-1">' + esc(text) + '</button>').join(""));
+    return layout;
+  }
+
+  function mount(root, { card, media, nextAudio = [], read, save, readonly = false, layout = {} }) {
     const listeners = new AbortController();
     const { signal } = listeners;
+    const rows = cardRows(card);
+    const row = name => '<div class="study-card-row">' + rows[name] + (layout[name] || "") + '</div>';
     root.innerHTML = '<div class="study-card"><div class="study-card-content">' +
-      '<div class="study-card-head"><div class="study-card-name"><h4 lang="en-GB" class="study-card-word">' +
-      esc(card.word) + '</h4>' + partOfSpeechHTML(card, true) + '</div>' +
-      audioButton("word", "Replay word") + '</div>' +
-      '<p class="study-card-definition" lang="en-GB">' + esc(card.study.definitionEn) + '</p>' +
-      '<p class="study-card-hint" lang="zh-CN" data-study-definition aria-hidden="true">' +
-      esc(card.study.definitionZh) + '</p><div class="study-card-example"><div class="study-card-line">' +
-      '<p lang="en-GB">' + exampleHTML(card) + '</p>' + audioButton("example", "Replay example") + '</div>' +
-      '<p class="study-card-example-translation" lang="zh-CN" data-study-reveal aria-hidden="true">' +
-      esc(card.exampleTranslation) + '</p></div>' +
+      row("head") + row("definition") + row("hint") +
+      '<div class="study-card-example">' + row("example") + row("translation") + '</div>' +
       '<div class="study-card-choices" role="group" aria-label="选择中文词义">' +
       card.study.meaningOptions.map((text, index) => '<button type="button" lang="zh-CN" data-study-answer="' +
-        index + '">' + esc(text) + '</button>').join("") + '</div>' +
+        index + '">' + esc(text) + '</button>').join("") + (layout.choices || "") + '</div>' +
       '<div class="study-card-instruction"><p data-study-instruction role="status"></p>' +
       '<button class="ui-action study-card-replay" type="button" data-study-retry aria-hidden="true" disabled>重试听音</button></div>' +
       '</div><figure class="study-card-picture"><img src="' + esc(media(card.picture)) +
@@ -130,7 +152,7 @@
       const lastCorrect = answers.at(-1) === card.meaning.correct;
       const failed = firstWrong && done && !lastCorrect;
       const pending = needsListening(record);
-      find("[data-study-definition]").setAttribute("aria-hidden", String(!firstWrong || done));
+      find("[data-study-definition]").setAttribute("aria-hidden", String(!firstWrong || lastCorrect));
       find("[data-study-reveal]").setAttribute("aria-hidden", String(!failed));
       const message = recovery?.message || "";
       if (status.textContent !== message) status.textContent = message;
@@ -240,5 +262,5 @@
     return { paint, dispose() { listeners.abort(); stop(); feedback.stopFeedback(); } };
   }
 
-  window.UnlockStudyWordCard = { title, localize, mount, finished, exampleHTML, partOfSpeechHTML, englishDefinitionHTML };
+  window.UnlockStudyWordCard = { title, localize, layoutFor, mount, finished, exampleHTML, partOfSpeechHTML, englishDefinitionHTML };
 })();

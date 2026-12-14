@@ -419,16 +419,54 @@ body.student-ui [data-hw-study-card] .study-card .study-card-audio:not(:focus-vi
   margin-block: 8px 0;
 }
 
-[data-hw-study-card] :is(.study-card-hint, .study-card-example-translation, [data-study-retry])[aria-hidden="true"],
+[data-hw-study-card] [data-study-retry][aria-hidden="true"],
 [data-hw-study-card] .study-card-instruction:has([data-study-instruction]:empty):has([data-study-retry][aria-hidden="true"]),
 #practice-operations .practice-vocabulary-actions > .ui-action[hidden] {
   display: none;
 }
 
+/* Size each row using the current word list at the actual column width. */
+[data-hw-study-card] .study-card-row,
+[data-hw-study-card] .study-card-measurements[hidden] {
+  align-items: start;
+  min-inline-size: 0;
+}
+
+[data-hw-study-card] .study-card-row { display: grid; }
+
+/* These invisible sizing rows take part in layout despite the shared hidden rule. */
+[data-hw-study-card] .study-card-measurements[hidden] { display: grid !important; }
+
+[data-hw-study-card] :is(.study-card-row, .study-card-measurements) > * {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
+}
+
+[data-hw-study-card] .study-card-measurements,
+[data-hw-study-card] :is([data-study-definition], [data-study-reveal])[aria-hidden="true"] {
+  visibility: hidden;
+}
+
+[data-hw-study-card] .study-card-audio-measure {
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+[data-hw-step="cards"] > .hw-vocab-scroll {
+  overflow-anchor: none;
+}
+
 [data-hw-study-card] .study-card-choices {
   margin-block-start: 14px;
+  grid-auto-rows: 1fr;
   gap: 8px;
 }
+
+[data-hw-study-card] .study-card-choices > :is(.study-card-measurements, [data-study-answer="0"]) { grid-area: 1 / 1; }
+[data-hw-study-card] [data-study-answer="1"] { grid-area: 1 / 2; }
+[data-hw-study-card] [data-study-answer="2"] { grid-area: 2 / 1; }
+[data-hw-study-card] [data-study-answer="3"] { grid-area: 2 / 2; }
 
 [data-hw-study-card] .study-card-choices button {
   min-block-size: 44px;

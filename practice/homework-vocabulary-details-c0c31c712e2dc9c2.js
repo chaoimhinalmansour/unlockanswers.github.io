@@ -291,7 +291,7 @@
     const lifetime = new AbortController();
     const { signal } = lifetime;
     const retryPlayer = spelling.createRetryPlayer();
-    let reviewPosition;
+    let reviewPosition, cardLayout;
 
     function current() {
       const saved = read();
@@ -414,9 +414,10 @@
       if (next) {
         const cardFinished = finished(kind, card, record);
         const waitingToAdvance = advanceTimer !== undefined;
-        next.hidden = kind === "cards" && !readonly && !completed && !saved.done &&
+        const previewingCards = kind === "cards" && window.UnlockPracticeDeveloper?.isActive();
+        next.hidden = kind === "cards" && !previewingCards && !readonly && !completed && !saved.done &&
           (!cardFinished || waitingToAdvance);
-        next.disabled = Boolean(recording) || waitingToAdvance || (!completed && !cardFinished);
+        next.disabled = Boolean(recording) || (!previewingCards && (waitingToAdvance || (!completed && !cardFinished)));
       }
       if (kind === "cards") {
         cardView?.paint();
@@ -595,8 +596,9 @@
         const next = bank.cards[position + 1];
         const nextRoot = next?.mediaRoot || mediaRoot;
         const nextAudio = next ? [nextRoot + next.wordAudio, nextRoot + next.exampleAudio] : [];
+        cardLayout ??= studyCards.layoutFor?.(bank.cards);
         cardView = studyCards.mount(find("[data-hw-study-card]"), {
-          card, nextAudio, readonly, media: file => (card.mediaRoot || mediaRoot) + file,
+          card, nextAudio, readonly, layout: cardLayout, media: file => (card.mediaRoot || mediaRoot) + file,
           read: () => current().record,
           save: next => saveRecord(current(), next)
         });
