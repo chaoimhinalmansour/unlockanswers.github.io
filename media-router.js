@@ -6,7 +6,9 @@ const RELEASE = SETTINGS.release;
 const MEDIA = SETTINGS.mediaRelease;
 const UPDATED = new Set(SETTINGS.updatedPages);
 const PAGES = new Set(SETTINGS.pages);
-const READING_PAGE_FILES = new Map([
+const PAGE_FILES = new Map([
+  ["practice/speaking.html", "practice/speaking-sentence-20261215.html"],
+  ["morning-read/index.html", "morning-read/index-sentence-20261215.html"],
   ["practice/index.html", "practice/reading-20261210-7aa980d39643-index.html"],
   ["practice/teaching.html", "practice/reading-20261210-7aa980d39643-teaching.html"],
 ]);
@@ -92,7 +94,7 @@ async function openPage(request, page) {
   if (!(await releaseIsActive())) return fetch(request);
   try {
     const version = UPDATED.has(page) ? RELEASE : MEDIA;
-    const file = READING_PAGE_FILES.get(page) ?? page;
+    const file = PAGE_FILES.get(page) ?? page;
     const url = new URL("_media/pages/" + version + "/" + assetPath(file), ROOT);
     const cache = page.startsWith("courseware/units/") ? "no-cache" : "force-cache";
     const response = await fetch(url, { cache, redirect: "error", credentials: "omit" });
