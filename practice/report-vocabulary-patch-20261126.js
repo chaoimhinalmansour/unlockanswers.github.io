@@ -381,7 +381,9 @@
         const responses = item.responses[id];
         const outcome = responses[0]?.correct ? "首答正确" : responses[1]?.correct ? "重试正确" :
           responses.length ? "答错" : "未作答";
-        return esc(name) + " " + outcome;
+        const firstHint = id === "spelling" ? responses[0]?.usedAudioHint : undefined;
+        const hintNote = typeof firstHint === "boolean" ? (firstHint ? "（首答已听音提示）" : "（首答未听音提示）") : "";
+        return esc(name) + " " + outcome + hintNote;
       }).join("，");
       const target = { wordCard: { word: item.word } };
       const clip = recordingPlayer(item.recording, target, "朗读") +
