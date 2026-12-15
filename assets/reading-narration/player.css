@@ -1,0 +1,80 @@
+
+.questions-preview .reading-narration-panel {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding-block: 3px 14px;
+}
+.questions-preview .reading-narration-panel h2 { font-size: 1.15rem; line-height: 1.35; margin: 0; }
+.questions-preview .reading-narration-instructions {
+  margin: 0;
+  max-width: 36ch;
+  color: #4f5b6a;
+  line-height: 1.5;
+}
+.questions-preview .reading-narration-button {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding-inline: 14px;
+  white-space: nowrap;
+}
+.questions-preview .reading-narration-button svg,
+.questions-preview .reading-narration-speaker svg { width: 20px; height: 20px; flex: 0 0 auto; }
+.questions-preview .reading-narration-timeline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 23rem);
+}
+.questions-preview .reading-narration-progress {
+  flex: 1 1 0;
+  min-width: 40px;
+  height: 6px;
+  color: var(--blue);
+  accent-color: var(--blue);
+}
+.questions-preview .reading-narration-time {
+  color: #4f5b6a;
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.questions-preview .reading-narration-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.questions-preview .reading-narration-title .passage-title {
+  min-width: 0;
+  margin: 0;
+}
+.questions-preview .reading-narration-speaker {
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-block: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--blue);
+  cursor: pointer;
+}
+.questions-preview .reading-narration-speaker:is(:hover, .is-playing) { background: var(--selected); }
+.questions-preview .reading-narration-speaker:focus-visible,
+.questions-preview .reading-narration-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.questions-preview .reading-narration-message { margin: 0; color: #982e2a; font-size: .85rem; line-height: 1.4; }
+.questions-preview .reading-narration-sentence.is-current {
+  background: #ffe8a9;
+  color: #18150f;
+  border-radius: 2px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

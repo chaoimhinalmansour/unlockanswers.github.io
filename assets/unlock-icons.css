@@ -1,0 +1,38 @@
+/* Shared choice marks. The underlying form controls keep their native behavior. */
+.unlock-choice-icon { display: none; }
+
+@media (forced-colors: none) {
+  label:has(> .unlock-choice-icon) { position: relative; }
+
+  input[data-unlock-choice] {
+    position: absolute;
+    inset-inline-start: 10px;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .unlock-choice-icon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 19px;
+    block-size: 19px;
+    margin-block-start: var(--unlock-choice-offset, 0px);
+    flex: none;
+    line-height: 0;
+    color: var(--unlock-choice-color, currentColor);
+  }
+
+  .unlock-choice-icon > .unlock-icon { inline-size: 100%; block-size: 100%; }
+  input:not(:checked) + .unlock-choice-icon > .unlock-icon:last-child,
+  input:checked + .unlock-choice-icon > .unlock-icon:first-child { display: none; }
+  input:checked + .unlock-choice-icon { color: var(--unlock-choice-active, #315e9e); }
+  input:focus-visible + .unlock-choice-icon {
+    outline: 2px solid var(--unlock-choice-active, #315e9e);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  input:disabled + .unlock-choice-icon { opacity: .58; }
+}

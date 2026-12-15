@@ -1,0 +1,209 @@
+
+.reading-glossary-preview {
+  margin-block-start: 4px;
+}
+.reading-glossary-preview > h3,
+.reading-glossary-popover-header > h2 {
+  margin: 0;
+  color: #000;
+  font-size: .94rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.reading-glossary-preview > h3 {
+  margin-block-end: 4px;
+}
+.reading-glossary-table {
+  border-collapse: collapse;
+  inline-size: 100%;
+  table-layout: fixed;
+  color: #000;
+  font-size: .85rem;
+  line-height: 1.4;
+}
+.reading-glossary-table :is(th, td) {
+  padding: 5px 6px 5px 0;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.reading-glossary-table th {
+  font-size: .76rem;
+  font-weight: 600;
+}
+.reading-glossary-table th:first-child {
+  inline-size: 37%;
+}
+.reading-glossary-table th:nth-child(2) {
+  inline-size: 4rem;
+}
+.reading-glossary-table td {
+  border-block-start: 1px solid #dce2ea;
+}
+.reading-glossary-table td:first-child {
+  font-weight: 650;
+}
+.reading-glossary-table td:nth-child(2) {
+  white-space: nowrap;
+}
+.reading-glossary-table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+.reading-glossary-table-term {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #000;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.reading-glossary-table-term:active {
+  transform: none;
+}
+.reading-glossary-table-term,
+.reading-glossary-passage-term {
+  cursor: pointer;
+}
+.reading-glossary-table-term:is(:hover, [aria-expanded="true"]),
+.reading-glossary-passage-term:is(:hover, [aria-expanded="true"]) > .reading-glossary-term-text {
+  text-decoration: underline;
+  text-underline-offset: .17em;
+}
+.reading-glossary-term-text {
+  text-decoration-skip-ink: none;
+}
+.reading-glossary-table-term:focus-visible,
+.reading-glossary-passage-term:focus-visible {
+  outline: 2px solid #315d9b;
+  outline-offset: 2px;
+}
+.reading-glossary-definition {
+  position: fixed;
+  z-index: 1510;
+  inline-size: max-content;
+  padding: 8px 12px;
+  border: 1px solid #252525;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+  color: #000;
+  font-size: .85rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.reading-glossary-definition::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -5px;
+  inset-inline-start: var(--term-pointer);
+  inline-size: 8px;
+  block-size: 8px;
+  border-block-start: 1px solid #252525;
+  border-inline-start: 1px solid #252525;
+  background: #fff;
+  transform: translateX(-50%) rotate(45deg);
+}
+.reading-glossary-definition[data-placement="above"]::before {
+  inset-block-start: auto;
+  inset-block-end: -5px;
+  transform: translateX(-50%) rotate(225deg);
+}
+.reading-glossary-definition[data-placement="right"]::before {
+  inset-block-start: var(--term-pointer);
+  inset-inline-start: -5px;
+  transform: translateY(-50%) rotate(-45deg);
+}
+.reading-glossary-definition[data-placement="left"]::before {
+  inset-block-start: var(--term-pointer);
+  inset-inline-start: auto;
+  inset-inline-end: -5px;
+  transform: translateY(-50%) rotate(135deg);
+}
+.reading-glossary-definition-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 .65em;
+}
+.reading-glossary-definition-pos {
+  white-space: nowrap;
+}
+.reading-glossary-definition-meaning {
+  margin: 3px 0 0;
+}
+.reading-glossary-mark {
+  margin-inline-start: .1em;
+  color: #315d9b;
+  font-size: .75em;
+  font-weight: 700;
+  line-height: 0;
+  vertical-align: super;
+}
+.reading-glossary-mark > .unlock-icon {
+  display: inline-block;
+  inline-size: .78em;
+  block-size: .78em;
+  vertical-align: baseline;
+}
+.reading-glossary-toggle,
+.reading-glossary-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #315d9b;
+  cursor: pointer;
+}
+.reading-glossary-toggle {
+  margin-block: -8px;
+}
+.reading-glossary-toggle:hover,
+.reading-glossary-toggle[aria-expanded="true"],
+.reading-glossary-close:hover {
+  background: #edf3f9;
+}
+.reading-glossary-toggle:focus-visible,
+.reading-glossary-close:focus-visible {
+  outline: 2px solid #315d9b;
+  outline-offset: -2px;
+}
+.reading-glossary-toggle > svg,
+.reading-glossary-close > svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+.reading-glossary-popover {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  padding: 0 14px 12px;
+  overflow: hidden;
+  border: 1px solid #b7c2d0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 7px 24px #1b2e481f;
+  color: #202630;
+}
+.reading-glossary-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex: none;
+}
+.reading-glossary-popover-body {
+  min-block-size: 0;
+  overflow: auto;
+}
