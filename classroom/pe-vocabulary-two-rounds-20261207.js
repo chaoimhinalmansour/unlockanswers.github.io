@@ -427,7 +427,9 @@
       }
       const card = bank.cards[saved.index];
       const combinedCard = saved.flow === 4;
-      const spellingStep = combinedCard && (preview?.step === "spelling" || studyCards.finished(card, cardsRecord(card)));
+      const record = cardsRecord(card);
+      const spellingStep = combinedCard && (preview?.step === "spelling" ||
+        (studyCards.finished(card, record) && !studyCards.revealTimeRemaining?.(record)));
       const stage = spellingStep ? rounds[2] : round;
       const same = currentQuestion?.stage === stage.id && currentQuestion?.card.id === card.id;
       currentQuestion = { stage: stage.id, card };

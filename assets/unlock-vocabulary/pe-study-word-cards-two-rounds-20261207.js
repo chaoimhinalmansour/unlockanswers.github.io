@@ -2,19 +2,19 @@
 
 (() => {
   const { escapeHTML: esc } = window.UnlockRules;
-  const { label } = window.UnlockStudentUI;
   const feedback = window.UnlockVocabularyPatch;
   const rootURL = new URL(".", document.currentScript.src);
   const gap = "______";
+  const translationReviewMs = 3000;
   const title = { id: "cards", en: "Word Cards", zh: "词卡学习" };
   const partsOfSpeech = new Map([
-    ["n", ["名词", "n."]], ["v", ["动词", "v."]], ["adj", ["形容词", "adj."]],
-    ["adv", ["副词", "adv."]], ["prep", ["介词", "prep."]], ["n pl", ["复数名词", "n. pl."]],
-    ["n phr", ["名词短语", "n. phr."]], ["adj phr", ["形容词短语", "adj. phr."]],
-    ["adv phr", ["副词短语", "adv. phr."]], ["phr v", ["短语动词", "phr. v."]],
-    ["phr", ["短语", "phr."]], ["idiom", ["习语", "idm."]],
+    ["n", ["名词", "n.", "noun"]], ["v", ["动词", "v.", "verb"]], ["adj", ["形容词", "adj.", "adjective"]],
+    ["adv", ["副词", "adv.", "adverb"]], ["prep", ["介词", "prep.", "preposition"]], ["n pl", ["复数名词", "n. pl.", "plural noun"]],
+    ["n phr", ["名词短语", "n. phr.", "noun phrase"]], ["adj phr", ["形容词短语", "adj. phr.", "adjective phrase"]],
+    ["adv phr", ["副词短语", "adv. phr.", "adverb phrase"]], ["phr v", ["短语动词", "phr. v.", "phrasal verb"]],
+    ["phr", ["短语", "phr.", "phrase"]], ["idiom", ["习语", "idm.", "idiom"]],
   ]);
-  const labels = new Map(partsOfSpeech.values());
+  const labels = new Map(Array.from(partsOfSpeech.values(), ([roleZh, abbreviation]) => [roleZh, abbreviation]));
 
   function formatOption(option, defaultRole, data) {
     return option.split("\n").map(line => {
@@ -61,9 +61,18 @@
     return Boolean(record.legacyComplete || (graded(card, record) && record.word && record.example));
   }
 
-  function button(action, en, zh) {
-    return '<button type="button" class="ui-action study-card-replay' +
-      '" data-study-play="' + action + '" aria-pressed="false">' + label(en, zh) + '</button>';
+  function revealTimeRemaining(record) {
+    const remaining = record.revealUntil - Date.now();
+    return remaining > 0 && remaining <= translationReviewMs ? remaining : 0;
+  }
+
+  function audioButton(action, name) {
+    return '<button type="button" class="ui-action study-card-replay study-card-audio" data-study-play="' +
+      action + '" aria-label="' + name + '" aria-pressed="false">' +
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">' +
+      '<path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor"/>' +
+      '<path d="M15 9a4.2 4.2 0 0 1 0 6m3-9a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+      '</svg></button>';
   }
 
   function exampleHTML(card) {
@@ -72,49 +81,61 @@
   }
 
   function partOfSpeechHTML(card) {
-    const [roleZh, roleEn] = partsOfSpeech.get(card.pos);
-    return '<span class="study-card-pos"><span lang="en-GB">' + esc(roleEn) +
-      '</span> <span lang="zh-CN">' + esc(roleZh) + '</span></span>';
+    const [, , name] = partsOfSpeech.get(card.pos);
+    return '<span class="study-card-pos" lang="en-GB">' + esc(name) + '</span>';
   }
 
   function englishDefinitionHTML(card) {
-    return '<dl class="study-card-definition"><dt>' + label("English Definition", "英文释义") +
-      '</dt><dd lang="en-GB">' + esc(card.study.definitionEn) + '</dd></dl>';
+    return '<p class="study-card-definition" lang="en-GB">' + esc(card.study.definitionEn) + '</p>';
   }
 
   function mount(root, { card, media, nextAudio = [], read, save, readonly = false, preview = false, onMeaningComplete }) {
     const listeners = new AbortController();
     const { signal } = listeners;
-    root.innerHTML = '<div class="study-card"><div class="study-card-content">' +
+    root.innerHTML = '<div class="study-card study-card-p1"><div class="study-card-content">' +
       '<div class="study-card-head"><div class="study-card-name"><h4 lang="en-GB" class="study-card-word">' +
-      esc(card.word) + '</h4>' + partOfSpeechHTML(card) + '</div>' +
-      '<div class="study-card-listen">' + button("word", "Replay Word", "重听单词") + '</div></div>' +
+      esc(card.word) + '</h4>' + partOfSpeechHTML(card) + '</div>' + audioButton("word", "Replay word") + '</div>' +
       englishDefinitionHTML(card) +
-      '<p class="study-card-hint" data-study-definition aria-hidden="true"><strong>释义提示</strong> ' +
+      '<p class="study-card-hint" lang="zh-CN" data-study-definition hidden aria-hidden="true">' +
       esc(card.study.definitionZh) + '</p><div class="study-card-example"><div class="study-card-line">' +
-      '<p lang="en-GB">' + exampleHTML(card) + '</p>' + button("example", "Replay Example", "重听例句") + '</div></div>' +
-      '<div class="study-card-instruction"><p data-study-instruction role="status"></p>' +
-      '<button class="ui-action study-card-replay" type="button" data-study-retry aria-hidden="true" disabled>重试听音</button></div>' +
+      '<p lang="en-GB">' + exampleHTML(card) + '</p>' + audioButton("example", "Replay example") + '</div>' +
+      '<p class="study-card-example-translation" lang="zh-CN" data-study-reveal hidden aria-hidden="true">' +
+      esc(card.exampleTranslation) + '</p></div>' +
       '<div class="study-card-choices" role="group" aria-label="选择中文词义">' +
       card.study.meaningOptions.map((text, index) => '<button type="button" lang="zh-CN" data-study-answer="' +
         index + '">' + esc(text) + '</button>').join("") + '</div>' +
-      '<div class="study-card-answer" data-study-reveal aria-hidden="true"><p><strong>正确答案</strong> ' +
-      esc(card.translation) + '</p><p><strong>例句译文</strong> ' + esc(card.exampleTranslation) + '</p></div>' +
+      '<div class="study-card-instruction"><p data-study-instruction role="status"></p>' +
+      '<button class="ui-action study-card-replay" type="button" data-study-retry aria-hidden="true" disabled>重试听音</button></div>' +
       '</div><figure class="study-card-picture"><img src="' + esc(media(card.picture)) +
       '" alt="词汇例句配图" decoding="async"></figure><audio preload="none" hidden></audio></div>';
 
     const find = query => root.querySelector(query);
     const audio = find("audio");
     const status = find("[data-study-instruction]");
+    const definitionHint = find("[data-study-definition]");
+    const exampleTranslation = find("[data-study-reveal]");
     const retryControl = find("[data-study-retry]");
     const choices = find(".study-card-choices");
     const controls = Array.from(choices.querySelectorAll("[data-study-answer]"));
     const replays = root.querySelectorAll("[data-study-play]");
     const initialParts = ["word", "example"];
-    let playback, recovery, finishing = false;
+    let playback, recovery, reviewTimer;
+    let finishing = false;
 
     function needsListening(record) {
       return !readonly && !record.legacyComplete && !(record.word && record.example);
+    }
+
+    function showTranslation(node, visible) {
+      node.hidden = !visible;
+      node.setAttribute("aria-hidden", String(!visible));
+    }
+
+    function finishTranslationReview() {
+      if (signal.aborted) return;
+      const remaining = revealTimeRemaining(read());
+      if (remaining) reviewTimer = setTimeout(finishTranslationReview, remaining);
+      else onMeaningComplete();
     }
 
     function paint() {
@@ -125,10 +146,13 @@
       const lastCorrect = answers.at(-1) === card.meaning.correct;
       const failed = firstWrong && done && !lastCorrect;
       const pending = !preview && needsListening(record);
-      find("[data-study-definition]").setAttribute("aria-hidden", String(!firstWrong || done));
-      find("[data-study-reveal]").setAttribute("aria-hidden", String(!failed));
-      const instruction = pending ? "听完单词和例句后作答。" : "选出合适的中文词义。";
-      const message = recovery?.message || instruction;
+      showTranslation(definitionHint, firstWrong && !lastCorrect);
+      showTranslation(exampleTranslation, failed);
+      if (onMeaningComplete && failed && Number.isFinite(record.revealUntil) && reviewTimer === undefined) {
+        finishing = true;
+        reviewTimer = setTimeout(finishTranslationReview, revealTimeRemaining(record));
+      }
+      const message = recovery?.message || "";
       if (status.textContent !== message) status.textContent = message;
       retryControl.disabled = !recovery;
       retryControl.setAttribute("aria-hidden", String(!recovery));
@@ -223,17 +247,21 @@
       if (readonly || control.dataset.studyAnswer === undefined) return;
       const index = Number(control.dataset.studyAnswer);
       if (record.legacyComplete || graded(card, record) || record.answers?.includes(index)) return;
-      const next = { ...record, answers: [...(record.answers || []), index] };
+      const correct = index === card.meaning.correct;
+      const answers = [...(record.answers || []), index];
+      const needsTranslationReview = Boolean(onMeaningComplete && !correct && answers.length === 2);
+      const next = { ...record, answers };
+      if (needsTranslationReview) next.revealUntil = Date.now() + translationReviewMs;
       if (!save(next)) return;
       if (preview || onMeaningComplete) stop();
       finishing = Boolean(onMeaningComplete && finished(card, next));
       paint();
-      if (finishing) {
-        void feedback.feedbackAndWait(index === card.meaning.correct, signal).then(() => {
+      if (finishing && !needsTranslationReview) {
+        void feedback.feedbackAndWait(correct, signal).then(() => {
           if (!signal.aborted) onMeaningComplete();
         });
       } else {
-        if (!playback) feedback.feedback(index === card.meaning.correct);
+        if (!playback) feedback.feedback(correct);
         root.querySelector("[data-study-answer]:not(:disabled)")?.focus({ preventScroll: true });
       }
     }, { signal });
@@ -241,8 +269,16 @@
     if (needsListening(read())) play(initialParts);
     else paint();
     if (!readonly) feedback.warmCard?.([media(card.exampleAudio), ...nextAudio], signal);
-    return { paint, dispose() { listeners.abort(); stop(); feedback.stopFeedback(); } };
+    return {
+      paint,
+      dispose() {
+        listeners.abort();
+        clearTimeout(reviewTimer);
+        stop();
+        feedback.stopFeedback();
+      }
+    };
   }
 
-  window.UnlockStudyWordCard = { title, localize, mount, finished, exampleHTML, partOfSpeechHTML, englishDefinitionHTML };
+  window.UnlockStudyWordCard = { title, localize, mount, finished, revealTimeRemaining, exampleHTML, partOfSpeechHTML, englishDefinitionHTML };
 })();

@@ -381,3 +381,65 @@ body.student-ui #preclass-panel .pcv-option:is(.is-correct, .is-incorrect) { bor
   min-block-size: 0;
 }
 .pcv-cards-mode > h3 { margin-block-end: 8px; }
+
+/* P1 keeps each translation in its own line while the text is hidden. */
+.study-card.study-card-p1 .study-card-head {
+  justify-content: flex-start;
+  gap: 6px 12px;
+}
+
+.study-card.study-card-p1 .study-card-pos { white-space: normal; }
+
+.study-card.study-card-p1 :is(.study-card-definition, .study-card-hint, .study-card-example p) {
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.study-card.study-card-p1 .study-card-hint {
+  margin-block-start: 6px;
+  padding: 0;
+  background: transparent;
+  color: #000;
+}
+
+.study-card.study-card-p1 .study-card-example {
+  margin-block: 12px 10px;
+  border: 0;
+  background: #eef3fb;
+}
+
+.study-card.study-card-p1 .study-card-example p.study-card-example-translation {
+  margin-block-start: 4px;
+  color: #000;
+}
+
+.study-card.study-card-p1 :is([data-study-definition], [data-study-reveal])[hidden] {
+  display: block !important;
+  visibility: hidden;
+}
+
+body.student-ui .study-card.study-card-p1 .study-card-audio {
+  inline-size: 44px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #000;
+  box-shadow: none;
+  transform: none;
+  opacity: 1;
+}
+
+body.student-ui .study-card.study-card-p1 .study-card-audio:not(:focus-visible) {
+  outline: none;
+}
+
+.study-card.study-card-p1 .study-card-instruction {
+  min-block-size: 44px;
+  margin-block: 6px 0;
+  font-size: .85rem;
+}
+
+.study-card.study-card-p1 [data-student-inserted-prompt] { display: none; }
