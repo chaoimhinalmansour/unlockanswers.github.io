@@ -377,7 +377,7 @@ body.student-ui .hw-vocab-shell button.ui-primary:disabled {
   margin-block-start: 6px;
   padding: 0;
   background: transparent;
-  color: var(--unlock-muted, #535b62);
+  color: #000;
 }
 
 [data-hw-study-card] .study-card-example {
@@ -395,7 +395,7 @@ body.student-ui .hw-vocab-shell button.ui-primary:disabled {
 
 [data-hw-study-card] .study-card-example .study-card-example-translation {
   margin-block-start: 4px;
-  color: var(--unlock-muted, #535b62);
+  color: #000;
 }
 
 body.student-ui [data-hw-study-card] .study-card .study-card-audio {
