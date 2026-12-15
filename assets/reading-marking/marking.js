@@ -93,27 +93,26 @@
     toolbar.dataset.readingMarkTools = "";
     toolbar.setAttribute("role", "group");
     toolbar.setAttribute("aria-label", "Passage highlighting");
-    toolbar.innerHTML = '<div class="reading-mark-palette" role="group" aria-label="Highlight colour">' +
-      colors.map(([color, label]) => '<button type="button" data-mark-color="' + color + '" aria-label="' +
-        label + '" title="' + label + '" aria-pressed="false">' + icons.svg("swatch") + "</button>").join("") +
-      '</div><button type="button" data-mark-apply>' + icons.svg("swatch") + 'Highlight</button>' +
-      '<button type="button" class="reading-mark-clear" data-mark-clear aria-label="Clear selected highlighting" ' +
-      'title="Clear selected highlighting">' + icons.svg("close") + '</button>' +
-      '<span class="reading-mark-status" role="status"></span>';
+    const controls = colors.map(([color, label]) =>
+      '<button type="button" data-mark-color="' + color + '" aria-label="Highlight in ' +
+      label.toLowerCase() + '" title="' + label + '">' + icons.svg("swatch") + "</button>").join("") +
+      '<button type="button" data-mark-clear aria-label="Clear selected highlighting" ' +
+      'title="Clear selected highlighting">' + icons.svg("close") + "</button>";
+    toolbar.innerHTML = controls + '<span class="reading-mark-status" role="status"></span>';
     const menu = document.createElement("div");
     menu.className = "reading-mark-menu";
+    menu.setAttribute("role", "group");
+    menu.setAttribute("aria-label", "Passage highlighting");
     menu.hidden = true;
-    menu.innerHTML = '<button type="button" data-mark-menu-apply>' + icons.svg("swatch") +
-      'Highlight</button><button type="button" data-mark-menu-clear>Clear highlight</button>';
+    menu.innerHTML = controls;
     document.body.append(menu);
+    dock.classList.add("reading-mark-dock");
     dock.insertBefore(toolbar, dock.querySelector(":scope > [data-action=submit-first], :scope > [data-action=submit-second], :scope > #p1-submit"));
-    const palette = [...toolbar.querySelectorAll("[data-mark-color]")];
-    const apply = toolbar.querySelector("[data-mark-apply]");
-    const clear = toolbar.querySelector("[data-mark-clear]");
-    const menuClear = menu.querySelector("[data-mark-menu-clear]");
+    const surfaces = [toolbar, menu];
+    const palette = surfaces.flatMap(surface => Array.from(surface.querySelectorAll("[data-mark-color]")));
+    const clearButtons = surfaces.map(surface => surface.querySelector("[data-mark-clear]"));
     const status = toolbar.querySelector(".reading-mark-status");
 
-    let color = "blue";
     let retained = null;
     let lastPointer = "mouse";
 
@@ -142,15 +141,10 @@
     function sync() {
       const range = selection();
       const overlaps = range && marks.some(mark => mark.start < range.end && mark.end > range.start);
-      toolbar.dataset.activeMarkColor = menu.dataset.activeMarkColor = color;
       toolbar.dataset.markingEnabled = String(enabled);
       toolbar.title = enabled ? "" : "Finish listening to enable highlighting.";
-      for (const button of palette) {
-        button.disabled = !enabled;
-        button.setAttribute("aria-pressed", String(button.dataset.markColor === color));
-      }
-      apply.disabled = !range;
-      clear.disabled = menuClear.disabled = !overlaps;
+      for (const button of palette) button.disabled = !enabled;
+      for (const button of clearButtons) button.disabled = !overlaps;
     }
 
     function forEachSlice(spans, write) {
@@ -231,18 +225,14 @@
     }
 
     for (const button of palette) {
-      button.addEventListener("click", () => {
-        color = button.dataset.markColor;
-        sync();
-      }, { signal });
+      button.addEventListener("click", () => applySelection(button.dataset.markColor), { signal });
     }
-    apply.addEventListener("click", () => applySelection(color), { signal });
-    clear.addEventListener("click", () => applySelection(null), { signal });
-    menu.querySelector("[data-mark-menu-apply]").addEventListener("click", () => applySelection(color), { signal });
-    menuClear.addEventListener("click", () => applySelection(null), { signal });
+    for (const button of clearButtons) {
+      button.addEventListener("click", () => applySelection(null), { signal });
+    }
 
     function keep() { retained = nativeRange() || retained; }
-    for (const surface of [toolbar,menu]) {
+    for (const surface of surfaces) {
       surface.addEventListener("pointerdown",keep,{ signal });
       surface.addEventListener("focusin",keep,{ signal });
     }
@@ -286,6 +276,7 @@
         removePaint();
         toolbar.remove();
         menu.remove();
+        dock.classList.remove("reading-mark-dock");
       }
     };
   }
