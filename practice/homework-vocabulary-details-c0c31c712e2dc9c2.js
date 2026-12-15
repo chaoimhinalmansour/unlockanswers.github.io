@@ -166,7 +166,7 @@
       const legacy = !take.recordings?.example?.id && take.recording?.id
         ? copyRecording(take.recording, card, position, "朗读") : null;
       const recordings = legacy ? {} : {
-        word: copyRecording(take.recordings?.word, card, position, "单词"),
+        word: take.recordings?.word?.id ? copyRecording(take.recordings.word, card, position, "单词") : null,
         example: copyRecording(take.recordings?.example, card, position, "例句")
       };
       return {
