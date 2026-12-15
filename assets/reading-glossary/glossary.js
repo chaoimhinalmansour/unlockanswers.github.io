@@ -45,7 +45,7 @@
       if (!active) return;
       const { x, y, width, height } = viewportBounds();
       const target = anchor.getBoundingClientRect();
-      const scroller = anchor.closest("#reading-screen, #question-screen, .reading-glossary-popover-body");
+      const scroller = anchor.closest("#reading-screen");
       const clip = scroller?.getBoundingClientRect();
       if (!anchor.isConnected || target.bottom <= Math.max(y, clip?.top ?? y)
           || target.top >= Math.min(y + height, clip?.bottom ?? y + height)) {
@@ -63,24 +63,12 @@
       const maxLeft = x + width - wide - margin;
       const minTop = y + margin;
       const maxTop = y + height - high - margin;
-      const right = target.right + gap;
-      const leftOfTerm = target.left - wide - gap;
-      let left, top, pointer, placement;
-      if (active.control.classList.contains("reading-glossary-table-term")
-          && (right <= maxLeft || leftOfTerm >= minLeft)) {
-        const center = (target.top + target.bottom) / 2;
-        placement = right <= maxLeft ? "right" : "left";
-        left = placement === "right" ? right : leftOfTerm;
-        top = clamp(center - high / 2, minTop, maxTop);
-        pointer = clamp(center - top, 10, high - 10);
-      } else {
-        const center = (target.left + target.right) / 2;
-        const below = target.bottom + gap;
-        placement = below <= maxTop ? "below" : "above";
-        left = clamp(center - wide / 2, minLeft, maxLeft);
-        top = clamp(placement === "below" ? below : target.top - high - gap, minTop, maxTop);
-        pointer = clamp(center - left, 10, wide - 10);
-      }
+      const center = (target.left + target.right) / 2;
+      const below = target.bottom + gap;
+      const placement = below <= maxTop ? "below" : "above";
+      const left = clamp(center - wide / 2, minLeft, maxLeft);
+      const top = clamp(placement === "below" ? below : target.top - high - gap, minTop, maxTop);
+      const pointer = clamp(center - left, 10, wide - 10);
       bubble.dataset.placement = placement;
       bubble.style.left = left + "px";
       bubble.style.top = top + "px";
@@ -137,7 +125,6 @@
       control.setAttribute("aria-controls", bubble.id);
       control.setAttribute("aria-expanded", "false");
       for (const part of parts) part.addEventListener("click", () => toggle(term, part));
-      if (control.tagName === "BUTTON") return;
       control.setAttribute("role", "button");
       control.setAttribute("aria-label", item.source);
       control.tabIndex = 0;
@@ -156,7 +143,7 @@
     };
   }
 
-  function wordTable(items, definitions) {
+  function wordTable(items) {
     const table = make("table", "reading-glossary-table");
     const header = table.createTHead().insertRow();
     for (const [label, language] of [["Word or phrase", "en"], ["词性", "zh-CN"], ["文中义", "zh-CN"]]) {
@@ -168,11 +155,9 @@
     const body = table.createTBody();
     for (const item of items) {
       const row = body.insertRow();
-      const term = make("button", "reading-glossary-table-term", item.base);
-      term.type = "button";
+      const term = row.insertCell();
       term.lang = "en";
-      definitions.bind(term, item);
-      row.insertCell().append(term);
+      term.textContent = item.base;
       for (const [word, language] of [[item.pos, "en"], [item.zh, "zh-CN"]]) {
         const cell = row.insertCell();
         cell.lang = language;
@@ -238,24 +223,34 @@
     }
   }
 
-  function addPreview(listenPanel, items, definitions) {
-    const preview = make("section", "reading-glossary-preview");
-    const heading = make("h3", "", "Word Help");
-    heading.id = "reading-glossary-preview-heading";
-    preview.setAttribute("aria-labelledby", heading.id);
-    preview.append(heading, wordTable(items, definitions));
-    listenPanel.append(preview);
-  }
-
-  function addPopover(title, readingPane, items, definitions) {
+  function wordHelpButton(target, expanded = false) {
     const button = make("button", "reading-glossary-toggle");
     button.type = "button";
     button.title = "Word help";
     button.setAttribute("aria-label", "Word help");
-    button.setAttribute("aria-haspopup", "dialog");
-    button.setAttribute("aria-expanded", "false");
-    button.setAttribute("aria-controls", "reading-glossary-popover");
+    button.setAttribute("aria-expanded", String(expanded));
+    button.setAttribute("aria-controls", target);
     button.innerHTML = icon;
+    return button;
+  }
+
+  function addPreview(listenPanel, items) {
+    const preview = make("section", "reading-glossary-preview");
+    preview.setAttribute("aria-label", "Word help");
+    const table = wordTable(items);
+    table.id = "reading-glossary-first-listen-words";
+    const button = wordHelpButton(table.id, true);
+    button.addEventListener("click", () => {
+      table.hidden = !table.hidden;
+      button.setAttribute("aria-expanded", String(!table.hidden));
+    });
+    preview.append(button, table);
+    listenPanel.append(preview);
+  }
+
+  function addPopover(title, readingPane, items, definitions) {
+    const button = wordHelpButton("reading-glossary-popover");
+    button.setAttribute("aria-haspopup", "dialog");
     title.append(button);
 
     const pane = make("section", "reading-glossary-popover");
@@ -272,7 +267,7 @@
     dismiss.innerHTML = closeIcon;
     header.append(heading, dismiss);
     const content = make("div", "reading-glossary-popover-body");
-    content.append(wordTable(items, definitions));
+    content.append(wordTable(items));
     pane.append(header, content);
 
     function position() {
@@ -344,7 +339,7 @@
     markText(readingPane, entry.items, definitions);
     let popover;
     if (listenPanel) {
-      addPreview(listenPanel, entry.items, definitions);
+      addPreview(listenPanel, entry.items);
     } else {
       const title = readingPane.querySelector(".reading-narration-title");
       if (title?.querySelector(".reading-narration-speaker")) {

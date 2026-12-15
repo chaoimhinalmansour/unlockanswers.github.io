@@ -6,22 +6,22 @@
   padding-block: 3px 14px;
 }
 .questions-preview .reading-narration-panel h2 { font-size: 1.15rem; line-height: 1.35; margin: 0; }
-.questions-preview .reading-narration-instructions {
-  margin: 0;
-  max-width: 36ch;
-  color: #4f5b6a;
-  line-height: 1.5;
-}
 .questions-preview .reading-narration-button {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding-inline: 14px;
-  white-space: nowrap;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  inline-size: 44px;
+  min-inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid #202020;
+  border-radius: 6px;
+  background: #fff;
+  color: #000;
+  cursor: pointer;
 }
+.questions-preview .reading-narration-button:disabled { opacity: .5; cursor: default; }
+.questions-preview .reading-narration-button:is(:hover, .is-playing):not(:disabled) { background: var(--selected); }
 .questions-preview .reading-narration-button svg,
 .questions-preview .reading-narration-speaker svg { width: 20px; height: 20px; flex: 0 0 auto; }
 .questions-preview .reading-narration-timeline {
@@ -36,12 +36,6 @@
   height: 6px;
   color: var(--blue);
   accent-color: var(--blue);
-}
-.questions-preview .reading-narration-time {
-  color: #4f5b6a;
-  font-size: .82rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 .questions-preview .reading-narration-title {
   display: flex;

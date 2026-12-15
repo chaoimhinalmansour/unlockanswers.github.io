@@ -83,8 +83,7 @@
     }
     readingMarks = window.UnlockReadingMarking.mount({
       root: premise, blocks: ".passage-lead, .passage > p", dock: operations,
-      key: (student.studentId ?? student.storageName ?? student.name) + ":" + reading.id,
-      enabled: !locked
+      key: (student.studentId ?? student.storageName ?? student.name) + ":" + reading.id
     });
     placeMarkingControl(operations.querySelector("[data-reading-mark-tools]"));
   }

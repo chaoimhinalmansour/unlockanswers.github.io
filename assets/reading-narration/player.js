@@ -132,13 +132,12 @@
 
   function mount({ form, readingPane, panel, locked, onComplete }) {
     const track = passageTrack(form);
-    const button = create("button", locked ? "button ui-action reading-narration-button" : "reading-narration-speaker");
+    const button = create("button", locked ? "reading-narration-button" : "reading-narration-speaker");
     button.type = "button";
     const message = create("p", "reading-narration-message");
     message.setAttribute("role", "status");
     message.hidden = true;
     let progress = null;
-    let clock = null;
     let audio;
     let frame = 0;
     let current = -1;
@@ -150,16 +149,13 @@
       const heading = create("h2", "", "Listen to the passage");
       heading.id = "reading-first-listen-heading";
       intro.setAttribute("aria-labelledby", heading.id);
-      const instructions = create("p", "reading-narration-instructions",
-        "Listen to the full passage to unlock the questions. You can pause and continue.");
       progress = create("progress", "reading-narration-progress");
       progress.setAttribute("aria-label", "Listening progress");
       progress.max = 1;
       progress.value = 0;
-      clock = create("span", "reading-narration-time", "0:00");
       const timeLine = create("div", "reading-narration-timeline");
-      timeLine.append(progress, clock);
-      intro.append(heading, instructions, button, timeLine, message);
+      timeLine.append(button, progress);
+      intro.append(heading, timeLine, message);
       panel.replaceChildren(intro);
     } else {
       const title = readingPane.querySelector(".passage-title");
@@ -179,9 +175,7 @@
       const label = playing ? "Pause passage" : resuming ? "Continue listening" : "Play passage";
       button.setAttribute("aria-label", label);
       button.title = label;
-      const caption = playing ? "Pause" : resuming ? "Continue" : "Play passage";
-      const icon = playing ? pause : speaker;
-      button.innerHTML = locked ? icon + caption : icon;
+      button.innerHTML = playing ? pause : speaker;
       button.classList.toggle("is-playing", playing);
     }
 
@@ -194,6 +188,9 @@
       if (next === -1) return;
       for (const node of pieces[next]) node.classList.add("is-current");
       if (!follow) return;
+      const selection = document.getSelection();
+      if (selection?.rangeCount && !selection.isCollapsed &&
+          readingPane.contains(selection.anchorNode) && readingPane.contains(selection.focusNode)) return;
       const sentence = pieces[next];
       const firstLine = sentence[0].getClientRects()[0];
       const lastRects = sentence[sentence.length - 1].getClientRects();
@@ -223,7 +220,7 @@
       const seconds = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : estimated;
       const position = Math.min(audio.currentTime, seconds);
       progress.value = position / seconds;
-      clock.textContent = elapsed(position / rate) + " / " + elapsed(seconds / rate);
+      progress.setAttribute("aria-valuetext", elapsed(position / rate) + " of " + elapsed(seconds / rate));
     }
 
     function stopAnimation() {
