@@ -11,7 +11,7 @@
     const svg = button.querySelector('svg[data-unlock-icon]');
     if (button.dataset.readingP1Icon && !svg) {
       delete button.dataset.readingP1Icon;
-      button.classList.remove('reading-icon-only');
+      button.classList.remove('reading-icon-only', 'unlock-icon-indicator');
       button.removeAttribute('aria-label');
     }
     if (!allowed) {
@@ -19,7 +19,7 @@
         button.replaceChildren(...labels.get(button));
         labels.delete(button);
         delete button.dataset.readingP1Icon;
-        button.classList.remove('reading-icon-only');
+        button.classList.remove('reading-icon-only', 'unlock-icon-indicator');
         button.removeAttribute('aria-label');
       }
       return;
@@ -28,12 +28,13 @@
     labels.set(button,[...button.childNodes].map(node => node.cloneNode(true)));
     button.setAttribute('aria-label',button.textContent.trim());
     button.dataset.readingP1Icon = glyph;
-    button.classList.add('reading-icon-only');
+    button.classList.add('reading-icon-only', 'unlock-icon-indicator');
     button.innerHTML = icons.svg(glyph);
   }
   function sync() {
     const root = pane.querySelector(".p1-reading-text");
     const active = !pane.hidden && !pane.closest("[hidden]") && root;
+    dock.closest("#practice-surface")?.classList.toggle("reading-icon-chrome", Boolean(active));
     if (!active) { marking?.destroy(); marking = null; }
     else if (!marking) {
       const session = window.UnlockSession;

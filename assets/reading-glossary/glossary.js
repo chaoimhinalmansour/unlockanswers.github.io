@@ -223,12 +223,12 @@
     }
   }
 
-  function wordHelpButton(target, expanded = false) {
-    const button = make("button", "reading-glossary-toggle");
+  function wordHelpButton(target) {
+    const button = make("button", "reading-glossary-toggle unlock-icon-indicator");
     button.type = "button";
     button.title = "Word help";
     button.setAttribute("aria-label", "Word help");
-    button.setAttribute("aria-expanded", String(expanded));
+    button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-controls", target);
     button.innerHTML = icon;
     return button;
@@ -237,14 +237,10 @@
   function addPreview(listenPanel, items) {
     const preview = make("section", "reading-glossary-preview");
     preview.setAttribute("aria-label", "Word help");
-    const table = wordTable(items);
-    table.id = "reading-glossary-first-listen-words";
-    const button = wordHelpButton(table.id, true);
-    button.addEventListener("click", () => {
-      table.hidden = !table.hidden;
-      button.setAttribute("aria-expanded", String(!table.hidden));
-    });
-    preview.append(button, table);
+    const indicator = make("span", "reading-glossary-preview-icon");
+    indicator.setAttribute("aria-hidden", "true");
+    indicator.innerHTML = icon;
+    preview.append(indicator, wordTable(items));
     listenPanel.append(preview);
   }
 
@@ -260,7 +256,7 @@
     const header = make("header", "reading-glossary-popover-header");
     const heading = make("h2", "", "Word Help");
     heading.id = "reading-glossary-title";
-    const dismiss = make("button", "reading-glossary-close");
+    const dismiss = make("button", "reading-glossary-close unlock-icon-indicator");
     dismiss.type = "button";
     dismiss.title = "Close word help";
     dismiss.setAttribute("aria-label", "Close word help");

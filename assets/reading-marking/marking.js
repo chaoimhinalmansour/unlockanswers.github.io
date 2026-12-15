@@ -94,9 +94,9 @@
     toolbar.setAttribute("role", "group");
     toolbar.setAttribute("aria-label", "Passage highlighting");
     const controls = colors.map(([color, label]) =>
-      '<button type="button" data-mark-color="' + color + '" aria-label="Highlight in ' +
+      '<button type="button" class="unlock-icon-indicator" data-mark-color="' + color + '" aria-label="Highlight in ' +
       label.toLowerCase() + '" title="' + label + '">' + icons.svg("swatch") + "</button>").join("") +
-      '<button type="button" data-mark-clear aria-label="Clear selected highlighting" ' +
+      '<button type="button" class="unlock-icon-indicator" data-mark-clear aria-label="Clear selected highlighting" ' +
       'title="Clear selected highlighting">' + icons.svg("close") + "</button>";
     toolbar.innerHTML = controls + '<span class="reading-mark-status" role="status"></span>';
     const menu = document.createElement("div");

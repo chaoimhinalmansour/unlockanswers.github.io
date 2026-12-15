@@ -125,19 +125,21 @@
     return through >= total - tolerance;
   }
 
-  function elapsed(seconds) {
-    const time = Math.max(0, Math.floor(seconds));
+  function formatRemaining(seconds) {
+    const time = Math.max(0, Math.ceil(seconds));
     return Math.floor(time / 60) + ":" + String(time % 60).padStart(2, "0");
   }
 
   function mount({ form, readingPane, panel, locked, onComplete }) {
     const track = passageTrack(form);
     const button = create("button", locked ? "reading-narration-button" : "reading-narration-speaker");
+    button.classList.add("unlock-icon-indicator");
     button.type = "button";
     const message = create("p", "reading-narration-message");
     message.setAttribute("role", "status");
     message.hidden = true;
     let progress = null;
+    let remaining = null;
     let audio;
     let frame = 0;
     let current = -1;
@@ -153,8 +155,10 @@
       progress.setAttribute("aria-label", "Listening progress");
       progress.max = 1;
       progress.value = 0;
+      remaining = create("span", "reading-narration-remaining");
+      remaining.setAttribute("aria-hidden", "true");
       const timeLine = create("div", "reading-narration-timeline");
-      timeLine.append(button, progress);
+      timeLine.append(button, progress, remaining);
       intro.append(heading, timeLine, message);
       panel.replaceChildren(intro);
     } else {
@@ -220,7 +224,11 @@
       const seconds = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : estimated;
       const position = Math.min(audio.currentTime, seconds);
       progress.value = position / seconds;
-      progress.setAttribute("aria-valuetext", elapsed(position / rate) + " of " + elapsed(seconds / rate));
+      const label = formatRemaining((seconds - position) / rate) + " left";
+      if (remaining.textContent !== label) {
+        remaining.textContent = label;
+        progress.setAttribute("aria-valuetext", label);
+      }
     }
 
     function stopAnimation() {

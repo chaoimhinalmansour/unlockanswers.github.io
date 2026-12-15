@@ -650,7 +650,8 @@
       return;
     }
     const { stops, index } = navigationPosition();
-    const firstListen = readingLocked();
+    const reading = readingExercise();
+    const firstListen = readingLocked(reading);
     const marker = operations.querySelector("[data-reading-mark-tools]");
     function step(direction, name, enabled, glyph) {
       const content = glyph ? dockIcon(glyph, name) : name;
@@ -675,6 +676,12 @@
     const previous = backToDictation ? label("Back to Dictation", "返回听写") : label("Previous", "上一题");
     operations.innerHTML = chrome.steps(step(-1, previous, index > 0, backToDictation ? null : "arrow-left"),
       step(1, label("Next", "下一题"), index >= 0 && index < stops.length - 1, "arrow-right")) + actions;
+    if (reading) {
+      const selector = 'button:is([data-step], [data-action="submit-first"]):has(> .unlock-icon)';
+      for (const button of operations.querySelectorAll(selector)) {
+        button.classList.add("reading-icon-only", "unlock-icon-indicator");
+      }
+    }
     placeMarkingControl(marker);
     syncFirstSubmit();
   }
@@ -735,6 +742,7 @@
     if (priorPassage) state.readingOffset = priorPassage.scrollTop;
     const questionOffset = scrollTop ? 0 : app.querySelector("#question-screen")?.scrollTop || 0;
     surface.classList.toggle("in-worksheet", working);
+    surface.classList.toggle("reading-icon-chrome", working && Boolean(reading));
     surface.classList.toggle("in-directory", !state.worksheet && !state.opening);
     app.innerHTML = notice + storage + content;
     if (reusePassage) app.querySelector("#reading-screen")?.replaceWith(oldPassage);

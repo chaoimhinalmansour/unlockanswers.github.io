@@ -14,28 +14,14 @@ mark[data-reading-mark="pink"] { background-color: #f8dfea; }
   position: absolute; left: 50%; top: 50%;
   transform: translate(-50%, -50%);
 }
-.reading-mark-tools button,
-.reading-mark-menu button {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 44px; min-width: 44px; padding: 0;
-  background: #fff; color: #171d26; border: 1px solid transparent;
-  border-radius: 7px; touch-action: manipulation;
-}
-.reading-mark-tools button:not(:disabled):hover,
-.reading-mark-menu button:not(:disabled):hover { background: #f4f7fb; }
-.reading-mark-tools button:focus-visible,
-.reading-mark-menu button:focus-visible { outline: 2px solid #315d9b; outline-offset: 2px; }
-.reading-mark-tools button:disabled,
-.reading-mark-menu button:disabled { opacity: .5; cursor: default; }
 :is(.reading-mark-tools, .reading-mark-menu) [data-mark-color="blue"] { --unlock-icon-fill: #d9eaff; }
 :is(.reading-mark-tools, .reading-mark-menu) [data-mark-color="green"] { --unlock-icon-fill: #d8f0df; }
 :is(.reading-mark-tools, .reading-mark-menu) [data-mark-color="pink"] { --unlock-icon-fill: #f8dfea; }
-.reading-mark-tools .unlock-icon,
-.reading-mark-menu .unlock-icon {
-  width: 18px; height: 18px; flex: none;
+:is(.reading-mark-tools, .reading-mark-menu) [data-mark-color] .unlock-icon {
+  inline-size: 22px;
+  block-size: 22px;
   --unlock-icon-outline: rgb(20 25 33 / 30%);
 }
-:is(.reading-mark-tools, .reading-mark-menu) [data-mark-color] .unlock-icon { width: 22px; height: 22px; }
 .reading-mark-menu {
   position: fixed; z-index: 1600; background: #fff;
   border: 1px solid #bfc8d6; border-radius: 7px; padding: 3px;
