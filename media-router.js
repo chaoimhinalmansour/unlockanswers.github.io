@@ -150,7 +150,9 @@ async function openPage(request, page) {
   try {
     const version = UPDATED.has(page) ? RELEASE : MEDIA;
     const file = PAGE_FILES.get(page) ?? page;
-    const target = PAGE_REFRESH.get(page) ?? "_media/pages/" + version + "/" + file;
+    const videoEdition = page === "practice/speaking.html" && new URL(request.url).searchParams.get("edition") !== "previous";
+    const target = videoEdition ? "_media/pages/v9c876e555ffe0ccc/practice/speaking-video-edition-20261216.html" :
+      (PAGE_REFRESH.get(page) ?? "_media/pages/" + version + "/" + file);
     const url = new URL(assetPath(target), ROOT);
     const cache = page.startsWith("courseware/units/") ? "no-cache" : "force-cache";
     const response = await fetch(url, { cache, redirect: "error", credentials: "omit" });

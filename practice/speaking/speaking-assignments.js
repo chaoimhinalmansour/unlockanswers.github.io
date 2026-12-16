@@ -43,6 +43,9 @@ window.UnlockSpeakingAssignments = (() => {
     if (!assignment.ready) return { name: "筹备中", english: "In Preparation", style: "" };
     const attempt = window.UnlockSpeakingAttempt.create(student, assignment.attemptId);
     try {
+      const video = window.UnlockSpeakingAttempt.create(student, assignment.id + "@video-20261216").read();
+      if (video.completedAt) return { name: "已完成", english: "Completed", style: "finished" };
+      if (video.revision) return { name: "作答中", english: "In Progress", style: "in-progress" };
       const work = attempt.read();
       if (work.completedAt) return { name: "已完成", english: "Completed", style: "finished" };
       const heard = attempt.readPodcast();

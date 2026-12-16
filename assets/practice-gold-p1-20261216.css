@@ -1,0 +1,153 @@
+/* P1 video playback rail. Loaded after the standard P1 content styles. */
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .p1-source-head > div > .small {
+  display: none;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-frame {
+  min-inline-size: 0;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] #p1-video {
+  width: 100%;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-controls {
+  --gold: #d9bf91;
+  --halo: #f5d7a6;
+  --rest: #56616f;
+  --mark: #74808d;
+  display: grid;
+  grid-template-columns: 32px max-content minmax(24px, 1fr) max-content;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 36px;
+  margin-block-start: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  color: #eef2f7;
+  background: #191e25;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-toggle,
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-fullscreen {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: var(--halo);
+  background: transparent;
+  cursor: pointer;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-fullscreen {
+  border: 1px solid #59626d;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] :is(.gold-p1-toggle, .gold-p1-fullscreen):is(:hover, :focus-visible) {
+  color: #fff;
+  background: #343b45;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-toggle::before {
+  content: "";
+  display: block;
+  inline-size: 0;
+  block-size: 0;
+  border-block: 7px solid transparent;
+  border-inline-start: 10px solid currentColor;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-toggle[data-state="pause"]::before {
+  inline-size: 10px;
+  block-size: 12px;
+  border: 0;
+  background: linear-gradient(to right, currentColor 0 3px, transparent 3px 7px, currentColor 7px 10px);
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-time {
+  color: #eef2f7;
+  font: 12px/1 ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-track {
+  position: relative;
+  min-inline-size: 24px;
+  block-size: 22px;
+  background:
+    linear-gradient(to right, var(--gold) var(--gold-progress, 0%), var(--rest) var(--gold-progress, 0%)) 0 12px / 100% 2px no-repeat,
+    repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), var(--mark) calc(10% - 1px) 10%) 0 6px / 100% 6px no-repeat;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-track::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: var(--gold-progress, 0%);
+  inset-block-start: 7px;
+  inline-size: 11px;
+  block-size: 11px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--halo);
+  pointer-events: none;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-seek {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 22px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-seek:disabled {
+  cursor: default;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-track:has(.gold-p1-seek:focus-visible) {
+  outline: 2px solid var(--halo);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-fullscreen::before {
+  content: "";
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-frame:fullscreen {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: #11151b;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-frame:fullscreen #p1-video {
+  align-self: center;
+  inline-size: 100%;
+  block-size: 100%;
+  max-block-size: none;
+  border-radius: 0;
+  object-fit: contain;
+}
+
+#practice-surface.p1-practice #p1-media-pane[data-gold-p1-ready] .gold-p1-frame:fullscreen .gold-p1-controls {
+  margin: 8px;
+}
+
+@media (min-width: 900px) {
+  #practice-surface.p1-practice #p1-workspace.with-material:has(> #p1-media-pane[data-gold-p1-ready]:not([hidden])) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}

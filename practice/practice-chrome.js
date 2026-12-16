@@ -33,6 +33,11 @@
     const controls = document.createElement("script");
     controls.src = new URL("../assets/practice-icon-controls-20261216.js", scriptDirectory).href;
     document.head.append(controls);
+    const goldAsset = document.querySelector("#p1-video") ? "practice-gold-p1-20261216" : "practice-gold-audio-20261216";
+    studentControlStyle("../assets/" + goldAsset + ".css");
+    const goldPlayer = document.createElement("script");
+    goldPlayer.src = new URL("../assets/" + goldAsset + ".js", scriptDirectory).href;
+    document.head.append(goldPlayer);
   }
 
   function mountMasthead(header) {

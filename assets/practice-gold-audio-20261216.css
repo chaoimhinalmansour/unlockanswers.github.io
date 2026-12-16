@@ -1,0 +1,126 @@
+.gold-audio-rail {
+  --gold: #d9bf91;
+  --halo: #f5d7a6;
+  --rail-rest: #56616f;
+  --rail-mark: #74808d;
+  --rail-surface: #191e25;
+  align-items: center;
+  background: var(--rail-surface);
+  border: 0;
+  border-radius: 8px;
+  box-sizing: border-box;
+  color: #eef2f7;
+  display: flex;
+  gap: 9px;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 36px;
+  padding: 4px 10px;
+}
+
+.gold-audio-rail [data-gold-transport] {
+  background: transparent;
+  border: 0;
+  color: var(--halo);
+  cursor: pointer;
+  display: grid;
+  flex: 0 0 22px;
+  inline-size: 22px;
+  min-block-size: 28px;
+  padding: 0;
+  place-items: center;
+}
+
+.gold-audio-rail [data-gold-transport]:is(:hover, :focus-visible) {
+  background: #343b45;
+  color: #eef2f7;
+  outline: 0;
+}
+
+.gold-audio-rail [data-gold-transport] svg { block-size: 16px; inline-size: 16px; }
+.gold-audio-rail [data-gold-time] {
+  color: inherit;
+  font: 12px/1 ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gold-audio-track {
+  --fraction: 0%;
+  block-size: 22px;
+  flex: 1 1 auto;
+  isolation: isolate;
+  min-inline-size: 18px;
+  position: relative;
+}
+
+.gold-audio-track::before {
+  background:
+    linear-gradient(to right, var(--gold) var(--fraction), var(--rail-rest) var(--fraction)) 0 13px / 100% 2px no-repeat,
+    repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), var(--rail-mark) calc(10% - 1px) 10%) 0 7px / 100% 6px no-repeat;
+  content: "";
+  inset: 0 6px;
+  pointer-events: none;
+  position: absolute;
+}
+
+.gold-audio-track::after {
+  background: var(--halo);
+  block-size: 11px;
+  border-radius: 50%;
+  content: "";
+  inline-size: 11px;
+  inset-block-start: 14px;
+  inset-inline-start: var(--fraction);
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.gold-audio-track input[type="range"] {
+  appearance: none;
+  background: transparent;
+  block-size: 22px;
+  cursor: pointer;
+  inline-size: 100%;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  padding: 0;
+  position: absolute;
+}
+
+.gold-audio-track input[type="range"]:disabled { cursor: default; }
+.gold-audio-track:has(input:focus-visible) { outline: 2px solid var(--halo); outline-offset: 1px; }
+
+.gold-audio-source {
+  block-size: 1px !important;
+  clip-path: inset(50%) !important;
+  inline-size: 1px !important;
+  overflow: hidden !important;
+  position: absolute !important;
+  white-space: nowrap !important;
+}
+
+#listening-dock:has(.gold-audio-rail) .listen-range { min-inline-size: 0; }
+#listening-dock .listen-range:has(.gold-audio-rail) > :not(.gold-audio-rail) { display: none; }
+#listening-dock .gold-audio-rail { margin: 0; }
+.questions-preview .reading-narration-timeline.gold-audio-rail { inline-size: 100%; }
+.questions-preview .reading-narration-speaker.gold-audio-source { display: none; }
+.questions-preview #question-screen > .gold-reading-review {
+  inset-block-start: 0;
+  margin-block-end: 8px;
+  position: sticky;
+  z-index: 2;
+}
+
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1279px) {
+  .questions-preview #question-screen:has(.gold-reading-review) .summary-text { line-height: 1.65; }
+  .questions-preview #question-screen:has(.gold-reading-review) .summary-section + .summary-section { margin-block-start: 7px; }
+  .questions-preview #question-screen:has(.gold-reading-review) .summary-text .gap input { inline-size: clamp(72px, 7vw, 100px); }
+}
+
+@media (max-width: 760px) {
+  .gold-audio-rail { gap: 6px; padding-inline: 8px; }
+  .gold-audio-rail [data-gold-time] { font-size: 11px; }
+}
