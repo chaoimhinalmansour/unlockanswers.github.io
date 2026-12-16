@@ -2,7 +2,7 @@
 
 (() => {
   const { escapeHTML: esc } = window.UnlockRules;
-  const { label } = window.UnlockStudentUI;
+  const icons = window.UnlockIcons;
   const feedback = window.UnlockVocabularyPatch;
   const rootURL = new URL(".", document.currentScript.src);
   const gap = "______";
@@ -62,8 +62,10 @@
   }
 
   function button(action, en, zh, main = false) {
-    return '<button type="button" class="ui-action' + (main ? " ui-primary" : " study-card-replay") +
-      '" data-study-play="' + action + '" aria-pressed="false">' + label(en, zh) + '</button>';
+    const content = main ? esc(en) : icons.svg("speaker");
+    return '<button type="button" class="ui-action' + (main ? " study-card-combined" : " study-card-audio study-card-replay") +
+      '" data-study-play="' + action + '" aria-label="' + esc(en + " " + zh) +
+      '" title="' + esc(en) + '" aria-pressed="false">' + content + '</button>';
   }
 
   function exampleHTML(card) {
@@ -75,18 +77,17 @@
     const listeners = new AbortController();
     const { signal } = listeners;
     const [roleZh, roleEn] = partsOfSpeech.get(card.pos) ?? ["", card.pos || ""];
-    root.innerHTML = '<div class="study-card"><div class="study-card-content">' +
+    root.innerHTML = '<div class="study-card study-card-clean"><div class="study-card-content">' +
       '<div class="study-card-head"><div class="study-card-name"><h4 lang="en-GB" class="study-card-word">' +
       esc(card.word) + '</h4><span class="study-card-pos"><span lang="en-GB">' + esc(roleEn) +
       '</span> <span lang="zh-CN">' + esc(roleZh) + '</span></span></div>' +
-      '<div class="study-card-listen">' + button("both", "Play Word and Example", "听单词和例句", true) +
+      '<div class="study-card-listen">' + button("both", "Play both", "连听单词和例句", true) +
       button("word", "Replay Word", "重听单词") + '</div></div>' +
-      '<dl class="study-card-definition"><dt>' + label("English Definition", "英文释义") +
-      '</dt><dd lang="en-GB">' + esc(card.study.definitionEn) + '</dd></dl>' +
+      '<p class="study-card-definition" lang="en-GB">' + esc(card.study.definitionEn) + '</p>' +
       '<p class="study-card-hint" data-study-definition hidden><strong>释义提示</strong> ' +
       esc(card.study.definitionZh) + '</p><div class="study-card-example"><div class="study-card-line">' +
       '<p lang="en-GB">' + exampleHTML(card) + "</p>" + button("example", "Replay Example", "重听例句") + "</div></div>" +
-      '<p class="study-card-instruction">选出合适的中文词义。</p><div class="study-card-choices" role="group" aria-label="选择中文词义">' +
+      '<div class="study-card-choices" role="group" aria-label="选择中文词义">' +
       card.study.meaningOptions.map((text, index) => '<button type="button" lang="zh-CN" data-study-answer="' +
         index + '">' + esc(text) + '</button>').join("") + '</div>' +
       '<div class="study-card-answer" data-study-reveal hidden><p><strong>词义</strong> ' +

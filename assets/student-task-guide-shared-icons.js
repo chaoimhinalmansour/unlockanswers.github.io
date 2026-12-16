@@ -3,9 +3,8 @@
 (() => {
   const selector = [
     "#podcast-title", "#reading-brief-title", "#reading-title", "#spelling-title",
-    "#episode-checkpoint-title", "#step-title", "#wd-heading", "#pcv-heading", ".study-card-word",
+    "#episode-checkpoint-title", "#step-title", "#wd-heading", "#dictation-title",
     "#set:not(:has(.wd-question, #pcv-heading)) #phase-title",
-    "[data-hw-heading]", "#dictation-title",
     ".question-card h2[data-guide-type]", "#p1-questions .q-prompt",
     "#question-screen > .screen-content > .q-prompt"
   ].join(",");

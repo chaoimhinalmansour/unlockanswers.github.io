@@ -192,6 +192,10 @@
       '" data-hw-action="' + action + '"' + (attributes ? " " + attributes : "") + ">" + label(en, zh) + "</button>";
   }
 
+  function matchDefinitionHTML(card) {
+    return '<p class="hw-match-definition" lang="en-GB">' + esc(card.study.definitionEn) + '</p>';
+  }
+
   function matchHTML(card) {
     const blank = '<span class="hw-example-blank" aria-hidden="true">______</span>';
     const options = card.study.matchZh.map((text, index) => {
@@ -203,7 +207,7 @@
     }).join("");
     return '<div class="hw-example-word-details"><div class="study-card-name">' +
       '<p class="hw-vocab-target" lang="en-GB">' + esc(card.match.term || card.word) + '</p>' +
-      studyCards.partOfSpeechHTML(card) + '</div>' + studyCards.englishDefinitionHTML(card) + '</div>' +
+      studyCards.partOfSpeechHTML(card) + '</div>' + matchDefinitionHTML(card) + '</div>' +
       '<div class="hw-vocab-options" data-hw-options="match" role="group" aria-label="选择例句">' +
       options + "</div>";
   }
@@ -271,8 +275,8 @@
         '<div data-hw-spelling-stage hidden></div><p class="vocab-a11y" data-hw-verdict role="status"></p>' +
         recordingHTML(card, readonly) + '</div>';
     }
-    return '<div class="hw-vocab-layout"><div><p class="hw-vocab-instruction">' + esc(stage.instruction) +
-      "</p>" + matchHTML(card) + '</div><figure class="hw-vocab-picture-frame" data-hw-picture-hint aria-hidden="true">' +
+    return '<div class="hw-vocab-layout"><div>' + matchHTML(card) +
+      '</div><figure class="hw-vocab-picture-frame" data-hw-picture-hint aria-hidden="true">' +
       '<img class="hw-vocab-picture" src="' + esc((card.mediaRoot || mediaRoot) + card.picture) +
       '" alt="词汇例句配图" decoding="async"></figure></div>';
   }
@@ -417,9 +421,7 @@
       let message = "";
       if (hasAnswer && !completed) {
         const right = responseCorrect("spelling", card, record);
-        if (right) message = "答对了。";
-        else if (!gradedNow) message = "请再试一次。";
-        else message = "正确拼写是 " + card.spoken + "。";
+        if (!right) message = !gradedNow ? "请再试一次。" : "正确拼写是 " + card.spoken + "。";
       }
       if (status.textContent !== message) status.textContent = message;
     }
@@ -680,12 +682,11 @@
 
     function renderPairing(saved, stage) {
       const locked = readonly || completed || saved.done;
-      const summary = label("Matched " + wordMatch.count(bank.cards, saved.pairing) + " / " + bank.cards.length,
-        "已配对 " + wordMatch.count(bank.cards, saved.pairing) + " / " + bank.cards.length);
       root.innerHTML = '<div class="hw-vocab-scroll" tabindex="0" role="region" aria-label="词汇学练内容">' +
-        '<header class="hw-vocab-heading"><h2 tabindex="-1" data-hw-heading>' + label(stage.en, stage.zh) + '</h2></header>' +
-        (locked ? '<p>' + summary + '</p>'
-          : '<div class="word-match-stage"><p class="word-match-directions">' + esc(wordMatch.directions) +
+        '<header class="hw-vocab-heading"><h2 tabindex="-1" data-hw-heading>' + label(stage.en, stage.zh) +
+        '</h2></header>' +
+        (locked ? ''
+          : '<div class="word-match-stage"><p class="word-match-directions vocab-a11y">' + esc(wordMatch.directions) +
             '</p><div data-hw-pairing></div></div>') + '</div>';
       navigation.innerHTML = previousButton + (locked ? finishButton : "");
       if (locked) return;
@@ -704,13 +705,12 @@
       pairingView = undefined;
       const last = position === bank.cards.length - 1;
       const finalStep = step === stages.length - 1;
-      const counter = (position + 1) + " / " + bank.cards.length;
       const isSpelling = stage.id === "spelling";
       const focusWord = isSpelling && !readonly && !completed && !saved.done;
       const showRecognition = isSpelling && (recognitionGraded(card, record.spellingRecognition) ||
         (!readonly && !completed && !record.answers?.length));
       const choosingMeaning = showRecognition && !recognitionGraded(card, record.spellingRecognition);
-      const heading = isSpelling ? ["Word Practice", "单词练习"] : [stage.en, stage.zh];
+      const heading = choosingMeaning ? ["Listen and Choose", "听音选义"] : [stage.en, stage.zh];
       disposeSpelling?.();
       disposeSpelling = undefined;
       cardView?.dispose();
@@ -724,11 +724,10 @@
       root.innerHTML = '<div class="hw-vocab-scroll" tabindex="0" role="region" aria-label="词汇学练内容">' +
         '<header class="hw-vocab-heading' + (focusWord ? ' hw-word-heading' : '') +
         '"><div><h2 tabindex="-1" data-hw-heading>' +
-        (stage.id === "cards" ? label(stage.en + " " + counter, stage.zh + " " + counter) : label(...heading)) +
+        label(...heading) +
         '</h2></div>' + (isSpelling ? '<div class="hw-spelling-audio" data-hw-spelling-audio>' +
           mediaButton("play-word", "speaker", "播放单词", 'aria-pressed="false"') + "</div>" : "") +
-        (stage.id === "cards" || isSpelling ? "" :
-          '<p class="hw-vocab-counter" aria-label="本环节词汇进度">' + counter + "</p>") + "</header>" +
+        "</header>" +
         (stage.id === "cards" ? '<div data-hw-study-card></div>' : exerciseHTML(stage, card, readonly, showRecognition, focusWord)) +
         (completed && stage.id !== "cards" ? submittedAnswers(stage.id, card, record) : "") +
         '<p class="hw-vocab-audio-status' + (isSpelling ? " vocab-a11y" : "") +

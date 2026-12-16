@@ -2,7 +2,6 @@
 
 (() => {
   const { judge } = window.UnlockRules;
-  const { label } = window.UnlockStudentUI;
   const directions = "听单词音频并输入完整拼写。输完后自动检查。";
 
   const pendingHint = "pending";
@@ -78,10 +77,9 @@
   }
 
   function mount(root, { card, formId, inputId, value, done, hintUntil = 0, saveDraft, submit, retry }) {
-    root.innerHTML = '<form id="' + formId + '" class="vocab-spelling"><label for="' + inputId + '">' +
-      label("Full Spelling", "完整拼写") + '</label><div class="pcv-letter-field">' +
+    root.innerHTML = '<form id="' + formId + '" class="vocab-spelling"><div class="pcv-letter-field">' +
       '<input id="' + inputId +
-      '" class="vocab-spelling-input" type="text" lang="en-GB" autocomplete="off" autocapitalize="off"' +
+      '" class="vocab-spelling-input" type="text" lang="en-GB" aria-label="完整拼写" autocomplete="off" autocapitalize="off"' +
       ' spellcheck="false" maxlength="160"' + (done ? " disabled" : "") + '></div></form>';
     const form = root.querySelector("form");
     const input = form.querySelector("input");

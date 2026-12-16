@@ -1,5 +1,5 @@
 .word-match-stage {
-  --match-tile-height: clamp(56px, calc((100dvh - 432px) / 4), 108px);
+  --match-tile-height: clamp(56px, calc((100dvh - 432px) / 4), 76px);
   --match-correct: #145c31;
   --match-correct-bg: #e8f6ec;
   --match-wrong: #962828;
@@ -17,19 +17,19 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-auto-rows: minmax(var(--match-tile-height), auto);
-  gap: clamp(10px, 1.4vw, 18px);
+  gap: 14px;
 }
 .word-match-slot { display: grid; min-inline-size: 0; }
 body.student-ui .word-match-board button.word-match-tile {
   --student-action-width: 100%;
   min-block-size: var(--match-tile-height);
   padding: 7px 9px;
-  font-size: clamp(18px, 2.05vw, 30px);
+  font-size: clamp(18px, 1.7vw, 24px);
   line-height: 1.18;
-  border: 1px solid var(--unlock-line);
+  border: 1px solid #aeb7c4;
   border-radius: 10px;
-  background: var(--unlock-white);
-  box-shadow: 0 3px 0 rgb(0 0 0 / 20%);
+  background: #f4f6f8;
+  box-shadow: none;
   overflow-wrap: anywhere;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -38,7 +38,7 @@ body.student-ui .word-match-board button.word-match-tile {
 .word-match-tile > span:last-child { min-inline-size: 0; }
 body.student-ui .word-match-board button.word-match-tile[data-state="selected"] {
   border-color: var(--unlock-blue);
-  box-shadow: 0 3px 0 rgb(0 0 0 / 20%), inset 0 0 0 2px var(--unlock-blue);
+  box-shadow: inset 0 0 0 2px var(--unlock-blue);
 }
 body.student-ui .word-match-board button.word-match-tile[data-state="wrong"] {
   border-color: var(--match-wrong);
@@ -60,3 +60,18 @@ body.student-ui .word-match-board button.word-match-tile:is([data-state="correct
 @media (prefers-reduced-motion: reduce) {
   .word-match-tile[data-state="matched"] { animation: none; visibility: hidden; }
 }
+
+
+/* Local vocabulary-clean candidate. The outer exercise position already
+   announces matching progress. Keep this generic instruction for assistive
+   technology but do not spend visual space repeating the interaction. */
+.word-match-stage .word-match-directions {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+

@@ -10,7 +10,7 @@
   min-block-size: 0;
   min-inline-size: 0;
   padding: 14px 17px 15px;
-  border: 1px solid var(--ink);
+  border: 1px solid #aeb7c4;
   border-radius: 12px;
   font-size: 14px;
 }
@@ -32,10 +32,8 @@
   gap: 6px 14px;
   min-block-size: 46px;
 }
-.hw-vocab-heading h2 { font-size: clamp(19px, 2vw, 23px); }
+.hw-vocab-heading h2 { font-size: 1.1875rem; font-weight: 700; }
 .hw-vocab-heading h2 .ui-zh { color: var(--ink); font-weight: 400; font-size: 12px; }
-.hw-vocab-counter { flex: 0 0 auto; font-weight: 650; font-variant-numeric: tabular-nums; }
-[data-hw-step="cards"] .hw-vocab-heading h2 { font-size: 14px; font-weight: 700; }
 .hw-vocab-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(180px, 1fr);
@@ -45,6 +43,11 @@
 .hw-vocab-layout.hw-vocab-one-column { grid-template-columns: minmax(0,1fr); }
 .hw-vocab-layout > div { min-inline-size: 0; overflow-wrap: anywhere; }
 .hw-vocab-target { font-size: clamp(19px, 2vw, 23px); font-weight: 700; }
+.hw-vocab-shell[data-hw-step="match"] .hw-vocab-target {
+  font-size: clamp(30px, 3.2vw, 38px);
+  line-height: 1.15;
+}
+.hw-match-definition { margin: 5px 0 0; color: #526174; line-height: 1.45; }
 .hw-vocab-instruction { margin-block: 1px 10px; }
 .hw-vocab-audio-status { color: var(--hw-red); }
 .hw-vocab-verdict {
@@ -66,7 +69,12 @@
 }
 .hw-vocab-options { display: grid; gap: 8px; margin-block: 10px 0; }
 .hw-vocab-shell[data-hw-step="spelling"] .hw-vocab-heading .student-question-control { display: none; }
-.hw-vocab-options[data-hw-options="match"] .hw-vocab-option { text-align: start; font-weight: 400; }
+.hw-vocab-options[data-hw-options="match"] .hw-vocab-option {
+  text-align: start;
+  font-size: clamp(16px, 1.35vw, 17px);
+  font-weight: 400;
+  line-height: 1.55;
+}
 [data-hw-options="match"] .hw-vocab-option strong { font-weight: 750; }
 .hw-vocab-option:hover:not(:disabled) { border-color: var(--accent); }
 .hw-vocab-option[aria-pressed="true"] { border-color: var(--accent); background: var(--tint); }
@@ -229,6 +237,12 @@ body.student-ui .hw-vocab-shell button.ui-primary:disabled {
   overflow: hidden;
 }
 .hw-vocab-picture-frame[aria-hidden="true"] { visibility: hidden; }
+.hw-vocab-layout:has(.hw-vocab-picture-frame[aria-hidden="true"]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hw-vocab-layout:has(.hw-vocab-picture-frame[aria-hidden="true"]) .hw-vocab-picture-frame {
+  display: none;
+}
 .hw-vocab-picture-frame > .hw-vocab-picture {
   width: 100%; height: 100%; margin: 0; max-width: 100%;
   display: block; object-fit: cover; object-position: center;
@@ -491,4 +505,8 @@ body.student-ui [data-hw-study-card] .study-card .study-card-audio:not(:focus-vi
     inline-size: min(100%, 380px);
     justify-self: end;
   }
+}
+.hw-vocab-shell .hw-recording-part {
+  border-color: #bfc8d5;
+  background: #f2f6fc;
 }

@@ -443,3 +443,120 @@ body.student-ui .study-card.study-card-p1 .study-card-audio:not(:focus-visible) 
 }
 
 .study-card.study-card-p1 [data-student-inserted-prompt] { display: none; }
+
+
+/* Local vocabulary-clean candidate: presentation only. */
+.pcv-cards-mode > #pcv-heading,
+.pcv-spelling-mode .pcv-prompt > #pcv-heading,
+.word-match-stage > #pcv-heading {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+#preclass-panel .pcv-cards-mode > h3 { margin: 0 0 8px; }
+#preclass-panel .pcv-body.pcv-cards-mode {
+  min-block-size: 0;
+  padding-block-end: 0;
+}
+#preclass-panel .pcv-cards-mode + .pcv-footer {
+  margin-block-start: 8px;
+  padding-block-start: 8px;
+}
+/* Historic cards retain the data and accessible names without extra labels. */
+#preclass-panel .study-card:not(.study-card-p1):not(.study-card-clean) .study-card-definition dt,
+#preclass-panel .study-card:not(.study-card-p1):not(.study-card-clean) .study-card-instruction {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#preclass-panel .study-card:not(.study-card-p1):not(.study-card-clean) .study-card-definition {
+  margin: 10px 0 0;
+}
+#preclass-panel .study-card:not(.study-card-p1):not(.study-card-clean) .study-card-definition dd { margin-inline-start: 0; }
+/* Candidate legacy renderer uses the same concise P1 card geometry. */
+#preclass-panel .study-card-clean .study-card-head {
+  justify-content: flex-start;
+  gap: 6px 12px;
+}
+#preclass-panel .study-card-clean .study-card-definition,
+#preclass-panel .study-card-clean .study-card-hint,
+#preclass-panel .study-card-clean .study-card-example p {
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#preclass-panel .study-card-clean .study-card-hint {
+  margin-block-start: 6px;
+  padding: 0;
+  background: transparent;
+  color: #000;
+}
+#preclass-panel .study-card-clean .study-card-example {
+  margin-block: 12px 10px;
+  border: 0;
+  background: #eef3fb;
+}
+#preclass-panel .study-card-clean .study-card-audio {
+  inline-size: 44px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #000;
+  box-shadow: none;
+}
+#preclass-panel .study-card-clean .study-card-audio:not(:focus-visible) { outline: none; }
+#preclass-panel .pcv-spelling-mode .pcv-prompt { max-inline-size: 52rem; }
+#preclass-panel .pcv-spelling-mode .pcv-directions,
+#preclass-panel .word-match-stage .word-match-directions {
+  margin-block: 4px 10px;
+  color: var(--unlock-ink, #1d2a3a);
+  font-size: .92rem;
+  line-height: 1.4;
+}
+#preclass-panel .word-match-stage > h3 { margin-block: 0 4px; }
+#preclass-panel .pcv-body.pcv-spelling-mode,
+#preclass-panel .word-match-stage { min-block-size: min(420px, 52svh); }
+@media (min-width: 761px) {
+  #preclass-panel .pcv-body.pcv-spelling-mode {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: clamp(14px, 3vw, 36px);
+  }
+  #preclass-panel .pcv-spelling-mode .pcv-work { max-inline-size: 62rem; }
+}
+@media (max-width: 760px) {
+  #preclass-panel .pcv-body.pcv-spelling-mode,
+  #preclass-panel .word-match-stage { min-block-size: min(400px, 54svh); }
+}
+
+#preclass-panel .study-card-clean .study-card-listen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+body.student-ui #preclass-panel .study-card-clean button.study-card-combined {
+  min-inline-size: auto;
+  min-block-size: 44px;
+  padding-inline: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--unlock-blue);
+  font-size: .875rem;
+}
+body.student-ui #preclass-panel .study-card-clean button.study-card-combined[aria-pressed="true"] {
+  background: #edf3fc;
+}
+
+body.student-ui #preclass-panel .study-card-clean .study-card-choices > button[data-result=""] {
+  border-color: #aeb7c4;
+  background: #f4f6f8;
+}
+body.student-ui #preclass-panel .study-card-clean .study-card-choices > button[data-result=""]:hover:not(:disabled) {
+  border-color: var(--unlock-blue);
+  background: #edf3fc;
+}
