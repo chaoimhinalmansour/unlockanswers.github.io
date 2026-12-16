@@ -267,8 +267,8 @@
   background: var(--tint);
   border-color: #aac6df;
 }
-.bubble .voice-bar button[aria-pressed="true"]::before,
-.bubble .voice-bar button[aria-pressed="true"]::after {
+.bubble .voice-bar button[aria-pressed="true"]:not(.study-icon-control)::before,
+.bubble .voice-bar button[aria-pressed="true"]:not(.study-icon-control)::after {
   content: "";
   width: 3px;
   height: 12px;
@@ -277,7 +277,7 @@
   border-radius: 2px;
   background: currentColor;
 }
-.bubble .voice-bar button[aria-pressed="true"]::after { margin-inline-start: 3px; }
+.bubble .voice-bar button[aria-pressed="true"]:not(.study-icon-control)::after { margin-inline-start: 3px; }
 .bubble .actions { margin-top: 6px; }
 .bubble .actions button { min-height: 36px; font-size: 13px; }
 .bubble .edit-reply { min-height: 34px; margin-left: 4px; font-size: 13px; background: transparent; border-color: var(--message-border); }

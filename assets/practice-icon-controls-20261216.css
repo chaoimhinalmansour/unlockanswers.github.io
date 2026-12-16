@@ -1,0 +1,106 @@
+/*
+ * Shared icon geometry and state underline come from unlock-icons.css.
+ * This adapter only removes the old component skins from explicitly marked controls.
+ */
+.study-icon-control.unlock-icon-indicator {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  color: #000 !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  box-sizing: border-box;
+  min-inline-size: 44px !important;
+  min-block-size: 44px !important;
+  padding: 0 !important;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.study-icon-control:not(.study-icon-dock).unlock-icon-indicator {
+  inline-size: 44px !important;
+  block-size: 44px !important;
+  max-inline-size: 44px !important;
+}
+.study-icon-control.study-icon-dock.unlock-icon-indicator {
+  inline-size: 46px !important;
+  max-inline-size: 46px !important;
+  block-size: 46px !important;
+}
+.study-icon-control[hidden].unlock-icon-indicator,
+.study-icon-control[data-study-retry][aria-hidden="true"] { display: none !important; }
+.study-icon-control:disabled { opacity: .45 !important; }
+.study-icon-control::before { display: none !important; }
+.study-icon-control > .unlock-icon {
+  inline-size: 20px !important;
+  block-size: 20px !important;
+  color: #000 !important;
+  pointer-events: none;
+  flex: none;
+}
+.study-icon-control .study-icon-caption {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.study-icon-control:has(.pcv-bars) .pcv-bars { display: none; }
+.study-icon-control.study-icon-running:not(:disabled)::after { visibility: visible; }
+
+.study-icon-control.wd-play::after {
+  inset-inline: 50% auto;
+  inset-block-end: 5px;
+  transform: translateX(-50%);
+}
+
+.listen-speed-label.playback-speed-control {
+  --unlock-icon-indicator-center: calc(50% + 8px);
+  display: inline-grid;
+  inline-size: 70px;
+  block-size: 44px;
+  flex: none;
+}
+
+#listening-dock .playback-speed-control > select {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 44px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+#listening-dock .playback-speed-control:has(> .unlock-icon) > select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-block: 0;
+  padding-inline: 5px 23px;
+  text-align: end;
+  text-align-last: end;
+}
+
+.playback-speed-control > .unlock-icon {
+  position: absolute;
+  inset-inline-end: 6px;
+  inset-block-start: 50%;
+  inline-size: 15px;
+  block-size: 15px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+#listening-dock .playback-speed-control > select:focus-visible { outline: 0; }
+.playback-speed-control:focus-within::after { visibility: visible; }
+.playback-speed-control:has(> select:focus-visible)::after { inline-size: 18px; block-size: 3px; }
+.playback-speed-control:has(> select:disabled) { opacity: .45; }
+.playback-speed-control:has(> select:disabled)::after { visibility: hidden; }

@@ -4,6 +4,37 @@
   const { escapeHTML: esc } = window.UnlockRules;
   const { label } = window.UnlockStudentUI;
 
+
+  const scriptDirectory = document.currentScript?.src ? new URL(".", document.currentScript.src) : null;
+  const entry = scriptDirectory && location.pathname.startsWith(scriptDirectory.pathname)
+    ? location.pathname.slice(scriptDirectory.pathname.length) : null;
+  const studentControls = document.body?.classList.contains("student-practice") &&
+    /^(?:index\.html|speaking\.html|preview-p1\.html|pe\/b\d{2}-u\d{2}\/(?:index\.html)?)?$/.test(entry);
+
+  function studentControlStyle(relative, refresh = false) {
+    const url = new URL(relative, scriptDirectory);
+    const existing = Array.from(document.head.querySelectorAll('link[rel="stylesheet"]'))
+      .find(link => new URL(link.href).pathname === url.pathname);
+    if (refresh) url.searchParams.set("v", "20261216-practice-controls");
+    if (existing) {
+      if (refresh && existing.href !== url.href) existing.href = url.href;
+      return;
+    }
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = url.href;
+    document.head.append(link);
+  }
+
+  function mountStudentControls() {
+    studentControlStyle("../assets/unlock-icons.css", true);
+    if (entry === "speaking.html") studentControlStyle("speaking/speaking-content.css", true);
+    studentControlStyle("../assets/practice-icon-controls-20261216.css");
+    const controls = document.createElement("script");
+    controls.src = new URL("../assets/practice-icon-controls-20261216.js", scriptDirectory).href;
+    document.head.append(controls);
+  }
+
   function mountMasthead(header) {
     header.innerHTML = '<div class="masthead-inner">' +
       '<div class="brandline"><span class="ui-brand">UNLOCK</span><span class="section-label">' +
@@ -71,10 +102,12 @@
       '<div class="listen-range"><input type="range" aria-label="Audio progress 听力播放进度" ' +
       'min="0" max="1" step="0.01" value="0" data-listen-range disabled>' +
       '<output data-listen-time aria-live="off">0:00 / 0:00</output></div>' +
-      '<label class="listen-speed-label">' + label("Speed", "语速") +
+      (studentControls ? '<label class="listen-speed-label playback-speed-control unlock-icon-indicator">'
+        : '<label class="listen-speed-label">' + label("Speed", "语速")) +
       '<select aria-label="Playback speed 播放速度" data-listen-speed>' +
       '<option value="1">1×</option><option value="0.75">0.75×</option><option value="1.25">1.25×</option>' +
-      '</select></label></div><button type="button" class="button secondary ui-action" data-listen-back>' +
+      '</select>' + (studentControls ? (window.UnlockIcons?.svg("chevron-down") || "") : "") +
+      '</label></div><button type="button" class="button secondary ui-action" data-listen-back>' +
       label("Back 5s", "后退 5 秒") + '</button><div class="listen-extras"></div>' +
       '<p class="listen-warning" data-listen-warning role="status" hidden>' +
       label("The audio could not play. Try again.", "音频暂时无法播放，请重试。") + '</p>';
@@ -92,5 +125,6 @@
 
   if (masthead) mountMasthead(masthead);
   if (dock) mountPlayer(dock);
+  if (studentControls) mountStudentControls();
   window.UnlockPracticeChrome = { identity, assignmentHeader, stageTab, stageTabs, progress, step, steps, placeMedia };
 })();

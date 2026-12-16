@@ -56,7 +56,7 @@
 .unlock-icon-indicator:disabled { opacity: .45; cursor: default; }
 .unlock-icon-indicator > .unlock-icon { inline-size: 20px; block-size: 20px; color: #000; }
 .unlock-icon-indicator::after,
-#practice-surface.reading-icon-chrome .question-jump-toggle::before {
+#practice-surface:is(.reading-icon-chrome, .study-icon-chrome) .question-jump-toggle::before {
   content: "";
   position: absolute;
   left: var(--unlock-icon-indicator-center, 50%);
@@ -70,18 +70,18 @@
   pointer-events: none;
 }
 .unlock-icon-indicator:not(:disabled):is(.is-playing, [aria-expanded="true"], [aria-pressed="true"], :active, :focus-visible)::after,
-#practice-surface.reading-icon-chrome .question-jump-toggle:not(:disabled):is([aria-expanded="true"], :active, :focus-visible)::before { visibility: visible; }
+#practice-surface:is(.reading-icon-chrome, .study-icon-chrome) .question-jump-toggle:not(:disabled):is([aria-expanded="true"], :active, :focus-visible)::before { visibility: visible; }
 .unlock-icon-indicator:focus-visible,
-#practice-surface.reading-icon-chrome .question-jump-toggle:focus-visible { outline: 0; }
+#practice-surface:is(.reading-icon-chrome, .study-icon-chrome) .question-jump-toggle:focus-visible { outline: 0; }
 .unlock-icon-indicator:focus-visible::after,
-#practice-surface.reading-icon-chrome .question-jump-toggle:focus-visible::before { inline-size: 18px; block-size: 3px; }
+#practice-surface:is(.reading-icon-chrome, .study-icon-chrome) .question-jump-toggle:focus-visible::before { inline-size: 18px; block-size: 3px; }
 @media (hover: hover) {
   .unlock-icon-indicator:hover:not(:disabled)::after,
-  #practice-surface.reading-icon-chrome .question-jump-toggle:hover:not(:disabled)::before { visibility: visible; }
+  #practice-surface:is(.reading-icon-chrome, .study-icon-chrome) .question-jump-toggle:hover:not(:disabled)::before { visibility: visible; }
 }
 @media (forced-colors: active) {
   .unlock-icon-indicator::after,
-  #practice-surface.reading-icon-chrome .question-jump-toggle::before { background: ButtonText; forced-color-adjust: none; }
+  #practice-surface:is(.reading-icon-chrome, .study-icon-chrome) .question-jump-toggle::before { background: ButtonText; forced-color-adjust: none; }
 }
 
 /* Existing reading docks and the question number field keep their layout. */
@@ -102,21 +102,21 @@
   block-size: 46px;
   padding: 0;
 }
-#practice-surface.reading-icon-chrome .question-jump-field::before {
+#practice-surface:is(.reading-icon-chrome, .study-icon-chrome) .question-jump-field::before {
   box-sizing: border-box;
   inset-inline-end: auto;
   inline-size: 36px;
 }
-#practice-surface.reading-icon-chrome .question-jump-field:has(> .question-jump-toggle:focus)::before {
+#practice-surface:is(.reading-icon-chrome, .study-icon-chrome) .question-jump-field:has(> .question-jump-toggle:focus)::before {
   border-color: var(--muted, #566474);
 }
-#practice-surface.reading-icon-chrome .question-jump-toggle {
+#practice-surface:is(.reading-icon-chrome, .study-icon-chrome) .question-jump-toggle {
   --unlock-icon-indicator-center: calc(50% - 4px);
   min-inline-size: 44px;
   min-block-size: 44px;
   color: #000;
 }
-#practice-surface.reading-icon-chrome .question-jump-toggle::before {
+#practice-surface:is(.reading-icon-chrome, .study-icon-chrome) .question-jump-toggle::before {
   inset-block-start: auto;
   inset-inline-end: auto;
   z-index: auto;
