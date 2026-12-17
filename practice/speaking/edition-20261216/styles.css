@@ -2,10 +2,6 @@
   --screen-height: 100dvh;
 }
 
-#practice-surface .masthead .ui-brand {
-  color: var(--unlock-blue);
-}
-
 #practice-surface .site-links > strong {
   font-size: .875rem;
   white-space: nowrap;
@@ -1691,3 +1687,35 @@
 #practice-surface[hidden] { display:none!important }
 .pilot-status:not(:empty) { margin-block: .65rem }
 #speaking-download:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin-block:.75rem }
+
+.speaking-practice :is(#speaking-launch, #speaking-launch-action, #work-area, #practice-docks, .assignment-status)[hidden] {
+  display: none !important;
+}
+
+.speaking-practice #speaking-launch {
+  align-self: start;
+  flex: 0 0 auto;
+  block-size: auto;
+  min-block-size: 0;
+  inline-size: min(100%, 38rem);
+  box-sizing: border-box;
+  padding: clamp(18px, 3vw, 30px);
+}
+
+#speaking-launch h2 {
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+}
+
+#speaking-launch p { margin: 0; }
+
+#speaking-launch-action {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  margin-block-start: 16px;
+  inline-size: fit-content;
+  padding-inline: 16px;
+  white-space: nowrap;
+  text-decoration: none;
+}

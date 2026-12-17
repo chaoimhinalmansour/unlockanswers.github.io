@@ -29,15 +29,6 @@ const status = byId("status");
 const note = byId("note");
 const stepButtons = [...document.querySelectorAll("button[data-step]")];
 const currentURL = new URL(location.href);
-const previousURL = new URL("speaking.html", currentURL);
-previousURL.search = currentURL.search;
-previousURL.searchParams.set("edition", "previous");
-const stageHash = ["#vocabulary", "#podcast"].includes(currentURL.hash);
-if (stageHash) {
-  previousURL.hash = currentURL.hash;
-  location.replace(previousURL.href);
-  throw new Error("Opening the requested practice stage");
-}
 const learner = window.UnlockPracticeDeveloper.requireLearner();
 if (!learner) throw new Error("Speaking needs an active account");
 const worksheet = window.UnlockSpeakingAssignments.fromUrl(currentURL.search);
@@ -46,13 +37,10 @@ const developerMode = learner.name === "Developer Preview" && window.UnlockPract
 const editionRoot = new URL("speaking/edition-20261216/", currentURL);
 const unitsRoot = new URL("/unlock-media-classroom/unlock-speaking-20261216/units/", currentURL);
 document.getElementById("speaking-back").href = worksheet?.back || "index.html";
-document.getElementById("learner-identity").textContent = learner.name;
-document.getElementById("learner-identity").hidden = developerMode;
-document.getElementById("speaking-sign-out").addEventListener("click", () =>
+byId("practice-account").innerHTML = window.UnlockPracticeChrome.identity(learner);
+document.querySelector("[data-practice-masthead] [data-action=identity]").addEventListener("click", () =>
   window.UnlockSession.signOut(developerMode ? "teacher" : "student", location.href));
-document.getElementById("previous-edition").href = previousURL.href;
-document.getElementById("practice-surface").hidden = false;
-document.getElementById("mode-label").hidden = !developerMode;
+byId("practice-surface").hidden = false;
 let work;
 let revision = 0;
 let completedAt = null;
@@ -110,6 +98,15 @@ const controlText = {
 
 function setStatus(message = "") { status.textContent = message; }
 
+function showLessonEntrance(message, nextStage) {
+  byId("speaking-launch-status").textContent = message;
+  const action = byId("speaking-launch-action");
+  action.hidden = !nextStage;
+  if (!nextStage) return;
+  action.href = byId(nextStage + "-tab").href;
+  action.textContent = nextStage === "vocabulary" ? "Go to Vocabulary" : "Go to Podcast";
+}
+
 function setDockAction(button, label, icon) {
   if (button.textContent === label && button.querySelector("svg")?.dataset.unlockIcon === icon) return;
   if (icon) {
@@ -134,24 +131,46 @@ function formatTime(seconds) {
   return String(Math.floor(rounded / 60)).padStart(2, "0") + ":" + String(rounded % 60).padStart(2, "0");
 }
 async function readLesson() {
+  const stage = currentURL.searchParams.get("stage") || currentURL.hash.slice(1);
+  if (["vocabulary", "podcast"].includes(stage)) {
+    // A service worker from the earlier release needs its original route switch.
+    const destination = new URL(currentURL);
+    destination.searchParams.set("stage", stage);
+    destination.searchParams.set("edition", "previous");
+    destination.hash = stage;
+    location.replace(destination.href);
+    return;
+  }
   if (!worksheet?.ready || !window.UnlockSpeakingAssignments.books(learner).includes(worksheet.book)) {
     throw new Error("This speaking assignment is unavailable.");
   }
-  previousURL.search = new URLSearchParams({ book: worksheet.book, unit: worksheet.unit,
-    assignment, edition: "previous" });
-  byId("previous-edition").href = previousURL.href;
-  for (const tab of ["vocabulary", "podcast"]) {
-    const address = new URL(previousURL);
-    address.hash = tab;
-    byId(tab + "-tab").href = address.href;
+  for (const stage of ["vocabulary", "podcast"]) {
+    const destination = new URL("speaking.html", currentURL);
+    destination.search = new URLSearchParams({ book: worksheet.book, unit: worksheet.unit, assignment, stage });
+    byId(stage + "-tab").href = destination.href;
   }
+  const title = "Speaking " + assignment.slice(2);
+  byId("unit-context").textContent = worksheet.context;
+  byId("speaking-title").textContent = title;
+  document.title = title + " | " + worksheet.context;
+
   const original = window.UnlockSpeakingAttempt.create(learner, worksheet.attemptId);
-  const vocabulary = original.read().vocabulary;
-  if (!developerMode && (!vocabulary?.done || original.readPodcast()?.phase !== "complete") && !original.read().completedAt) {
-    setStatus("Complete Vocabulary and Podcast to open this speaking activity.");
+  const attempt = original.read();
+  const vocabularyDone = !!attempt.vocabulary?.done;
+  const podcastDone = original.readPodcast()?.phase === "complete";
+  if (!developerMode && (!vocabularyDone || !podcastDone) && !attempt.completedAt) {
+    const message = vocabularyDone ? "Finish the Podcast to open Questions."
+      : podcastDone ? "Complete Vocabulary to open Questions."
+      : "Complete Vocabulary and Podcast to open Questions.";
+    const stage = vocabularyDone ? "podcast" : "vocabulary";
+    if (!currentURL.searchParams.get("stage") && !currentURL.hash) {
+      location.replace(byId(stage + "-tab").href);
+      return;
+    }
+    showLessonEntrance(message, stage);
     return;
   }
-  setStatus();
+  showLessonEntrance("Loading practice…");
   const folder = new URL("b" + worksheet.book + "-u" + String(worksheet.unit).padStart(2, "0") + "/", unitsRoot);
   const response = await fetch(new URL(assignment + ".json", folder));
   if (!response.ok) throw new Error("Lesson files could not be loaded.");
@@ -197,11 +216,6 @@ async function readLesson() {
   questionAudio.playbackRate = unit.rate;
   questionAudio.preservesPitch = true;
 
-  const context = "Book " + unit.book + " Unit " + String(unit.unit).padStart(2, "0");
-  byId("unit-context").textContent = context;
-  const title = "Speaking " + assignment.slice(2);
-  byId("speaking-title").textContent = title;
-  document.title = title + " | " + context;
   controlText.watch[0] = unit.videoTitle;
   video.setAttribute("aria-label", unit.videoTitle);
   callVideo.setAttribute("aria-label", unit.videoTitle);
@@ -211,6 +225,10 @@ async function readLesson() {
   video.src = unit.video;
   void loadOpeningTranscript(new URL(unit.transcript, folder));
   state.ready = true;
+  byId("speaking-launch").hidden = true;
+  byId("work-area").hidden = false;
+  byId("practice-docks").hidden = false;
+  document.querySelector("#speaking-assignment .assignment-status").hidden = false;
   render();
   if (developerMode && /^#q(?:[1-9]|1[0-5])$/.test(location.hash)) openDeveloperHash();
   else if (saved.step !== "watch" && saved.question) goQuestion(saved.question);
@@ -689,6 +707,7 @@ function dubVideoFrame(_, frame) {
 function render() {
   const { step, q, busy, recording, playback } = state;
   const held = busy || !!recording;
+  for (const stage of ["vocabulary", "podcast"]) byId(stage + "-tab").setAttribute("aria-disabled", String(held));
   const [heading, instruction = ""] = controlText[step];
   const isWatch = step === "watch";
   const isFinal = step === "task" && q === 15;
@@ -1101,7 +1120,13 @@ note.addEventListener("input", () => {
   persistWork();
   updateProgress();
 });
-byId("questions-tab").addEventListener("click", () => byId("heading").focus({ preventScroll: true }));
+byId("questions-tab").addEventListener("click", () =>
+  byId(state.ready ? "heading" : "speaking-launch-title").focus({ preventScroll: true }));
+for (const stage of ["vocabulary", "podcast"]) {
+  byId(stage + "-tab").addEventListener("click", event => {
+    if (state.busy || state.recording) event.preventDefault();
+  });
+}
 for (const button of stepButtons) button.addEventListener("click", () => {
   if (button.id === "full-video" && state.step === "chat") openCallVideo();
   else go(button.dataset.step);
@@ -1117,7 +1142,7 @@ async function loadLessonIfNeeded() {
   if (state.ready || loadingLesson) return;
   loadingLesson = true;
   try { await readLesson(); }
-  catch (error) { setStatus(error.message || "The exercise could not be loaded. Reload and try again."); }
+  catch (error) { showLessonEntrance(error.message || "The exercise could not be loaded. Reload and try again."); }
   finally { loadingLesson = false; }
 }
 

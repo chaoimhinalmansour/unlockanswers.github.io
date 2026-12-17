@@ -8,7 +8,8 @@
   const scriptDirectory = document.currentScript?.src ? new URL(".", document.currentScript.src) : null;
   const entry = scriptDirectory && location.pathname.startsWith(scriptDirectory.pathname)
     ? location.pathname.slice(scriptDirectory.pathname.length) : null;
-  const studentControls = document.body?.classList.contains("student-practice") &&
+  const studentControls = !document.currentScript?.hasAttribute("data-masthead-only") &&
+    document.body?.classList.contains("student-practice") &&
     /^(?:index\.html|speaking\.html|preview-p1\.html|pe\/b\d{2}-u\d{2}\/(?:index\.html)?)?$/.test(entry);
 
   function studentControlStyle(relative, refresh = false) {

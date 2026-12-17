@@ -33,10 +33,21 @@
       if (!navigator.serviceWorker) throw new Error("Media routing unavailable");
       await waitForControl();
       const query = new URLSearchParams(location.search);
-      const previous = query.get("edition") === "previous" || ["#vocabulary", "#podcast"].includes(location.hash);
+      const stage = query.get("stage");
+      const isPrep = ["vocabulary", "podcast"].includes(stage);
+      const oldLink = query.get("edition") === "previous";
+      const hashStage = location.hash.slice(1);
+      const prepBookmark = !stage && ["vocabulary", "podcast"].includes(hashStage);
+      if (prepBookmark && !oldLink) {
+        const url = new URL(location.href);
+        url.searchParams.set("stage", hashStage);
+        history.replaceState(history.state, "", url);
+      }
+      const previous = oldLink || isPrep || prepBookmark;
       const selected = previous ? script.dataset.page : "practice/speaking-video-edition-20261216.html";
       const page = new URL("pages/" + release + "/" + selected, script.src);
-      const cache = script.dataset.page.startsWith("courseware/units/") ? "no-cache" : "force-cache";
+      const cache = script.dataset.page.startsWith("courseware/units/") ||
+        script.dataset.page.startsWith("practice/speaking") ? "no-cache" : "force-cache";
       const response = await fetch(page, { cache, redirect: "error", credentials: "omit" });
       if (!response.ok) throw new Error("Page unavailable");
       const markup = await response.text();

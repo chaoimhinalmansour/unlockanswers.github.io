@@ -4,6 +4,9 @@
 const student = window.UnlockPracticeDeveloper.requireLearner();
 if (!student) return;
 const startingHash = location.hash;
+const address = new URL(location.href);
+const requestedStage = address.searchParams.get("stage");
+const currentPrep = ["vocabulary", "podcast"].includes(requestedStage);
 const panel = document.getElementById("exercise");
 const vocabularyRoot = document.getElementById("speaking-vocabulary");
 const chrome = window.UnlockPracticeChrome;
@@ -506,7 +509,13 @@ function practiceAvailable() {
 }
 function syncPracticeLocation() {
   const hash = number < 0 ? "#vocabulary" : number === 0 ? "#podcast" : "#q" + number;
-  if (location.hash !== hash) history.replaceState(null, "", hash);
+  if (currentPrep && !developerState && number <= 0) {
+    const destination = new URL(location.href);
+    destination.searchParams.delete("edition");
+    destination.searchParams.set("stage", number < 0 ? "vocabulary" : "podcast");
+    destination.hash = hash;
+    if (destination.href !== location.href) history.replaceState(history.state, "", destination);
+  } else if (location.hash !== hash) history.replaceState(null, "", hash);
 }
 
 function ensurePodCastSource() {
@@ -634,6 +643,9 @@ function parseLocation() {
   if (!developerState && !vocabularyDone() && !isLocked()) return -1;
   const hash = location.hash;
   if (hash === "#vocabulary") return -1;
+  if (currentPrep && !developerState) {
+    return !hash && new URLSearchParams(location.search).get("stage") === "vocabulary" ? -1 : 0;
+  }
   if (!practiceAvailable() || hash === "#podcast") return 0;
   const key = /^#q(1[0-5]|[1-9])$/.exec(hash);
   return key ? Number(key[1]) : attempt.question || 1;
@@ -1123,6 +1135,12 @@ function move(q) {
       q === 0 && !developerState && !vocabularyDone() && !isLocked()) return;
   if (vocabularyView?.busy()) {
     vocabularyView.focusRecording();
+    return;
+  }
+  if (q > 0 && currentPrep && !developerState) {
+    const destination = new URL("speaking.html", location.href);
+    destination.search = new URLSearchParams({ book: assignment.book, unit: assignment.unit, assignment: assignment.code, stage: "questions" });
+    location.assign(destination.href);
     return;
   }
   if (q > 0 && !isLocked() && !persist({ question: q })) return;
