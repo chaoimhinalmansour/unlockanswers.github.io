@@ -131,15 +131,22 @@ function formatTime(seconds) {
   return String(Math.floor(rounded / 60)).padStart(2, "0") + ":" + String(rounded % 60).padStart(2, "0");
 }
 async function readLesson() {
-  const stage = currentURL.searchParams.get("stage") || currentURL.hash.slice(1);
+  const requestedStage = currentURL.searchParams.get("stage");
+  const stage = requestedStage || currentURL.hash.slice(1);
   if (["vocabulary", "podcast"].includes(stage)) {
-    // A service worker from the earlier release needs its original route switch.
     const destination = new URL(currentURL);
     destination.searchParams.set("stage", stage);
-    destination.searchParams.set("edition", "previous");
     destination.hash = stage;
+    // Only an older worker needs this compatibility flag when it returned this template for preparation.
+    if (requestedStage === stage) destination.searchParams.set("edition", "previous");
+    else destination.searchParams.delete("edition");
+    if (destination.href === currentURL.href) throw new Error("Reload the page to open this preparation step.");
     location.replace(destination.href);
     return;
+  }
+  if (currentURL.searchParams.has("edition")) {
+    currentURL.searchParams.delete("edition");
+    history.replaceState(history.state, "", currentURL);
   }
   if (!worksheet?.ready || !window.UnlockSpeakingAssignments.books(learner).includes(worksheet.book)) {
     throw new Error("This speaking assignment is unavailable.");

@@ -8,6 +8,12 @@ const address = new URL(location.href);
 const requestedStage = address.searchParams.get("stage");
 const currentPrep = ["vocabulary", "podcast"].includes(requestedStage);
 const panel = document.getElementById("exercise");
+panel.addEventListener("load", event => {
+  const image = event.target;
+  if (image instanceof HTMLImageElement && image.classList.contains("episode-portrait")) {
+    image.hidden = false;
+  }
+}, true);
 const vocabularyRoot = document.getElementById("speaking-vocabulary");
 const chrome = window.UnlockPracticeChrome;
 const ui = window.UnlockStudentUI;
@@ -16,6 +22,17 @@ function showNotice(message) {
   notice.hidden = !message;
   notice.textContent = message;
 }
+// The preparation template may still be returned by a worker with the old edition switch.
+if (!currentPrep && address.pathname.endsWith("/practice/speaking.html")) {
+  const bookmark = startingHash.slice(1);
+  const stage = !requestedStage && ["vocabulary", "podcast"].includes(bookmark) ? bookmark : "questions";
+  address.searchParams.delete("edition");
+  address.searchParams.set("stage", stage);
+  if (address.href !== location.href) location.replace(address.href);
+  else showNotice("This speaking practice could not load. Reload the page to try again.");
+  return;
+}
+
 const assignments = window.UnlockSpeakingAssignments;
 const assignment = assignments.fromUrl(location.search);
 const account = document.getElementById("practice-account");
@@ -394,10 +411,10 @@ function podcastPage(){
     const tone=episodeData.speakerTones[cue.speaker];
     const toneAttribute=tone?' data-bubble-tone="'+esc(tone)+'"':"";
     const bubbleClass=tone?' class="speaker-bubble"':"";
-    const portrait=episodeData.avatars[cue.speaker];
-    const avatar=portrait?'<img class="episode-avatar" src="'+esc(portrait)+'" alt="" decoding="async">':
-      '<span class="episode-avatar episode-initials" aria-hidden="true">'+
-      esc(cue.speaker.split(/\s+/).filter(Boolean).slice(0,2).map(name=>name[0].toUpperCase()).join(""))+'</span>';
+    const portrait = episodeData.avatars[cue.speaker];
+    const initials = cue.speaker.split(/\s+/).filter(Boolean).slice(0, 2).map(name => name[0].toUpperCase()).join("");
+    const picture = portrait ? '<img class="episode-portrait" src="' + esc(portrait) + '" alt="" decoding="async" hidden>' : "";
+    const avatar = '<span class="episode-avatar episode-initials" aria-hidden="true">' + esc(initials) + picture + "</span>";
     return ending+'<section class="episode-turn"'+toneAttribute+'><div class="episode-speaker">'+
       avatar+
       '<span>'+esc(cue.speaker)+'</span></div><div'+bubbleClass+'>'+sentence;
@@ -509,7 +526,7 @@ function practiceAvailable() {
 }
 function syncPracticeLocation() {
   const hash = number < 0 ? "#vocabulary" : number === 0 ? "#podcast" : "#q" + number;
-  if (currentPrep && !developerState && number <= 0) {
+  if (currentPrep && number <= 0) {
     const destination = new URL(location.href);
     destination.searchParams.delete("edition");
     destination.searchParams.set("stage", number < 0 ? "vocabulary" : "podcast");
@@ -642,10 +659,8 @@ function replaceAttempt(next) {
 function parseLocation() {
   if (!developerState && !vocabularyDone() && !isLocked()) return -1;
   const hash = location.hash;
+  if (currentPrep && !developerState) return requestedStage === "vocabulary" ? -1 : 0;
   if (hash === "#vocabulary") return -1;
-  if (currentPrep && !developerState) {
-    return !hash && new URLSearchParams(location.search).get("stage") === "vocabulary" ? -1 : 0;
-  }
   if (!practiceAvailable() || hash === "#podcast") return 0;
   const key = /^#q(1[0-5]|[1-9])$/.exec(hash);
   return key ? Number(key[1]) : attempt.question || 1;
@@ -1129,6 +1144,15 @@ programme.addEventListener("play",()=>{
   if(recorder)programme.pause();
   else stopVoice();
 });
+function openSpeakingQuestions(question = null) {
+  const destination = new URL("speaking.html", location.href);
+  destination.search = new URLSearchParams({
+    book: assignment.book, unit: assignment.unit, assignment: assignment.code, stage: "questions"
+  });
+  if (question !== null) destination.hash = "#q" + question;
+  location.assign(destination.href);
+}
+
 function move(q) {
   if (!Number.isInteger(q) || q < -1 || q > 15 || q === number || recorder || submitting) return;
   if (q > 0 && !practiceAvailable() ||
@@ -1137,10 +1161,8 @@ function move(q) {
     vocabularyView.focusRecording();
     return;
   }
-  if (q > 0 && currentPrep && !developerState) {
-    const destination = new URL("speaking.html", location.href);
-    destination.search = new URLSearchParams({ book: assignment.book, unit: assignment.unit, assignment: assignment.code, stage: "questions" });
-    location.assign(destination.href);
+  if (q > 0 && currentPrep) {
+    openSpeakingQuestions(developerState ? q : null);
     return;
   }
   if (q > 0 && !isLocked() && !persist({ question: q })) return;
@@ -1437,9 +1459,13 @@ function openDeveloper(value) {
   vocabularyView?.dispose();
   vocabularyView = null;
   referenceOpen = false;
+  const question = /^q(1[0-5]|[1-9])$/.exec(value);
+  if (currentPrep && question) {
+    openSpeakingQuestions(Number(question[1]));
+    return;
+  }
   if (value === "vocabulary") number = -1;
   else {
-    const question = /^q(1[0-5]|[1-9])$/.exec(value);
     const checkpoint = /^check([1-5])$/.exec(value);
     const index = checkpoint ? Number(checkpoint[1]) - 1 : null;
     listening = {
@@ -1492,7 +1518,11 @@ function leaveDeveloper() {
 
 window.UnlockPracticeDeveloper.mount({
   student, learnerPage: true,
-  initialTarget: () => /^#q(?:[1-9]|1[0-5])$/.test(startingHash) ? startingHash.slice(1) : "first",
+  initialTarget: () => {
+    if (/^#q(?:[1-9]|1[0-5])$/.test(startingHash)) return startingHash.slice(1);
+    if (startingHash === "#vocabulary" || (!startingHash && requestedStage === "vocabulary")) return "vocabulary";
+    return "first";
+  },
   busy: () => Boolean(recorder || vocabularyView?.busy() || submitting || episodeDialog.open),
   targets: developerTargets, enter: enterDeveloper, open: openDeveloper, leave: leaveDeveloper
 });

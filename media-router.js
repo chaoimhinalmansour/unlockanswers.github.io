@@ -150,9 +150,8 @@ async function openPage(request, page) {
   try {
     const version = UPDATED.has(page) ? RELEASE : MEDIA;
     const file = PAGE_FILES.get(page) ?? page;
-    const query = new URL(request.url).searchParams;
-    const videoEdition = page === "practice/speaking.html" && query.get("edition") !== "previous" &&
-      !["vocabulary", "podcast"].includes(query.get("stage"));
+    const stage = new URL(request.url).searchParams.get("stage");
+    const videoEdition = page === "practice/speaking.html" && !["vocabulary", "podcast"].includes(stage);
     const target = videoEdition ? "_media/pages/v9c876e555ffe0ccc/practice/speaking-video-edition-20261216.html" :
       (PAGE_REFRESH.get(page) ?? "_media/pages/" + version + "/" + file);
     const url = new URL(assetPath(target), ROOT);

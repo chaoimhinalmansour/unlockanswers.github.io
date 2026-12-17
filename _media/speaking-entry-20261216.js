@@ -32,19 +32,13 @@
     try {
       if (!navigator.serviceWorker) throw new Error("Media routing unavailable");
       await waitForControl();
-      const query = new URLSearchParams(location.search);
-      const stage = query.get("stage");
-      const isPrep = ["vocabulary", "podcast"].includes(stage);
-      const oldLink = query.get("edition") === "previous";
-      const hashStage = location.hash.slice(1);
-      const prepBookmark = !stage && ["vocabulary", "podcast"].includes(hashStage);
-      if (prepBookmark && !oldLink) {
-        const url = new URL(location.href);
-        url.searchParams.set("stage", hashStage);
-        history.replaceState(history.state, "", url);
-      }
-      const previous = oldLink || isPrep || prepBookmark;
-      const selected = previous ? script.dataset.page : "practice/speaking-video-edition-20261216.html";
+      const url = new URL(location.href);
+      const stage = url.searchParams.get("stage") || url.hash.slice(1);
+      const preparation = ["vocabulary", "podcast"].includes(stage);
+      url.searchParams.delete("edition");
+      if (preparation) url.searchParams.set("stage", stage);
+      if (url.href !== location.href) history.replaceState(history.state, "", url);
+      const selected = preparation ? script.dataset.page : "practice/speaking-video-edition-20261216.html";
       const page = new URL("pages/" + release + "/" + selected, script.src);
       const cache = script.dataset.page.startsWith("courseware/units/") ||
         script.dataset.page.startsWith("practice/speaking") ? "no-cache" : "force-cache";

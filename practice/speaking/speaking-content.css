@@ -378,3 +378,32 @@
 .checkpoint-feedback[data-result="correct"] { color: #1b693d; }
 
 .speaking-practice .side :is([data-act="show-podcast"], [data-act="car-park"]) { display: flex; }
+
+/* The shared audio rail replaces the original play button and occupies the remaining row. */
+.speaking-practice #practice-media #listening-dock:has(.gold-audio-rail) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "transport rewind speed";
+  align-items: center;
+  gap: 5px 8px;
+  padding: 7px 10px;
+}
+
+.speaking-practice #practice-media #listening-dock:has(.gold-audio-rail) .listen-controls {
+  display: contents;
+}
+
+.speaking-practice #listening-dock:has(.gold-audio-rail) [data-listen-label] { display: none; }
+.speaking-practice #listening-dock:has(.gold-audio-rail) .listen-range { grid-area: transport; }
+.speaking-practice #listening-dock:has(.gold-audio-rail) [data-listen-back] { grid-area: rewind; }
+.speaking-practice #listening-dock:has(.gold-audio-rail) .listen-speed-label { grid-area: speed; }
+.speaking-practice #listening-dock:has(.gold-audio-rail) .listen-warning { grid-column: 1 / -1; }
+
+.speaking-practice .episode-avatar.episode-initials { position: relative; }
+.speaking-practice .episode-portrait {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
