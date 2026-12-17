@@ -29,17 +29,21 @@ const status = byId("status");
 const note = byId("note");
 const stepButtons = [...document.querySelectorAll("button[data-step]")];
 const currentURL = new URL(location.href);
-const learner = window.UnlockPracticeDeveloper.requireLearner();
+const preview = window.UnlockPracticeDeveloper;
+let learner = preview.requireLearner();
 if (!learner) throw new Error("Speaking needs an active account");
 const worksheet = window.UnlockSpeakingAssignments.fromUrl(currentURL.search);
 const assignment = worksheet?.code;
-const developerMode = learner.name === "Developer Preview" && window.UnlockPracticeDeveloper.isActive();
+let developerMode = false;
 const editionRoot = new URL("speaking/edition-20261216/", currentURL);
 const unitsRoot = new URL("/unlock-media-classroom/unlock-speaking-20261216/units/", currentURL);
 document.getElementById("speaking-back").href = worksheet?.back || "index.html";
-byId("practice-account").innerHTML = window.UnlockPracticeChrome.identity(learner);
+function showPracticeLearner() {
+  byId("practice-account").innerHTML = window.UnlockPracticeChrome.identity(learner);
+}
+showPracticeLearner();
 document.querySelector("[data-practice-masthead] [data-action=identity]").addEventListener("click", () =>
-  window.UnlockSession.signOut(developerMode ? "teacher" : "student", location.href));
+  window.UnlockSession.signOut(window.UnlockSession.current()?.role, location.href));
 byId("practice-surface").hidden = false;
 let work;
 let revision = 0;
@@ -237,7 +241,7 @@ async function readLesson() {
   byId("practice-docks").hidden = false;
   document.querySelector("#speaking-assignment .assignment-status").hidden = false;
   render();
-  if (developerMode && /^#q(?:[1-9]|1[0-5])$/.test(location.hash)) openDeveloperHash();
+  if (developerMode && /^(?:#watch|#q(?:[1-9]|1[0-5]))$/.test(location.hash)) openDeveloperHash();
   else if (saved.step !== "watch" && saved.question) goQuestion(saved.question);
   if (completedAt) work.showDownload(byId("speaking-download"), completedAt);
 }
@@ -528,8 +532,6 @@ function openDeveloperHash() {
   const match = /^#q([1-9]|1[0-5])$/.exec(location.hash);
   if (match) goQuestion(Number(match[1]));
 }
-
-if (developerMode) window.addEventListener("hashchange", openDeveloperHash);
 
 function renderVoiceCall(heard, held, take) {
   const question = questions[state.q - 6];
@@ -1144,6 +1146,45 @@ window.addEventListener("pagehide", () => {
   state.recording?.capture.cancel();
 });
 
+function mountSpeakingPreview() {
+  let starting = true;
+  preview.mount({
+    student: learner,
+    learnerPage: true,
+    busy: () => state.busy || Boolean(state.recording),
+    targets: () => [
+      { value: "watch", text: "Opening video" },
+      ...Array.from({ length: 15 }, (_, index) => ({
+        value: "q" + (index + 1), text: "Q" + (index + 1)
+      }))
+    ],
+    enter(previewLearner) {
+      // Choose the preview identity before restoring work. Changing identities later reloads the page.
+      if (!starting) return;
+      learner = previewLearner;
+      developerMode = true;
+      showPracticeLearner();
+    },
+    open(target) {
+      currentURL.searchParams.set("stage", "questions");
+      currentURL.hash = target;
+      history.replaceState(history.state, "", currentURL.href);
+      if (starting) return;
+      if (developerMode && state.ready) openDeveloperHash();
+      else location.reload();
+    },
+    leave() {
+      if (window.UnlockSession.current()?.role === "teacher") return;
+      currentURL.hash = "";
+      history.replaceState(history.state, "", currentURL.href);
+      location.reload();
+    }
+  });
+  starting = false;
+  if (developerMode) window.addEventListener("hashchange", openDeveloperHash);
+}
+
+mountSpeakingPreview();
 render();
 async function loadLessonIfNeeded() {
   if (state.ready || loadingLesson) return;
