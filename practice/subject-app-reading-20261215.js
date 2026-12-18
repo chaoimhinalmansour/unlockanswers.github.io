@@ -50,7 +50,7 @@
   }
 
   function readingLocked(reading = readingExercise()) {
-    return Boolean(reading && reading.tier !== "H3" && !state.attempt.first &&
+    return Boolean(reading && !developerState && reading.tier !== "H3" && !state.attempt.first &&
       !window.UnlockReadingNarration.isComplete(reading));
   }
 
