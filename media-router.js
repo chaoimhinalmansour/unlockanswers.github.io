@@ -5,14 +5,14 @@ const SETTINGS = {"release":"v9c876e555ffe0ccc","bases":["/unlock-media-morning-
 const RELEASE = SETTINGS.release;
 const ROUTER_REVISION = "v2fa62f64f538f9b0";
 const PAGE_REFRESH = new Map([
-  ["classroom/index.html", "_media/pages/v9c876e555ffe0ccc/classroom/index-reading-refresh-20261215.html"],
+  ["classroom/index.html", "_media/pages/v9c876e555ffe0ccc/classroom/index-reading-refresh-20261215-reset-20261218.html"],
   ["courseware/index.html", "_media/pages/v953a0d6967283833/courseware/index-reading-refresh-20261215.html"],
   ["courseware/units/B02-LS-U02.html", "_media/pages/v953a0d6967283833/courseware/units/B02-LS-U02-reading-refresh-20261215.html"],
   ["courseware/units/B05-LS-U06.html", "_media/pages/v953a0d6967283833/courseware/units/B05-LS-U06-reading-refresh-20261215.html"],
   ["homework.html", "_media/pages/v953a0d6967283833/homework-reading-refresh-20261215.html"],
   ["index.html", "_media/pages/v9c876e555ffe0ccc/index-reading-refresh-20261215.html"],
   ["morning-read/index.html", "_media/pages/v9c876e555ffe0ccc/morning-read/index-sentence-20261215-reading-refresh-20261215.html"],
-  ["practice/index.html", "_media/pages/v9c876e555ffe0ccc/practice/reading-20261210-7aa980d39643-index-reading-refresh-20261215.html"],
+  ["practice/index.html", "_media/pages/v9c876e555ffe0ccc/practice/reading-20261210-7aa980d39643-index-reading-refresh-20261215-reset-20261218.html"],
   ["practice/pe/b01-u01/index.html", "_media/pages/v9c876e555ffe0ccc/practice/pe/b01-u01/index-reading-refresh-20261215.html"],
   ["practice/pe/b01-u02/index.html", "_media/pages/v9c876e555ffe0ccc/practice/pe/b01-u02/index-reading-refresh-20261215.html"],
   ["practice/pe/b01-u03/index.html", "_media/pages/v9c876e555ffe0ccc/practice/pe/b01-u03/index-reading-refresh-20261215.html"],
