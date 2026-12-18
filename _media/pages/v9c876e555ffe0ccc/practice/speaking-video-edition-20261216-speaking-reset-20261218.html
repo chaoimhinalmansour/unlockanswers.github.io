@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speaking Practice | UNLOCK</title>
+  <link rel="stylesheet" href="../assets/theme.css">
+  <link rel="stylesheet" href="practice.css">
+  <link rel="stylesheet" href="workbench.css">
+  <link rel="stylesheet" href="one-screen.css">
+  <link rel="stylesheet" href="../assets/student-ui.css">
+  <link rel="stylesheet" href="assignment-header.css">
+  <link rel="stylesheet" href="practice-layout.css">
+  <link rel="stylesheet" href="practice-developer.css?v=preview-f7be62cfa3bb">
+  <link rel="stylesheet" href="../assets/unlock-icons.css">
+  <link rel="stylesheet" href="../assets/practice-icon-controls-20261216.css">
+  <link rel="stylesheet" href="speaking/edition-20261216/styles.css?v=20261217-speaking-flow">
+  <script src="../assets/unlock-icons.js" defer></script>
+  <script src="speaking/edition-20261216/call-motion.js" defer></script>
+  <script src="speaking/edition-20261216/ringtones.js" defer></script>
+  <script src="speaking/edition-20261216/sentence-follow.js" defer></script>
+  <script src="../assets/student-ui.js?v=20261120-student-ui" defer></script>
+  <script src="rules.js?v=20261117-5" defer></script>
+  <script src="practice-chrome.js?v=20261217-speaking-flow" defer data-masthead-only></script>
+  <script src="../assets/developer-preview.js?v=preview-f7be62cfa3bb" defer></script>
+  <script src="students.js?v=darren-20261203" defer></script>
+  <script src="../assets/session-workspace-20261202.js?v=20261206-review1" defer></script>
+  <script src="data/catalog.js?v=20261116" defer></script>
+  <script src="recordings.js?v=20261123-vocabulary-1" defer></script>
+  <script src="../assets/vendor/fflate-0.8.2.min.js" defer></script>
+  <script src="report-vocabulary-patch-20261126.js?v=20261206-review1" defer></script>
+  <script src="../assets/work-package.js?v=20261206-review1" defer></script>
+  <script src="speaking/speaking-attempt-speaking-reset-20261218.js" defer></script>
+  <script src="speaking/speaking-catalog.js?v=20261201-speaking-h123" defer></script>
+  <script src="speaking/speaking-assignments-speaking-reset-20261218.js" defer></script>
+  <script src="speaking/speaking-report.js?v=20261206-review1" defer></script>
+  <script src="speaking/edition-20261216/saved-work-speaking-reset-20261218.js" defer></script>
+  <script src="speaking/edition-20261216/app-speaking-reset-20261218.js" defer></script>
+  <script src="speaking/edition-20261216/appearance.js" defer></script>
+  <link rel="stylesheet" href="../assets/student-english-rail-20261208.css">
+</head>
+<body class="student-english student-ui student-practice speaking-practice">
+  <div id="practice-surface" class="in-worksheet" hidden>
+    <header class="masthead" data-practice-masthead></header>
+
+    <main id="app" class="site-main" tabindex="-1">
+      <div id="speaking-assignment" class="quiz-header assignment-header">
+        <div class="assignment-identity">
+          <a id="speaking-back" href="index.html" class="ui-nav ui-back">Back</a>
+          <div class="assignment-title"><h1 id="speaking-title">Speaking H1</h1><p class="page-context" id="unit-context"></p></div>
+        </div>
+        <nav class="assignment-tabs" aria-label="Assignment stages">
+          <a class="question-chip" id="vocabulary-tab">Vocabulary</a>
+          <a class="question-chip" id="podcast-tab">Podcast</a>
+          <button type="button" class="question-chip" aria-current="step" id="questions-tab">Questions</button>
+        </nav>
+        <div class="assignment-status" hidden>
+          <span class="state-label" id="assignment-label">First Attempt</span>
+          <div class="work-progress">
+            <div class="work-progress-line"><span>Answered</span><strong id="answered">0 / 15</strong></div>
+            <div id="meter" class="work-meter" role="progressbar" aria-label="Answered" aria-valuenow="0" aria-valuemin="0" aria-valuemax="15"><span></span></div>
+          </div>
+        </div>
+      </div>
+
+      <section id="speaking-launch" class="question-card" aria-labelledby="speaking-launch-title">
+        <h2 id="speaking-launch-title" tabindex="-1">Speaking Questions</h2>
+        <p id="speaking-launch-status" role="status">Loading practice…</p>
+        <a id="speaking-launch-action" class="button ui-action ui-primary" hidden></a>
+      </section>
+
+      <div id="work-area" class="workspace speaking-workspace" data-panel="questions" hidden>
+        <section class="question-rail compact-question-rail">
+          <nav id="question-steps" class="question-chips" aria-label="Questions"></nav>
+        </section>
+
+        <div class="workspace-question">
+          <section id="exercise" class="question-card" aria-label="Current exercise" data-step="watch">
+            <header class="question-meta pilot-heading">
+              <div>
+                <h2 id="heading" tabindex="-1">Video</h2>
+                <p id="instruction" hidden></p>
+              </div>
+              <div class="pilot-question-tools">
+                <button type="button" class="ui-nav" id="full-video" data-step="watch" hidden>Full video</button>
+                <span id="position">Q1 of 15</span>
+              </div>
+            </header>
+
+            <div class="pilot-scroll">
+              <div class="pilot-workspace">
+                <section class="pilot-media">
+                  <div id="player-frame" class="player-frame">
+                    <video id="video" preload="metadata" controls playsinline disablepictureinpicture aria-label="TED-Ed video">
+                    </video>
+                    <canvas id="dub-end-frame" class="dub-end-frame" hidden aria-hidden="true"></canvas>
+                    <button type="button" id="listen" class="video-play-toggle" aria-label="Play original" title="Play original" hidden></button>
+                  </div>
+                  <div id="dub-subtitles" class="pilot-subtitles" hidden>
+                    <p id="line-zh" lang="zh-CN" aria-hidden="true"></p>
+                  </div>
+                </section>
+
+                <div id="watch-panel" class="watch-panel">
+                  <progress id="viewed" class="watch-progress" max="1" value="0" aria-label="Video viewing progress"></progress>
+                  <section id="watch-transcript" class="watch-transcript" aria-label="Video transcript" aria-busy="true" tabindex="0">
+                    <p id="watch-transcript-status" role="status">Loading subtitles…</p>
+                  </section>
+                </div>
+
+                <section id="dub-panel" class="pilot-panel" aria-label="Dub the scene" hidden>
+                  <div class="panel-title">
+                    <h2 id="clip-title"></h2><span id="clip-time"></span>
+                  </div>
+                  <p id="line" class="script"></p>
+                  <p id="script-zh" class="script-translation" lang="zh-CN" aria-hidden="true"></p>
+                  <div class="dub-timeline">
+                    <span aria-hidden="true">00:00</span>
+                    <div class="dub-timeline-track">
+                      <progress id="dub-progress" aria-label="Clip playback progress" max="1" value="0"></progress>
+                    </div>
+                    <span id="dub-duration" aria-hidden="true"></span>
+                  </div>
+                </section>
+
+                <section id="chat-panel" class="pilot-panel call-card" data-phase="intro" aria-label="Voice call" hidden>
+                  <div class="caller-stage" id="caller-stage">
+                    <canvas class="character" id="call-character" width="576" height="576" aria-hidden="true"></canvas>
+                    <div class="caller-caption">
+                      <strong id="caller-name"></strong>
+                      <div class="signal" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                      <span class="caller-status" id="caller-status">Calling</span>
+                    </div>
+                  </div>
+                  <div class="call-copy" id="call-copy">
+                    <p class="phase-label" id="call-state" role="status"></p>
+                    <div class="call-text">
+                      <p class="call-question" id="call-question"></p>
+                      <p id="call-intro-copy" class="call-intro-copy" hidden></p>
+                      <p class="call-translation" id="call-zh" lang="zh-CN" aria-hidden="true"></p>
+                    </div>
+                    <div class="call-actions">
+                      <button id="call-intro-ready" class="button ui-action ui-primary" type="button" hidden>Continue</button>
+                      <button id="call-answer" class="button ui-action ui-primary" type="button" hidden>
+                        <svg class="answer-call-icon" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                          <path d="M4.25 3.5h2.8a1 1 0 0 1 .98.8l.68 3.15a1 1 0 0 1-.52 1.1l-1.5.76a12.4 12.4 0 0 0 6.01 6.01l.76-1.5a1 1 0 0 1 1.1-.52l3.15.68a1 1 0 0 1 .79.98v2.8a1.25 1.25 0 0 1-1.31 1.25C9.31 18.61 3.39 12.69 3 4.81A1.25 1.25 0 0 1 4.25 3.5Z"/>
+                        </svg>
+                        <span>Answer call</span>
+                      </button>
+                      <button id="call-replay" class="button secondary ui-action" type="button" hidden>Replay question</button>
+                    </div>
+                    <div id="call-response-slot"></div>
+                  </div>
+                </section>
+
+                <section id="task-panel" class="pilot-panel task-panel" aria-labelledby="task-prompt" hidden>
+                  <header class="task-card-title">
+                    <h3 id="task-prompt"></h3>
+                  </header>
+                  <div id="task-grid" class="task-grid" data-phase="prepare">
+                    <div id="task-preparation" class="task-preparation">
+                      <p class="task-part" id="task-part"></p>
+                      <h3 id="task-question"></h3>
+                      <p id="task-hint"></p>
+                      <label id="note-label" for="note">Your notes</label>
+                      <textarea id="note" rows="4" placeholder="Add a few keywords or a short idea"
+                        aria-labelledby="task-question note-label" aria-describedby="task-hint"></textarea>
+                    </div>
+                    <div class="task-outline">
+                      <h3>Your outline</h3>
+                      <ol id="points" class="points"></ol>
+                    </div>
+                  </div>
+                </section>
+
+                <section id="response" class="pilot-response" aria-label="Your voice recording" hidden>
+                  <div id="recording-help" class="recording-help"></div>
+                  <div id="take" class="take" hidden>
+                    <span>Your recording</span>
+                    <button type="button" id="review-dub" class="button secondary ui-action" hidden>Play my dub</button>
+                    <audio id="answer" controls preload="metadata" aria-label="Play your recorded answer"></audio>
+                    <div id="call-take-player" class="call-take-player" hidden>
+                      <button id="call-take-toggle" class="call-take-toggle" type="button" aria-label="Play your reply">
+                        <span aria-hidden="true"></span>
+                      </button>
+                      <progress id="call-take-progress" aria-label="Reply playback progress" max="1" value="0"></progress>
+                      <span id="call-take-time" class="call-take-time"></span>
+                    </div>
+                  </div>
+                  <button type="button" id="record" class="button ui-action ui-primary">Record</button>
+                </section>
+                <p id="status" class="pilot-status" role="status" aria-live="polite"></p>
+                <div id="speaking-download" hidden></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer id="practice-docks" aria-label="Practice controls" hidden>
+      <div class="dock-contents">
+        <div id="practice-operations">
+          <nav id="question-nav" class="step-actions" aria-label="Previous and next question">
+            <button type="button" id="previous" class="button secondary ui-action" disabled>Previous</button>
+            <button type="button" id="next" class="button secondary ui-action" disabled>Next</button>
+          </nav>
+        </div>
+      </div>
+    </footer>
+  </div>
+  <dialog id="call-video-dialog" class="call-video-dialog" aria-labelledby="call-video-title">
+    <header>
+      <h2 id="call-video-title">Rewatch the video</h2>
+      <button id="back-to-call" class="button secondary ui-action" type="button">Back to call</button>
+    </header>
+    <video id="call-video" controls playsinline preload="metadata" aria-label="Rewatch TED-Ed video"></video>
+  </dialog>
+</body>
+</html>
