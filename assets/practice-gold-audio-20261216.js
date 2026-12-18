@@ -109,17 +109,17 @@
     updateAvailability();
   }
 
-  function dressReadingReview() {
+  function dressReadingReview(useGold) {
     const speaker = document.querySelector(".reading-narration-speaker");
     const media = speaker?.nextElementSibling;
     const content = document.querySelector("#question-screen > .screen-content");
-    if (readingReview && (readingReview.media !== media || readingReview.content !== content || !readingReview.rail.isConnected)) {
+    if (readingReview && (!useGold || readingReview.media !== media || readingReview.content !== content || !readingReview.rail.isConnected)) {
       readingReview.controller.abort();
       readingReview.rail.remove();
       readingReview.speaker.classList.remove("gold-audio-source");
       readingReview = null;
     }
-    if (!speaker || !(media instanceof HTMLMediaElement) || !content || readingReview) return;
+    if (!useGold || !speaker || !(media instanceof HTMLMediaElement) || !content || readingReview) return;
 
     const controller = new AbortController();
     speaker.classList.add("gold-audio-source");
@@ -132,8 +132,9 @@
 
   function refresh() {
     dressDock();
-    dressReadingFirstListen();
-    dressReadingReview();
+    const useGoldForReading = !document.querySelector("#practice-surface.h3-reading-audio");
+    if (useGoldForReading) dressReadingFirstListen();
+    dressReadingReview(useGoldForReading);
   }
 
   const observer = new MutationObserver(refresh);

@@ -50,8 +50,27 @@
   }
 
   function readingLocked(reading = readingExercise()) {
-    return Boolean(reading && !developerState && reading.tier !== "H3" && !state.attempt.first &&
+    return Boolean(reading && !developerState && !state.attempt.first &&
       !window.UnlockReadingNarration.isComplete(reading));
+  }
+
+  async function loadH3ReadingSupport(form, signal) {
+    if (window.UnlockReadingNarrationCues?.[form.id]?.passage === form.bodyHash &&
+        window.UnlockReadingGlossaryData?.[form.id]?.passage === form.bodyHash) return;
+    const [tracks, glossaries] = await Promise.all([
+      window.UnlockPracticeCatalog.readResource(
+        "../assets/reading-narration/h3-sentence-cues-20261217.json", signal).then(response => response.json()),
+      window.UnlockPracticeCatalog.readResource(
+        "../assets/reading-glossary/h3-glossary-20261217.json", signal).then(response => response.json())
+    ]);
+    const track = tracks[form.id];
+    const glossary = glossaries[form.id];
+    if (signal.aborted || track?.passage !== form.bodyHash || !track.cues?.length ||
+        glossary?.passage !== form.bodyHash || glossary.items?.length !== 10) {
+      throw new Error("H3 passage audio or word help does not match the worksheet");
+    }
+    window.UnlockReadingNarrationCues = { ...window.UnlockReadingNarrationCues, ...tracks };
+    window.UnlockReadingGlossaryData = { ...window.UnlockReadingGlossaryData, ...glossaries };
   }
 
   function unmountReadingMedia() {
@@ -69,14 +88,14 @@
     const locked = readingLocked(reading);
     if (!canReuse) {
       const panel = app.querySelector("#question-screen .screen-content");
-      const narration = reading.tier === "H3" ? null : window.UnlockReadingNarration.mount({
+      const narration = window.UnlockReadingNarration.mount({
         form: reading, readingPane: premise, panel, locked,
         onComplete: () => {
           window.UnlockReadingNarration.setComplete(reading,true);
           render(true);
         }
       });
-      const glossary = reading.tier === "H3" ? null : window.UnlockReadingGlossary.mount({
+      const glossary = window.UnlockReadingGlossary.mount({
         form: reading, readingPane: premise, listenPanel: panel?.querySelector(".reading-narration-panel")
       });
       readingMedia = { key: reading.listenScope, locked, narration, glossary };
@@ -743,6 +762,7 @@
     const questionOffset = scrollTop ? 0 : app.querySelector("#question-screen")?.scrollTop || 0;
     surface.classList.toggle("in-worksheet", working);
     surface.classList.toggle("reading-icon-chrome", working && Boolean(reading));
+    surface.classList.toggle("h3-reading-audio", reading?.tier === "H3");
     surface.classList.toggle("in-directory", !state.worksheet && !state.opening);
     app.innerHTML = notice + storage + content;
     if (reusePassage) app.querySelector("#reading-screen")?.replaceWith(oldPassage);
@@ -819,6 +839,7 @@
         lessonDataPromise,
         loadVocabulary(selectedVocabularyVersion(saved.attempt, meta, code))
       ]);
+      if (code === "R_H3") await loadH3ReadingSupport(unit.sheets[code].readingForm, opening.signal);
       // Another tab can reset the exercise while its resources are loading.
       while (opening === state.opening) {
         saved = worksheetAttempt(meta, code);

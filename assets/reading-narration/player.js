@@ -3,6 +3,7 @@
 
 (() => {
   const directory = new URL(".", document.currentScript.src);
+  const h3Directory = new URL("/unlock-media-homework/unlock-reading-h3-20261217/", directory);
   const rate = 0.9;
   const speaker = window.UnlockIcons.svg("speaker");
   const pause = window.UnlockIcons.svg("pause");
@@ -269,7 +270,7 @@
     audio.setAttribute("playsinline", "");
     audio.defaultPlaybackRate = rate;
     audio.playbackRate = rate;
-    audio.src = new URL(form.id.toLowerCase() + ".mp3", directory).href;
+    audio.src = new URL(form.id.toLowerCase() + ".mp3", form.tier === "H3" ? h3Directory : directory).href;
     button.after(audio);
     updateTimeline();
 
