@@ -1,25 +1,29 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <link rel="stylesheet" href="../assets/theme.css?v=20261120-black-white">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Writing Practice | UNLOCK</title>
-  <link rel="stylesheet" href="../assets/theme.css">
-  <link rel="stylesheet" href="../assets/student-ui.css">
-  <link rel="stylesheet" href="practice.css">
-  <link rel="stylesheet" href="workbench.css">
-  <link rel="stylesheet" href="assignment-header.css">
-  <link rel="stylesheet" href="practice-layout.css">
+  <link rel="stylesheet" href="practice.css?v=20261120-black-white">
+  <link rel="stylesheet" href="workbench.css?v=20261120-black-white">
+  <link rel="stylesheet" href="one-screen.css?v=20261130-reading-stem">
+  <link rel="stylesheet" href="../assets/student-ui.css?v=20261120-black-white">
+  <link rel="stylesheet" href="assignment-header.css?v=20261130-homework-direct-reset">
+  <link rel="stylesheet" href="practice-developer.css?v=preview-f7be62cfa3bb">
+  <link rel="stylesheet" href="practice-layout.css?v=20261201-top-player">
+  <link rel="stylesheet" href="../assets/student-english-rail-20261208.css">
   <link rel="stylesheet" href="../assets/unlock-icons.css">
+  <link rel="stylesheet" href="../assets/online-icon-bindings-20261215.css">
   <link rel="stylesheet" href="../assets/exercise-reset-20261217.css">
-  <link rel="stylesheet" href="writing/writing-20261218.css">
-  <script defer src="../assets/unlock-icons.js"></script>
-  <script defer src="../assets/student-ui.js"></script>
+  <link rel="stylesheet" href="writing/writing-layout-20261218.css">
+  <script defer src="../assets/unlock-icons.js?v=exercise-reset-20261218"></script>
+  <script defer src="../assets/student-ui.js?v=20261120-student-ui"></script>
   <script defer src="rules.js"></script>
-  <script defer src="practice-chrome.js" data-masthead-only></script>
+  <script defer src="practice-chrome.js?v=20261201-top-player" data-masthead-only></script>
   <script defer src="students.js"></script>
   <script defer src="../assets/session-workspace-20261202.js"></script>
-  <script defer src="../assets/developer-preview.js"></script>
+  <script defer src="../assets/developer-preview.js?v=preview-f7be62cfa3bb"></script>
   <script defer src="../assets/exercise-reset-20261217.js"></script>
   <script defer src="recordings.js"></script>
   <script defer src="../assets/vendor/fflate-0.8.2.min.js"></script>
@@ -28,35 +32,49 @@
   <script defer src="writing/writing-assignments-20261218.js"></script>
   <script defer src="writing/writing-lessons-20261218.js"></script>
   <script defer src="writing/writing-figures-20261218.js"></script>
-  <script defer src="writing/writing-20261218.js"></script>
+  <script defer src="writing/writing-layout-20261218.js"></script>
 </head>
 <body class="student-english student-ui student-practice writing-page">
   <div id="practice-surface" class="in-worksheet writing-surface">
     <header class="masthead" data-practice-masthead></header>
-    <main id="writing-app" class="writing-app">
+    <main id="app" class="site-main" tabindex="-1">
       <form id="writing-preview-controls" class="writing-preview-controls" aria-label="Preview assignment" hidden></form>
       <div id="writing-header"></div>
-      <div class="writing-workspace" id="writing-workspace" hidden>
-        <aside class="writing-reference" aria-label="Writing materials">
-          <nav id="writing-source-tabs" class="writing-source-tabs" aria-label="Writing references" hidden></nav>
-          <div id="writing-source" class="writing-scroll"></div>
+      <div class="workspace with-material reading-workspace writing-workspace" id="writing-workspace" hidden>
+        <aside class="workspace-source" aria-label="Writing materials">
+          <section class="material-card reading-material writing-reference">
+            <nav id="writing-source-tabs" class="writing-source-tabs" aria-label="Writing references" hidden></nav>
+            <div id="writing-source-scroll" class="reading-text screen-view" tabindex="0" aria-label="Writing reference">
+              <div id="writing-source" class="screen-content"></div>
+            </div>
+          </section>
         </aside>
-        <section class="writing-panel" aria-labelledby="writing-title">
-          <div class="writing-card-head">
-            <p id="writing-phase" class="writing-phase" hidden></p>
-            <h2 id="writing-title" tabindex="-1"></h2>
-          </div>
-          <div id="writing-answer" class="writing-scroll writing-answer"></div>
+        <section class="workspace-question" aria-labelledby="writing-title">
+          <article id="writing-card" class="question question-card" aria-labelledby="writing-title" tabindex="-1">
+            <div class="question-pane">
+              <div id="writing-answer-scroll" class="screen-view">
+                <div class="screen-content writing-response">
+                  <p id="writing-phase" class="question-meta writing-phase" hidden></p>
+                  <h2 id="writing-title" class="q-prompt"></h2>
+                  <div id="writing-answer" class="writing-answer"></div>
+                </div>
+              </div>
+            </div>
+          </article>
         </section>
       </div>
-      <p id="writing-status" class="writing-status" role="status" hidden></p>
+      <p id="writing-status" class="feedback" role="status" hidden></p>
     </main>
     <footer id="practice-docks" aria-label="Practice controls" hidden>
-      <div id="practice-operations" class="writing-operations">
-        <button type="button" id="writing-previous" class="writing-icon" aria-label="Previous" title="Previous"></button>
-        <button type="button" id="writing-next" class="writing-icon" aria-label="Next" title="Next"></button>
-        <div id="writing-download" class="writing-download" hidden></div>
-        <button type="button" id="writing-submit" class="writing-icon" aria-label="Submit both revisions" title="Submit both revisions" hidden></button>
+      <div class="dock-contents">
+        <div id="practice-operations">
+          <div class="step-actions">
+            <button type="button" id="writing-previous" class="button secondary ui-action reading-icon-only unlock-icon-indicator" aria-label="Previous" title="Previous"></button>
+            <button type="button" id="writing-next" class="button secondary ui-action reading-icon-only unlock-icon-indicator" aria-label="Next" title="Next"></button>
+          </div>
+          <div id="writing-download" class="final-actions writing-download" hidden></div>
+          <button type="button" id="writing-submit" class="button ui-action ui-primary reading-icon-only unlock-icon-indicator" aria-label="Submit both revisions" title="Submit both revisions" hidden></button>
+        </div>
       </div>
     </footer>
   </div>
