@@ -12,7 +12,7 @@ const PAGE_REFRESH = new Map([
   ["homework.html", "_media/pages/v953a0d6967283833/homework-reading-refresh-20261215.html"],
   ["index.html", "_media/pages/v9c876e555ffe0ccc/index-reading-refresh-20261215.html"],
   ["morning-read/index.html", "_media/pages/v9c876e555ffe0ccc/morning-read/index-sentence-20261215-reading-refresh-20261215.html"],
-  ["practice/index.html", "_media/pages/v9c876e555ffe0ccc/practice/unit-practice-writing-20261218.html"],
+  ["practice/index.html", "_media/pages/v9c876e555ffe0ccc/practice/unit-practice-stage-progress-20261219.html"],
   ["practice/pe/b01-u01/index.html", "_media/pages/v9c876e555ffe0ccc/practice/pe/b01-u01/index-reading-refresh-20261215.html"],
   ["practice/pe/b01-u02/index.html", "_media/pages/v9c876e555ffe0ccc/practice/pe/b01-u02/index-reading-refresh-20261215.html"],
   ["practice/pe/b01-u03/index.html", "_media/pages/v9c876e555ffe0ccc/practice/pe/b01-u03/index-reading-refresh-20261215.html"],
