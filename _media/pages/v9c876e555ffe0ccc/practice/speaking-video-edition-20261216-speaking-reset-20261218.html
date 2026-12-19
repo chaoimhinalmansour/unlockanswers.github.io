@@ -4,6 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Speaking Practice | UNLOCK</title>
+  <script>
+    (() => {
+      const query = new URLSearchParams(location.search);
+      const stage = query.get("stage") || location.hash.slice(1);
+      if (stage === "vocabulary" || stage === "podcast") return;
+      const book = Number(query.get("book")), unit = Number(query.get("unit"));
+      const assignment = query.get("assignment");
+      if (!Number.isInteger(book) || book < 1 || book > 5 ||
+          !Number.isInteger(unit) || unit < 1 || unit > 10 || !/^S_H[123]$/.test(assignment ?? "")) return;
+      const link = document.createElement("link");
+      link.rel = "preload";
+      link.as = "fetch";
+      link.crossOrigin = "anonymous";
+      link.href = "speaking/edition-20261216/question-start-20261219/b" + book +
+        "-u" + String(unit).padStart(2, "0") + ".json";
+      document.head.append(link);
+    })();
+  </script>
   <link rel="stylesheet" href="../assets/theme.css">
   <link rel="stylesheet" href="practice.css">
   <link rel="stylesheet" href="workbench.css">
@@ -35,8 +53,8 @@
   <script src="speaking/speaking-assignments-speaking-reset-20261218.js" defer></script>
   <script src="speaking/speaking-report.js?v=20261206-review1" defer></script>
   <script src="speaking/edition-20261216/saved-work-speaking-reset-20261218.js" defer></script>
-  <script src="speaking/edition-20261216/app-stage-progress-20261219.js" defer></script>
-  <script src="speaking/edition-20261216/appearance.js" defer></script>
+  <script src="speaking/edition-20261216/app-speaking-lesson-start-20261219.js" defer></script>
+  <script src="speaking/edition-20261216/appearance-speaking-gold-20261219.js" defer></script>
   <link rel="stylesheet" href="../assets/student-english-rail-20261208.css">
 </head>
 <body class="student-english student-ui student-practice speaking-practice">
@@ -61,8 +79,9 @@
 
       <section id="speaking-launch" class="question-card" aria-labelledby="speaking-launch-title">
         <h2 id="speaking-launch-title" tabindex="-1">Speaking Questions</h2>
-        <p id="speaking-launch-status" role="status">Loading practice…</p>
+        <p id="speaking-launch-status" role="status">Loading questions…</p>
         <a id="speaking-launch-action" class="button ui-action ui-primary" hidden></a>
+        <button id="speaking-launch-retry" class="button ui-action ui-primary" type="button" hidden>Try again</button>
       </section>
 
       <div id="work-area" class="workspace speaking-workspace" data-panel="questions" hidden>
@@ -111,11 +130,11 @@
                   <p id="line" class="script"></p>
                   <p id="script-zh" class="script-translation" lang="zh-CN" aria-hidden="true"></p>
                   <div class="dub-timeline">
-                    <span aria-hidden="true">00:00</span>
+                    <time id="dub-elapsed" aria-hidden="true">00:00</time>
                     <div class="dub-timeline-track">
                       <progress id="dub-progress" aria-label="Clip playback progress" max="1" value="0"></progress>
                     </div>
-                    <span id="dub-duration" aria-hidden="true"></span>
+                    <time id="dub-duration" aria-hidden="true"></time>
                   </div>
                 </section>
 
