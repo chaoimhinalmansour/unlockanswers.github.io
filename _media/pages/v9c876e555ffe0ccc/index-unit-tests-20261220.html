@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In | UNLOCK</title>
+  <link rel="stylesheet" href="assets/theme.css?v=20261120-black-white">
+  <link rel="stylesheet" href="assets/portal-workspace-a8b8bab1ca946d61.css?v=media-20261207">
+  <link rel="stylesheet" href="assets/student-ui.css?v=20261124-workspace-grid">
+  <link rel="stylesheet" href="practice/practice-developer.css?v=preview-f7be62cfa3bb">
+  <script defer src="assets/unlock-icons.js"></script>
+<link rel="stylesheet" href="assets/online-icon-bindings-20261215.css">
+<script defer src="assets/student-ui.js?v=20261120-student-ui"></script>
+  <script defer src="practice/students.js?v=darren-20261203"></script>
+  <script defer src="assets/session-workspace-20261202.js?v=20261206-review1"></script>
+  <script defer src="writing-review-live/20261124-r3/access.js"></script>
+  <script defer src="writing-review-live/20261124-r3/workspace-access.js?v=20261124-teacher-workspace"></script>
+  <script defer src="assets/developer-preview.js?v=preview-f7be62cfa3bb"></script>
+  <script defer src="assets/portal-unit-tests-20261220.js"></script>
+  <link rel="stylesheet" href="assets/student-english-rail-20261208.css">
+  <script defer src="assets/student-interface-copy-20261208.js"></script>
+  <script defer src="assets/student-task-guide-shared-icons.js"></script>
+<style>.unit-test-download-note{line-height:1.7;color:#334155;margin:-8px 0 1.3rem;text-align:left;font-size:15px}#workspace[data-role="teacher"] h1{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.unit-test-link{padding:10px 18px;color:#154572;border:1px solid #154572;border-radius:6px;font:600 16px/1.45 "Microsoft YaHei",sans-serif;text-decoration:none;letter-spacing:normal}
+.unit-test-link:hover,.unit-test-link:focus-visible{background:#ecf5ff}</style>
+</head>
+<body class="student-english student-ui">
+  <header class="portal-header" hidden>
+    <div class="portal-bar">
+      <a class="portal-brand" href="index.html">UNLOCK <span class="ui-label"><span class="ui-en" lang="en">Learning Platform</span><small class="ui-zh" lang="zh-CN">学习平台</small></span></a>
+      <div id="portal-account" class="portal-account" hidden>
+        <strong id="account-name"></strong>
+        <small id="workspace-preview" hidden>Developer Preview</small>
+        <button type="button" class="text-button" id="portal-sign-out"><span class="ui-label"><span class="ui-en" lang="en">Sign Out</span><small class="ui-zh" lang="zh-CN">退出登录</small></span></button>
+      </div>
+    </div>
+  </header>
+  <main class="portal-main">
+    <section id="login" aria-labelledby="login-title" hidden>
+      <form id="login-form">
+        <div class="login-entry">
+          <h1 id="login-title">UNLOCK<span class="visually-hidden"> Sign in 登录</span></h1>
+          <div class="login-strip">
+            <label class="login-password-field">
+              <input id="login-password" name="password" type="password" required autocomplete="current-password"
+                placeholder=" " aria-label="Password 密码" autocapitalize="none" spellcheck="false" aria-describedby="login-message">
+              <span class="ui-label"><span class="ui-en" lang="en">Password</span><small class="ui-zh" lang="zh-CN">密码</small></span>
+            </label>
+            <button class="login-submit ui-action ui-primary" type="submit"><span class="ui-label"><span class="ui-en" lang="en">Sign In</span><small class="ui-zh" lang="zh-CN">登录</small></span></button>
+          </div>
+          <p id="login-message" class="login-message" role="status"></p>
+        </div>
+        <fieldset class="portrait-stage">
+          <legend class="visually-hidden">Choose a student 选择学生</legend>
+          <picture class="portrait-art" aria-hidden="true">
+            <source type="image/webp" data-srcset="/unlock-media-classroom/assets/login-portraits-christmas-jessi-20261207.webp">
+            <img data-src="/unlock-media-classroom/assets/login-portraits-christmas-jessi-20261207.png" width="2172" height="724" alt="" decoding="async" fetchpriority="high">
+          </picture>
+          <div id="student-portraits" class="portrait-options"></div>
+        </fieldset>
+      </form>
+    </section>
+    <section id="workspace" class="workspace-home" aria-labelledby="workspace-title" hidden>
+      <h1 id="workspace-title" class="ui-page-title"></h1>
+      <p id="workspace-notice" class="workspace-notice" role="status" hidden></p>
+      <nav id="workspace-cards" class="workspace-cards" aria-label="Workspace 工作区"></nav>
+    </section>
+    <noscript><p><span class="ui-label"><span class="ui-en" lang="en">Enable JavaScript to sign in.</span><small class="ui-zh" lang="zh-CN">请启用 JavaScript 后登录学习平台。</small></span></p></noscript>
+  </main>
+</body>
+</html>
