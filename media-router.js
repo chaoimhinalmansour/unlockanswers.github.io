@@ -230,12 +230,15 @@ async function fetchSpeakingB2U8Video(request) {
     }
   }
 
-  const controller = new AbortController();
-  if (request.signal.aborted) controller.abort();
-  else request.signal.addEventListener("abort", () => controller.abort(), { once: true });
-  const deadline = setTimeout(() => controller.abort(), 4200);
+  let deadline;
   try {
-    return await fetch(request, { signal: controller.signal });
+    // Use the native media request unchanged so its byte range reaches the server.
+    return await Promise.race([
+      fetch(request),
+      new Promise((_, reject) => {
+        deadline = setTimeout(() => reject(new Error("Speaking video connection timed out")), 4200);
+      }),
+    ]);
   } catch (error) {
     if (request.signal.aborted) throw error;
     const response = await backup();
