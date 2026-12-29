@@ -12,7 +12,7 @@ const PAGE_REFRESH = new Map([
   ["homework.html", "_media/pages/v953a0d6967283833/homework-reading-refresh-20261215.html"],
   ["index.html", "_media/pages/v9c876e555ffe0ccc/index-unit-tests-20261220.html"],
   ["morning-read/index.html", "_media/pages/v9c876e555ffe0ccc/morning-read/index-sentence-20261215-reading-refresh-20261215.html"],
-  ["practice/index.html", "_media/pages/v9c876e555ffe0ccc/practice/unit-practice-listening-h123-20261220.html"],
+  ["practice/index.html", "_media/pages/v9c876e555ffe0ccc/practice/unit-practice-av-20261229.html"],
   ["practice/pe/b01-u01/index.html", "_media/pages/v9c876e555ffe0ccc/practice/pe/b01-u01/index-reading-refresh-20261215.html"],
   ["practice/pe/b01-u02/index.html", "_media/pages/v9c876e555ffe0ccc/practice/pe/b01-u02/index-reading-refresh-20261215.html"],
   ["practice/pe/b01-u03/index.html", "_media/pages/v9c876e555ffe0ccc/practice/pe/b01-u03/index-reading-refresh-20261215.html"],
@@ -55,7 +55,7 @@ const PAGE_REFRESH = new Map([
   ["practice/pe/b05-u09/index.html", "_media/pages/v9c876e555ffe0ccc/practice/pe/b05-u09/index-reading-refresh-20261215.html"],
   ["practice/pe/b05-u10/index.html", "_media/pages/v9c876e555ffe0ccc/practice/pe/b05-u10/index-reading-refresh-20261215.html"],
   ["practice/preview-p1.html", "_media/pages/v9c876e555ffe0ccc/practice/preview-p1-reading-refresh-20261215.html"],
-  ["practice/speaking.html", "_media/pages/v9c876e555ffe0ccc/practice/speaking-sentence-20261215-reading-refresh-20261215-speaking-reset-20261218.html"],
+  ["practice/speaking.html", "_media/pages/v9c876e555ffe0ccc/practice/speaking-sentence-av-20261229.html"],
   ["practice/teaching.html", "_media/pages/v9c876e555ffe0ccc/practice/teaching-listening-h123-20261220.html"],
 ]);
 const MEDIA = SETTINGS.mediaRelease;
@@ -158,7 +158,7 @@ async function openPage(request, page) {
     const file = PAGE_FILES.get(page) ?? page;
     const stage = new URL(request.url).searchParams.get("stage");
     const videoEdition = page === "practice/speaking.html" && !["vocabulary", "podcast"].includes(stage);
-    const target = videoEdition ? "_media/pages/v9c876e555ffe0ccc/practice/speaking-video-edition-20261216-speaking-reset-20261218.html" :
+    const target = videoEdition ? "_media/pages/v9c876e555ffe0ccc/practice/speaking-video-av-20261229.html" :
       (PAGE_REFRESH.get(page) ?? "_media/pages/" + version + "/" + file);
     const url = new URL(assetPath(target), ROOT);
     const cache = page.startsWith("courseware/units/") || page === "practice/speaking.html" ? "no-cache" : "force-cache";
